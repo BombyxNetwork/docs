@@ -1,0 +1,24 @@
+[package]
+name = "tutorial-multisig"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+
+[workspace]
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+bombyx-contract = { path = "../../../../../bombyx/chain/contracts/bombyx-contract" }
+
+[dev-dependencies]
+bombyx-contract-test = { path = "../../../../../bombyx/chain/crates/bombyx-contract-test" }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

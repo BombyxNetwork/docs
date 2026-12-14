@@ -1,0 +1,204 @@
+# AI service customers
+
+Pay for batch AI inference with BOMX through an OpenAI-compatible API on your own computer.
+
+## How it works
+
+You run `bombyx-client`, a local bridge. Your code talks to it exactly as it would talk to the OpenAI Batch API: upload a JSONL file, create a batch, and download the results. Behind the scenes the bridge:
+
+1. Opens an order with a provider. Your budget is locked on-chain in escrow, and the provider locks a bond.
+2. Splits your batch into micro-batches and sends them through the provider's gateway.
+3. Checks every result: it must be signed by the gateway named in the order, and the bridge recalculates the cost from the input and output it received.
+4. Pays only the measured cost of each accepted micro-batch. Unused budget comes back to you when the order closes.
+
+The bridge never relies on prices or token counts reported by the gateway. If a provider delivers something you did not accept, you can dispute it, and the arbitrator named in the order decides.
+
+## What you need
+
+- A running node and its connection details. See [Node operations](node-operations.md).
+- A provider's gateway endpoint (`host:port`), the provider's address, and an arbitrator's address. Get these from the provider.
+- A wallet or key with enough BOMX for your budget.
+
+Build the bridge:
+
+```bash
+cd chain && cargo build --release -p bombyx-client
+export PATH="$PWD/target/release:$PATH"
+```
+
+## Create an API key
+
+Your code authenticates to the bridge with a local API key:
+
+```bash
+bombyx-client keys create --data client.d --label my-app
+```
+
+```
+bx-…
+```
+
+The key is shown only once; the bridge stores only its hash. List or revoke keys with `keys list` and `keys revoke --label <label>`. Changes take effect while the bridge is running.
+
+## Start the bridge
+
+```bash
+bombyx-client serve --data client.d --key wallet.json:0 \
+  --rpc 127.0.0.1:18911 --rpc-cookie node.cookie \
+  --gateway <gateway host:port> --provider <provider address> --arbitrator <arbitrator address> \
+  --bond 2 --deposit 1 --max-penalty 1 --min-budget 8 --max-batch-price 6
+```
+
+```
+[client] gateway 634bae52940c22d647f51cf81a3324a43f58cb26a30e74451e2c26a6ea2042bc models ["toy-1"]
+[client] listening on http://127.0.0.1:8090/v1
+```
+
+The amounts are in BOMX and become the terms of every new order:
+
+| Option | Meaning |
+|---|---|
+| `--bond` | Bond the provider must lock. It can be paid to you if the arbitrator rules against the provider |
+| `--max-penalty` | The most the arbitrator can award you from the bond. At most `--bond` |
+| `--deposit` | Your deposit when you open a dispute. You lose it if the arbitrator rules for the provider |
+| `--min-budget` | Smallest budget for a new order. Unspent budget carries over to later batches on the same order |
+| `--max-batch-price` | The most a single batch may cost. A batch quoted above this is refused before anything is signed |
+
+Other options:
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--listen <address>` | `127.0.0.1:8090` | Where the bridge listens. Loopback only |
+| `--wallet <ip:port>` and `--wallet-token-file <file>` | — | Sign with the [browser wallet](wallet.md#browser-wallet) instead of `--key`. Your key never enters the bridge, and signatures above the limit you set wait for your approval in the wallet |
+| `--manual-accept` | Off | Review each result before paying. See [Review results before paying](#review-results-before-paying) |
+| `--deliver-in <blocks>` | `120` | Deadline for each micro-batch, in blocks from now. Keep it above 90 |
+| `--challenge-blocks`, `--review-blocks`, `--arb-blocks` | `720`, `360`, `720` | Time windows for closing, reviewing, and arbitration |
+| `--explorer <ip:port>` | — | Block explorer index, used to show final amounts of closed orders |
+
+Keep the `client.d/evidence/` directory. It holds the signed records you need if you ever dispute a result.
+
+## Run a batch
+
+Each line of the input file is one request:
+
+```json
+{"custom_id":"q1","method":"POST","url":"/v1/chat/completions","body":{"model":"toy-1","messages":[{"role":"user","content":"hello"}],"max_tokens":4}}
+```
+
+`custom_id` must be unique, and all lines must use the same model. The [pricing reference](../specs/service-pricing.md) lists the accepted fields.
+
+### With the OpenAI Python package
+
+```python
+import time
+from openai import OpenAI
+
+client = OpenAI(base_url="http://127.0.0.1:8090/v1", api_key="bx-…")
+
+with open("in.jsonl", "rb") as f:
+    upload = client.files.create(file=f, purpose="batch")
+batch = client.batches.create(input_file_id=upload.id, endpoint="/v1/chat/completions", completion_window="24h")
+while batch.status not in ("completed", "failed", "cancelled", "expired"):
+    time.sleep(1)
+    batch = client.batches.retrieve(batch.id)
+print(client.files.content(batch.output_file_id).text if batch.status == "completed" else batch.errors)
+```
+
+### With curl
+
+```bash
+BR=http://127.0.0.1:8090; AUTH="Authorization: Bearer bx-…"
+FID=$(curl -sf -H "$AUTH" -F purpose=batch -F "file=@in.jsonl" $BR/v1/files | jq -r .id)
+curl -sf -H "$AUTH" -H 'content-type: application/json' -d "{\"input_file_id\":\"$FID\"}" $BR/v1/quotes
+BID=$(curl -sf -H "$AUTH" -H 'content-type: application/json' \
+  -d "{\"input_file_id\":\"$FID\",\"endpoint\":\"/v1/chat/completions\",\"completion_window\":\"24h\"}" \
+  $BR/v1/batches | jq -r .id)
+curl -sf -H "$AUTH" $BR/v1/batches/$BID | jq '{status, request_counts}'
+```
+
+`/v1/quotes` shows the maximum price before you commit. When the batch is `completed`, download `output_file_id` from `/v1/files/<id>/content`.
+
+A batch moves through the usual OpenAI states: `validating` while the order opens, then `in_progress`, then `completed` or `failed`. If a batch fails, `errors.data[0].code` says why, for example `provider_timeout` or `disputed`. Results that were completed before a failure are still returned.
+
+The [SDK](sdk.md) offers the same workflow in TypeScript and Python.
+
+### Retry safely
+
+To retry a batch request without creating a duplicate, send the same `Idempotency-Key` header with the same body. The bridge returns the original batch.
+
+### Per-batch options
+
+Add a `metadata` object when creating a batch:
+
+- `max_price`: a lower spending limit for this batch, in BOMX
+- `plain_shares`: `"forbid"` asks the provider not to send plain shares from your batch to its mining pool, so the pool never sees any part of your request data. The default is `"allow"`.
+
+### Attach on-chain data or source code
+
+A request can ask the bridge to fetch chain data or files from a Git repository and append them to the prompt, with `bombyx_tools` in its `body`. The data is fetched once at upload, so the provider sees exactly what you were quoted for. See the [client API reference](../specs/client-api.md).
+
+## Check costs
+
+```bash
+curl -sf -H "$AUTH" $BR/v1/billing
+```
+
+For each order you see:
+
+| Field | Meaning |
+|---|---|
+| `budget` | Amount locked in escrow |
+| `settled` | Amount already paid to the provider on-chain |
+| `authorized_unsettled` | Amount you have approved but that has not been settled yet |
+| `refundable` | Amount that comes back to you when the order closes |
+
+All amounts are in atoms; 1 BOMX = 100,000,000 atoms. Each payment to a provider is split: 2% to miners, 1% to the development fund, and the rest to the provider.
+
+## Review results before paying
+
+Start the bridge with `--manual-accept` to approve each micro-batch yourself. When a result is ready, the batch waits for you:
+
+```bash
+curl -sf -H "$AUTH" $BR/v1/batches/$BID/review > review.json
+curl -sf -H "$AUTH" $BR/v1/batches/$BID/review/content
+```
+
+The first call shows the cost and token counts; the second shows the result. To accept, send the review back:
+
+```bash
+curl -sf -H "$AUTH" -H 'content-type: application/json' -d @review.json $BR/v1/batches/$BID/accept
+```
+
+To reject, send it to `/dispute` instead. Sending back what you saw makes sure you pay exactly that amount: if anything changed in the meantime, the bridge answers 409 and you review again.
+
+After a rejection, the bridge stops using the order. If the provider then delivers the rejected result on-chain, the bridge opens a dispute and pays your deposit. The arbitrator rules; see [Arbitrators](arbitrator.md).
+
+## Get your money back after a failed order
+
+When a provider misses its deadline or you dispute a result, the bridge stops using that order but does not close it. Close it with your key:
+
+```bash
+RPC=(--rpc 127.0.0.1:18911 --rpc-cookie node.cookie)
+bombyxd order sign --key wallet.json:0 --order <order ID> --out start.auth start --party customer
+bombyxd order act "${RPC[@]}" --order <order ID> --wait start-close --auth start.auth
+```
+
+After the challenge window (`--challenge-blocks`) has passed:
+
+```bash
+bombyxd order act "${RPC[@]}" --order <order ID> --wait finalize
+```
+
+The unused budget returns to your address.
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| 401 | Missing or revoked API key |
+| Creating a batch returns 400 about the price | The quote is above `--max-batch-price` or `metadata.max_price` |
+| The batch stays in `validating` | The provider has not accepted the order. Check that it is online and accepts your terms |
+| `accept` returns 409 `review changed` | Fetch the review again and resend it |
+| The batch fails with `provider_timeout` | The provider missed the deadline. [Get your money back](#get-your-money-back-after-a-failed-order) |
+| Warning `--deliver-in … leaves the provider no grace period` | Raise `--deliver-in` above 90 |
+| `node is on network …, but --network is …` | The bridge and the node are on different networks |

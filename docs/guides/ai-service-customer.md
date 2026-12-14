@@ -1,0 +1,206 @@
+# AI 服务客户
+
+通过你自己电脑上的 OpenAI 兼容 API，用 BOMX 购买批量 AI 推理服务。
+
+## 工作方式
+
+你运行 `bombyx-client`，这是一个本地桥接。你的代码与它交互的方式和与 OpenAI Batch API 完全相同：上传 JSONL 文件、创建批次、下载结果。在后台，桥接会：
+
+1. 与服务商开立订单。你的预算被锁定在链上托管中，服务商则锁定一笔保证金。
+2. 将你的批次拆分为微批次，通过服务商的网关发送。
+3. 检查每个结果：结果必须由订单中指定的网关签名，并且桥接会根据它收到的输入和输出重新计算费用。
+4. 只为每个已接受的微批次支付实测费用。订单关闭时，未用完的预算退还给你。
+
+桥接从不依赖网关报告的价格或 token 数量。如果服务商交付了你没有接受的内容，你可以发起争议，由订单中指定的仲裁人裁决。
+
+## 准备工作
+
+- 一个正在运行的节点及其连接信息。参见[节点运维](node-operations.md)。
+- 服务商的网关端点（`host:port`）、服务商地址和仲裁人地址。这些信息向服务商获取。
+- 一个持有足够 BOMX 以覆盖预算的钱包或密钥。
+
+构建桥接：
+
+```bash
+cd chain && cargo build --release -p bombyx-client
+export PATH="$PWD/target/release:$PATH"
+```
+
+## 创建 API 密钥
+
+你的代码使用本地 API 密钥向桥接进行身份验证：
+
+```bash
+bombyx-client keys create --data client.d --label my-app
+```
+
+```
+bx-…
+```
+
+密钥只显示一次；桥接只保存它的哈希。使用 `keys list` 和 `keys revoke --label <label>` 列出或吊销密钥。这些更改在桥接运行期间即时生效。
+
+## 启动桥接
+
+```bash
+bombyx-client serve --data client.d --key wallet.json:0 \
+  --rpc 127.0.0.1:18911 --rpc-cookie node.cookie \
+  --gateway <gateway host:port> --provider <provider address> --arbitrator <arbitrator address> \
+  --bond 2 --deposit 1 --max-penalty 1 --min-budget 8 --max-batch-price 6
+```
+
+```
+[client] gateway 634bae52940c22d647f51cf81a3324a43f58cb26a30e74451e2c26a6ea2042bc models ["toy-1"]
+[client] listening on http://127.0.0.1:8090/v1
+```
+
+这些金额以 BOMX 为单位，并成为每个新订单的条款：
+
+| 选项 | 含义 |
+|---|---|
+| `--bond` | 服务商必须锁定的保证金。如果仲裁人裁定服务商败诉，保证金可以支付给你 |
+| `--max-penalty` | 仲裁人最多可从保证金中判给你的金额。不超过 `--bond` |
+| `--deposit` | 你发起争议时缴纳的押金。如果仲裁人裁定服务商胜诉，你将失去这笔押金 |
+| `--min-budget` | 新订单的最低预算。未花完的预算会结转给同一订单上的后续批次 |
+| `--max-batch-price` | 单个批次的最高费用。报价高于此值的批次会在任何签名之前被拒绝 |
+
+其他选项：
+
+| 选项 | 默认值 | 含义 |
+|---|---|---|
+| `--listen <address>` | `127.0.0.1:8090` | 桥接的监听地址。仅限回环地址 |
+| `--wallet <ip:port>` 和 `--wallet-token-file <file>` | — | 使用[浏览器钱包](wallet.md#浏览器钱包)而不是 `--key` 签名。你的密钥从不进入桥接，超出你所设限额的签名会在钱包中等待你批准 |
+| `--manual-accept` | 关闭 | 付款前审核每个结果。参见[付款前审核结果](#付款前审核结果) |
+| `--deliver-in <blocks>` | `120` | 每个微批次的截止时间，以从当前起算的区块数计。请保持在 90 以上 |
+| `--challenge-blocks`、`--review-blocks`、`--arb-blocks` | `720`、`360`、`720` | 关闭、审核和仲裁的时间窗口 |
+| `--explorer <ip:port>` | — | 区块浏览器索引，用于显示已关闭订单的最终金额 |
+
+请保留 `client.d/evidence/` 目录。其中保存着你日后对结果发起争议时所需的签名记录。
+
+## 运行批次
+
+输入文件的每一行是一个请求：
+
+```json
+{"custom_id":"q1","method":"POST","url":"/v1/chat/completions","body":{"model":"toy-1","messages":[{"role":"user","content":"hello"}],"max_tokens":4}}
+```
+
+`custom_id` 必须唯一，并且所有行必须使用同一个模型。[定价参考](../specs/service-pricing.md)列出了可接受的字段。
+
+### 使用 OpenAI Python 包
+
+```python
+import time
+from openai import OpenAI
+
+client = OpenAI(base_url="http://127.0.0.1:8090/v1", api_key="bx-…")
+
+with open("in.jsonl", "rb") as f:
+    upload = client.files.create(file=f, purpose="batch")
+batch = client.batches.create(input_file_id=upload.id, endpoint="/v1/chat/completions", completion_window="24h")
+while batch.status not in ("completed", "failed", "cancelled", "expired"):
+    time.sleep(1)
+    batch = client.batches.retrieve(batch.id)
+print(client.files.content(batch.output_file_id).text if batch.status == "completed" else batch.errors)
+```
+
+### 使用 curl
+
+```bash
+BR=http://127.0.0.1:8090; AUTH="Authorization: Bearer bx-…"
+FID=$(curl -sf -H "$AUTH" -F purpose=batch -F "file=@in.jsonl" $BR/v1/files | jq -r .id)
+curl -sf -H "$AUTH" -H 'content-type: application/json' -d "{\"input_file_id\":\"$FID\"}" $BR/v1/quotes
+BID=$(curl -sf -H "$AUTH" -H 'content-type: application/json' \
+  -d "{\"input_file_id\":\"$FID\",\"endpoint\":\"/v1/chat/completions\",\"completion_window\":\"24h\"}" \
+  $BR/v1/batches | jq -r .id)
+curl -sf -H "$AUTH" $BR/v1/batches/$BID | jq '{status, request_counts}'
+```
+
+`/v1/quotes` 会在你确认之前显示最高价格。批次变为 `completed` 后，从 `/v1/files/<id>/content` 下载 `output_file_id`。
+
+批次会经历常见的 OpenAI 状态：订单开立期间为 `validating`，然后是 `in_progress`，最后是 `completed` 或 `failed`。如果批次失败，`errors.data[0].code` 会说明原因，例如 `provider_timeout` 或 `disputed`。失败之前已完成的结果仍会返回。
+
+[SDK](sdk.md) 在 TypeScript 和 Python 中提供了相同的工作流程。
+
+### 安全重试
+
+要重试批次请求而不创建重复批次，请以相同的请求体发送相同的 `Idempotency-Key` 请求头。桥接会返回原来的批次。
+
+### 单批次选项
+
+创建批次时添加一个 `metadata` 对象：
+
+- `max_price`：为该批次设置更低的支出上限，以 BOMX 为单位
+- `plain_shares`：`"forbid"` 要求服务商不要把由你的批次产生的明文份额发给矿池，这样矿池看不到你请求数据的任何部分。默认值为 `"allow"`。
+
+### 附加链上数据或源代码
+
+请求可以在其 `body` 中通过 `bombyx_tools` 要求桥接获取链上数据或 Git 仓库中的文件，并附加到提示词中。数据在上传时获取一次，因此服务商看到的内容与你获得报价的内容完全一致。参见[客户端 API 参考](../specs/client-api.md)。
+
+## 查看费用
+
+```bash
+curl -sf -H "$AUTH" $BR/v1/billing
+```
+
+对于每个订单，你会看到：
+
+| 字段 | 含义 |
+|---|---|
+| `budget` | 锁定在托管中的金额 |
+| `settled` | 已在链上支付给服务商的金额 |
+| `authorized_unsettled` | 你已批准但尚未结算的金额 |
+| `refundable` | 订单关闭时退还给你的金额 |
+
+所有金额均以 atom 为单位；1 BOMX = 100,000,000 atom。支付给服务商的每笔款项都会被拆分：2% 给矿工，1% 给开发基金，其余归服务商。
+
+<a id="review-results-before-paying"></a>
+## 付款前审核结果
+
+使用 `--manual-accept` 启动桥接，即可亲自批准每个微批次。结果就绪后，批次会等待你处理：
+
+```bash
+curl -sf -H "$AUTH" $BR/v1/batches/$BID/review > review.json
+curl -sf -H "$AUTH" $BR/v1/batches/$BID/review/content
+```
+
+第一个调用显示费用和 token 数量；第二个调用显示结果。要接受，将审核内容发回：
+
+```bash
+curl -sf -H "$AUTH" -H 'content-type: application/json' -d @review.json $BR/v1/batches/$BID/accept
+```
+
+要拒绝，则改为发送到 `/dispute`。发回你所看到的内容，可以确保你支付的恰好是这个金额：如果在此期间有任何变化，桥接会返回 409，你需要重新审核。
+
+拒绝之后，桥接将停止使用该订单。如果服务商随后在链上交付被拒绝的结果，桥接会发起争议并缴纳你的押金。由仲裁人裁决；参见[仲裁人](arbitrator.md)。
+
+<a id="get-your-money-back-after-a-failed-order"></a>
+## 订单失败后取回资金
+
+当服务商错过截止时间或你对结果发起争议时，桥接会停止使用该订单，但不会关闭它。请用你的密钥关闭它：
+
+```bash
+RPC=(--rpc 127.0.0.1:18911 --rpc-cookie node.cookie)
+bombyxd order sign --key wallet.json:0 --order <order ID> --out start.auth start --party customer
+bombyxd order act "${RPC[@]}" --order <order ID> --wait start-close --auth start.auth
+```
+
+挑战窗口（`--challenge-blocks`）结束后：
+
+```bash
+bombyxd order act "${RPC[@]}" --order <order ID> --wait finalize
+```
+
+未用完的预算会退回到你的地址。
+
+## 故障排查
+
+| 问题 | 解决方法 |
+|---|---|
+| 401 | API 密钥缺失或已被吊销 |
+| 创建批次时返回与价格相关的 400 | 报价高于 `--max-batch-price` 或 `metadata.max_price` |
+| 批次一直停留在 `validating` | 服务商尚未接受订单。检查它是否在线并接受你的条款 |
+| `accept` 返回 409 `review changed` | 重新获取审核内容并再次发送 |
+| 批次因 `provider_timeout` 失败 | 服务商错过了截止时间。[取回你的资金](#订单失败后取回资金) |
+| 警告 `--deliver-in … leaves the provider no grace period` | 将 `--deliver-in` 提高到 90 以上 |
+| `node is on network …, but --network is …` | 桥接与节点处于不同的网络 |

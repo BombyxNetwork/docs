@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 330" width="960" height="330" font-family="Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" role="img" aria-labelledby="t d">
+  <title id="t">From inference to a block</title>
+  <desc id="d">A node issues a block template. Its header hash seeds noise added to the model's matrix multiplications. The noise is removed exactly, so the customer gets ordinary results. Any tile whose hash falls below the target is turned into a zero-knowledge certificate and submitted; every node verifies it.</desc>
+  <style>
+    .bg{fill:#ffffff}.box{fill:#f6f7f9;stroke:#c9ced6}.hl{fill:#eef4ff;stroke:#7aa2e3}.ok{fill:#f1f8f4;stroke:#7cc095}
+    .n{fill:#7aa2e3;font-size:12px;font-weight:700}.h{fill:#111827;font-size:14.5px;font-weight:600}.s{fill:#4b5563;font-size:12.5px}
+    .a{stroke:#6b7280;stroke-width:1.6;fill:none}.ah{fill:#6b7280}.l{fill:#374151;font-size:12px}
+    @media (prefers-color-scheme:dark){.bg{fill:#0d1117}.box{fill:#161b22;stroke:#3d444d}.hl{fill:#132036;stroke:#3f6fb5}.ok{fill:#11251a;stroke:#3f8a5a}
+      .n{fill:#79a6ea}.h{fill:#e6edf3}.s{fill:#9da7b3}.a{stroke:#8b949e}.ah{fill:#8b949e}.l{fill:#c9d1d9}}
+    svg[data-theme="dark"] .bg{fill:#0d1117}svg[data-theme="dark"] .box{fill:#161b22;stroke:#3d444d}svg[data-theme="dark"] .hl{fill:#132036;stroke:#3f6fb5}svg[data-theme="dark"] .ok{fill:#11251a;stroke:#3f8a5a}svg[data-theme="dark"] .n{fill:#79a6ea}svg[data-theme="dark"] .h{fill:#e6edf3}svg[data-theme="dark"] .s{fill:#9da7b3}svg[data-theme="dark"] .a{stroke:#8b949e}svg[data-theme="dark"] .ah{fill:#8b949e}svg[data-theme="dark"] .l{fill:#c9d1d9}
+  </style>
+  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+  <rect class="bg" width="960" height="330"/>
+
+  <rect class="box" x="16" y="40" width="168" height="120" rx="10"/>
+  <text class="n" x="30" y="64">1</text>
+  <text class="h" x="30" y="86">Block template</text>
+  <text class="s" x="30" y="108">Node builds a header</text>
+  <text class="s" x="30" y="126">with the miner's payout</text>
+  <text class="s" x="30" y="144">in the coinbase</text>
+
+  <rect class="hl" x="208" y="40" width="168" height="120" rx="10"/>
+  <text class="n" x="222" y="64">2</text>
+  <text class="h" x="222" y="86">Keyed noise</text>
+  <text class="s" x="222" y="108">The header hash seeds</text>
+  <text class="s" x="222" y="126">noise added to each</text>
+  <text class="s" x="222" y="144">matrix multiplication</text>
+
+  <rect class="hl" x="400" y="40" width="168" height="120" rx="10"/>
+  <text class="n" x="414" y="64">3</text>
+  <text class="h" x="414" y="86">Lottery on tiles</text>
+  <text class="s" x="414" y="108">Each small tile of the</text>
+  <text class="s" x="414" y="126">result is hashed and</text>
+  <text class="s" x="414" y="144">compared to the target</text>
+
+  <rect class="box" x="592" y="40" width="168" height="120" rx="10"/>
+  <text class="n" x="606" y="64">4</text>
+  <text class="h" x="606" y="86">Certificate</text>
+  <text class="s" x="606" y="108">A winning tile becomes</text>
+  <text class="s" x="606" y="126">a zero-knowledge proof</text>
+  <text class="s" x="606" y="144">of the computation</text>
+
+  <rect class="ok" x="784" y="40" width="160" height="120" rx="10"/>
+  <text class="n" x="798" y="64">5</text>
+  <text class="h" x="798" y="86">Block</text>
+  <text class="s" x="798" y="108">Every node checks the</text>
+  <text class="s" x="798" y="126">certificate against the</text>
+  <text class="s" x="798" y="144">header and target</text>
+
+  <path class="a" d="M184 100H208" marker-end="url(#ar)"/>
+  <path class="a" d="M376 100H400" marker-end="url(#ar)"/>
+  <path class="a" d="M568 100H592" marker-end="url(#ar)"/>
+  <path class="a" d="M760 100H784" marker-end="url(#ar)"/>
+
+  <rect class="ok" x="208" y="226" width="400" height="72" rx="10"/>
+  <text class="h" x="224" y="254">Customer result</text>
+  <text class="s" x="224" y="276">Noise is removed exactly: the output equals ordinary inference</text>
+  <path class="a" d="M292 160V226" marker-end="url(#ar)"/>
+  <text class="l" x="300" y="198">denoise</text>
+</svg>
