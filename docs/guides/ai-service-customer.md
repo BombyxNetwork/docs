@@ -16,7 +16,7 @@
 ## 准备工作
 
 - 一个正在运行的节点及其连接信息。参见[节点运维](node-operations.md)。
-- 服务商的网关端点（`host:port`）、服务商地址和仲裁人地址。这些信息向服务商获取。
+- [公共网关](public-devnet.md)位于 `gateway.devnet.bombyx.network:18470`。
 - 一个持有足够 BOMX 以覆盖预算的钱包或密钥。
 
 构建桥接：
@@ -31,7 +31,7 @@ export PATH="$PWD/target/release:$PATH"
 你的代码使用本地 API 密钥向桥接进行身份验证：
 
 ```bash
-bombyx-client keys create --data client.d --label my-app
+bombyx-client keys create --data client.d --label console
 ```
 
 ```
@@ -42,15 +42,19 @@ bx-…
 
 ## 启动桥接
 
+将 `--rpc` 指向自己已同步的 PoUW 节点，`--rpc-cookie` 指向其 cookie 文件。启动前请核对钱包文件、服务商、仲裁人和消费上限。
+
 ```bash
-bombyx-client serve --data client.d --key wallet.json:0 \
+bombyx-client serve --network bombyx-devnet-pouw --data client.d --key wallet.json:0 \
   --rpc 127.0.0.1:18911 --rpc-cookie node.cookie \
-  --gateway <gateway host:port> --provider <provider address> --arbitrator <arbitrator address> \
+  --gateway gateway.devnet.bombyx.network:18470 \
+  --provider dbx1qun6sft3npfpl4gd0zxdslm7qd53y4k7dc0dvwq2nlv6vng039wvs9pv7j4 \
+  --arbitrator dbx1qmnpdw9cn945a20uwx02jaard73kqx3t8auyg4wxtmxshxd3szaysqjqm9d \
   --bond 2 --deposit 1 --max-penalty 1 --min-budget 8 --max-batch-price 6
 ```
 
 ```
-[client] gateway 634bae52940c22d647f51cf81a3324a43f58cb26a30e74451e2c26a6ea2042bc models ["toy-1"]
+[client] gateway a65f7bb4fc299ae76f8d4c492b1f4d49b6d9bd019958f1f1345b1076afac134d models ["qwen3-1.7b"]
 [client] listening on http://127.0.0.1:8090/v1
 ```
 
@@ -77,12 +81,20 @@ bombyx-client serve --data client.d --key wallet.json:0 \
 
 请保留 `client.d/evidence/` 目录。其中保存着你日后对结果发起争议时所需的签名记录。
 
+## 连接控制台
+
+打开 [AI 控制台](https://console.devnet.bombyx.network)，将桥接地址设为 `http://127.0.0.1:8090`，输入本机的 `bx-` API 密钥。如有提示，允许访问本地网络。上传下方的 JSONL 文件，核对报价后创建批次。控制台在当前标签页的会话中保存设置。桥接程序默认只接受公网控制台的浏览器请求；使用其他控制台时，启动时加 `--allow-origin <源地址>`。
+
+### 自建网关
+
+将网关地址、服务商和仲裁人换成自建网关的对应值。让 `--network` 与节点一致，模型应选用该网关列出的名称。
+
 ## 运行批次
 
 输入文件的每一行是一个请求：
 
 ```json
-{"custom_id":"q1","method":"POST","url":"/v1/chat/completions","body":{"model":"toy-1","messages":[{"role":"user","content":"hello"}],"max_tokens":4}}
+{"custom_id":"q1","method":"POST","url":"/v1/chat/completions","body":{"model":"qwen3-1.7b","messages":[{"role":"user","content":"hello"}],"max_tokens":4}}
 ```
 
 `custom_id` 必须唯一，并且所有行必须使用同一个模型。[定价参考](../specs/service-pricing.md)列出了可接受的字段。
@@ -181,14 +193,14 @@ curl -sf -H "$AUTH" -H 'content-type: application/json' -d @review.json $BR/v1/b
 
 ```bash
 RPC=(--rpc 127.0.0.1:18911 --rpc-cookie node.cookie)
-bombyxd order sign --key wallet.json:0 --order <order ID> --out start.auth start --party customer
-bombyxd order act "${RPC[@]}" --order <order ID> --wait start-close --auth start.auth
+bombyxd-pouw order sign --key wallet.json:0 --order <order ID> --out start.auth start --party customer
+bombyxd-pouw order act "${RPC[@]}" --order <order ID> --wait start-close --auth start.auth
 ```
 
 挑战窗口（`--challenge-blocks`）结束后：
 
 ```bash
-bombyxd order act "${RPC[@]}" --order <order ID> --wait finalize
+bombyxd-pouw order act "${RPC[@]}" --order <order ID> --wait finalize
 ```
 
 未用完的预算会退回到你的地址。

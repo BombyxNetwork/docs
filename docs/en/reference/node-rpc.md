@@ -4,7 +4,16 @@ The node RPC lets wallets, miners, explorers, and other services read the chain,
 
 ## Connect
 
-### Start the node
+### Public RPC
+
+Send one JSON-RPC request per HTTPS POST to `https://rpc.devnet.bombyx.network/`. No credentials are needed. Check [public RPC limits](../guides/public-devnet.md#public-rpc-limits) for supported methods and rates. Use your own node for batches, subscriptions and administration.
+
+```bash
+curl -fsS -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"getinfo","params":[]}' https://rpc.devnet.bombyx.network/
+```
+
+### Start your own node
 
 JSON-RPC is off by default. Turn it on with `--json-rpc`:
 
@@ -23,7 +32,7 @@ Loopback clients are always accepted. A connection from any other address outsid
 
 ### Authenticate
 
-Every HTTP request and every WebSocket upgrade needs HTTP Basic authentication. There are two ways to set the credentials:
+On a self-hosted node, every HTTP request and every WebSocket upgrade needs HTTP Basic authentication. There are two ways to set the credentials:
 
 - **Cookie (default).** At each start, the node writes `__cookie__:<64 hex characters>` to a file that only its owner can read. The file sits next to the data file and has the extension `.cookie`: for `node.redb` it is `node.cookie`. Its contents are the user name and password. Each start creates a new password, and the `stop` method deletes the file.
 - **User name and password.** Start the node with `--rpc-user <name> --rpc-password-file <file>`. No cookie file is written. The user name cannot contain `:`, and passwords cannot be given on the command line.

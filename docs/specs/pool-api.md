@@ -2,6 +2,12 @@
 
 矿池服务（`bombyx-pool`）、证明进程（`bombyx-prover --pool`）、推理挖矿 worker（`bombyx-worker` / `bombyx_native.Miner`）与浏览器只读页面使用本接口。
 
+通过 HTTPS 从 `https://pool.devnet.bombyx.network` 读取公开统计。支持 `GET /v1/info`、`/v1/stats`、`/v1/blocks`、`/v1/payouts` 和 `/v1/miner/{address}`。[矿工](../guides/mining.md)通过 `pool.devnet.bombyx.network:18460` 的加密连接提交份额。
+
+```bash
+curl -fsS https://pool.devnet.bombyx.network/v1/info
+```
+
 ## 1. 总览
 
 ### 1.1 传输

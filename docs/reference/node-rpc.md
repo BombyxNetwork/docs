@@ -4,7 +4,16 @@
 
 ## 连接
 
-### 启动节点
+### 公共 RPC
+
+向 `https://rpc.devnet.bombyx.network/` 发送 HTTPS POST，每次一条 JSON-RPC 请求，无需凭据。支持的方法和频率见[公共 RPC 限额](../guides/public-devnet.md#公共-rpc-限额)。批量调用、订阅和管理操作请使用自己的节点。
+
+```bash
+curl -fsS -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"getinfo","params":[]}' https://rpc.devnet.bombyx.network/
+```
+
+### 启动自建节点
 
 JSON-RPC 默认关闭。使用 `--json-rpc` 开启：
 
@@ -23,7 +32,7 @@ bombyxd --data node.redb run --listen 127.0.0.1:18901 --json-rpc 127.0.0.1:18911
 
 ### 鉴权
 
-每个 HTTP 请求和每次 WebSocket 升级都需要 HTTP Basic 鉴权。有两种设置凭据的方式：
+自建节点的每个 HTTP 请求和每次 WebSocket 升级都需要 HTTP Basic 鉴权。有两种设置凭据的方式：
 
 - **Cookie（默认）。** 每次启动时，节点都会将 `__cookie__:<64 hex characters>` 写入一个只有文件所有者可读的文件。该文件与数据文件位于同一目录，扩展名为 `.cookie`：对于 `node.redb`，对应文件为 `node.cookie`。文件内容为用户名和密码。每次启动都会生成新密码，`stop` 方法会删除该文件。
 - **用户名和密码。** 使用 `--rpc-user <name> --rpc-password-file <file>` 启动节点。此时不会写入 cookie 文件。用户名不能包含 `:`，密码不能通过命令行传入。

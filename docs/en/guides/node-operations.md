@@ -2,9 +2,20 @@
 
 Run a Bombyx node, connect it to other nodes, and query it over JSON-RPC.
 
-The `bombyxd` you build from source runs the development network (devnet). If you have not built it yet, follow steps 1–2 of the [Quickstart](quickstart.md).
+## Connect to the public devnet
 
-## Start a node
+Use the PoUW build and a fresh data file. For a static peer, resolve `seed.devnet.bombyx.network:18444` to an IP address. The `--seed` option also accepts the hostname directly for peer discovery.
+
+```bash
+bombyxd-pouw --data node.redb run --connect seed.devnet.bombyx.network:18444 \
+  --json-rpc 127.0.0.1:18911
+```
+
+In another terminal, run `bombyxd-pouw rpc --rpc 127.0.0.1:18911 --rpc-cookie node.cookie getinfo`. Check for `bombyx-devnet-pouw` and compare the height with the [explorer](https://explorer-api.devnet.bombyx.network/api/stats). For the public RPC limits, see [Public devnet](public-devnet.md).
+
+## Start an isolated network
+
+The `bombyxd` you build from source runs the development network (devnet). If you have not built it yet, follow steps 1–2 of the [Quickstart](quickstart.md).
 
 ```bash
 bombyxd --data node.redb run --listen 127.0.0.1:18901 --json-rpc 127.0.0.1:18911

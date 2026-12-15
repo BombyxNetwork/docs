@@ -27,11 +27,12 @@ chain/scripts/build-images.sh miner
 
 ## 在矿池中挖矿
 
-向矿池运营方获取两个值：**矿池端点**（`host:port`）和**矿池地址**，后者用于让矿工确认自己连接的是正确的矿池。然后运行：
+公共矿池的地址为 `pool.devnet.bombyx.network:18460`。指定[矿池信息](https://pool.devnet.bombyx.network/v1/info)中的矿池身份。连接其他矿池时请同时替换两项。
 
 ```bash
 docker run -d --init --name bombyx-miner -v bombyx-miner:/data \
-  bombyx-miner:<tag> --pool <pool host:port> --pool-id <pool address> --worker rig-a
+  bombyx-miner:<tag> --pool "pool.devnet.bombyx.network:18460" \
+  --pool-id dbx1qpv08lejtyr5wtznyqdqc5wmqdt4hwa7r2r4tntqsle0gmde8z78q9ulp4l --worker rig-a
 ```
 
 首次启动时，矿工会在 `bombyx-miner` 卷中创建一个密钥，并打印你的地址：
@@ -68,8 +69,8 @@ docker run --rm -v bombyx-miner:/data -v "$PWD":/backup --entrypoint cp \
 不必每次都传入选项，可以将它们写入 `/data/miner.toml`：
 
 ```toml
-pool = "pool.example.org:18500"
-pool_id = "dbx1qslqq4q70qa6uaqv9snhky3r3w8g7j00g5dgeu0zkspmps22tl32sjzltxl"
+pool = "pool.devnet.bombyx.network:18460"
+pool_id = "dbx1qpv08lejtyr5wtznyqdqc5wmqdt4hwa7r2r4tntqsle0gmde8z78q9ulp4l"
 worker = "rig-b"
 ```
 
@@ -133,10 +134,10 @@ docker run -d --init --name bombyx-solo --network container:bombyx-node \
 
 ## 查看奖励和算力
 
-矿池会公布只读统计数据：
+将下面的官方矿工地址替换为自己的地址。
 
 ```bash
-curl http://<pool statistics endpoint>/v1/miner/<your address>
+curl https://pool.devnet.bombyx.network/v1/miner/dbx1q87dy6hawqla9dkp2l8ly0382yv47g5wj9krf5wtqyxl73vtwe7eqpuyatm
 ```
 
 | 字段 | 含义 |

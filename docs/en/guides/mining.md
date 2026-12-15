@@ -27,11 +27,12 @@ Always pass `--init` to `docker run`, so that `docker stop` stops the miner at o
 
 ## Mine in a pool
 
-Get two values from the pool operator: the **pool endpoint** (`host:port`) and the **pool address**, which your miner uses to verify it is talking to the right pool. Then run:
+The public pool listens at `pool.devnet.bombyx.network:18460`. Pin the pool identity shown in [pool info](https://pool.devnet.bombyx.network/v1/info). For another pool, replace both values.
 
 ```bash
 docker run -d --init --name bombyx-miner -v bombyx-miner:/data \
-  bombyx-miner:<tag> --pool <pool host:port> --pool-id <pool address> --worker rig-a
+  bombyx-miner:<tag> --pool "pool.devnet.bombyx.network:18460" \
+  --pool-id dbx1qpv08lejtyr5wtznyqdqc5wmqdt4hwa7r2r4tntqsle0gmde8z78q9ulp4l --worker rig-a
 ```
 
 On first start, the miner creates a key in the `bombyx-miner` volume and prints your address:
@@ -68,8 +69,8 @@ With `--plain-shares true`, the miner sends the pool the raw data of each winnin
 Instead of passing options every time, put them in `/data/miner.toml`:
 
 ```toml
-pool = "pool.example.org:18500"
-pool_id = "dbx1qslqq4q70qa6uaqv9snhky3r3w8g7j00g5dgeu0zkspmps22tl32sjzltxl"
+pool = "pool.devnet.bombyx.network:18460"
+pool_id = "dbx1qpv08lejtyr5wtznyqdqc5wmqdt4hwa7r2r4tntqsle0gmde8z78q9ulp4l"
 worker = "rig-b"
 ```
 
@@ -133,10 +134,10 @@ See [Node operations](node-operations.md) to connect your node to other nodes.
 
 ## Check rewards and hashrate
 
-Pools publish read-only statistics:
+Replace the official miner address below with your own address.
 
 ```bash
-curl http://<pool statistics endpoint>/v1/miner/<your address>
+curl https://pool.devnet.bombyx.network/v1/miner/dbx1q87dy6hawqla9dkp2l8ly0382yv47g5wj9krf5wtqyxl73vtwe7eqpuyatm
 ```
 
 | Field | Meaning |

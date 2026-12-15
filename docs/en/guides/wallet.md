@@ -2,6 +2,33 @@
 
 Create a wallet, receive and send BOMX, back it up, and use it from your browser.
 
+## Wallet extension
+
+Search for **Bombyx Wallet** in the [Chrome Web Store](https://chromewebstore.google.com/) and select **Add to Chrome**. The setup page opens after installation.
+
+- Select **Create a new wallet** to generate 24 recovery words. Write them down in order and keep them offline. Enter the requested words to check your backup.
+- Select **Import a wallet** to restore an existing wallet. Enter your 24 recovery words in order on the setup page.
+
+Set a password to unlock the wallet on this device. You’ll need the recovery words to restore it on another device.
+
+### Accounts and transfers
+
+You can add and name several accounts from the same recovery words. Select an account to see its BOMX balance and BRC-1 tokens.
+
+- To receive funds, select **Receive** and share the account’s address or QR code with the sender.
+- To send funds, select **Send**, choose BOMX or a token, then enter the recipient’s address and amount. Check the full address, amount and network fee before confirming. If the recipient needs an account for that token, the wallet creates it first.
+- Open **Activity** to check recent transfers and contract calls. You can also look up a transaction by ID in the [explorer](https://explorer.devnet.bombyx.network).
+
+### Site access and security
+
+When a site such as the [faucet](https://faucet.devnet.bombyx.network) asks to connect, choose one account. The site sees only that account’s address. You approve each signature, payment and contract call separately. Before you approve a contract call, review the simulated changes to your token balances. The wallet blocks calls that fail in simulation.
+
+In **Settings**, open **Connected sites** to review or disconnect a site. Use **Auto-lock** to set how long the wallet stays unlocked without activity. To change your password, select **Change password** and enter your current and new passwords.
+
+Before you select **Reset wallet**, make sure you have all 24 recovery words. A reset removes the encrypted wallet, accounts and site connections from this browser. Your funds stay on the blockchain. Import the wallet with your recovery words to regain access.
+
+## Local command line
+
 The examples assume a running node, as in the [Quickstart](quickstart.md), and these connection options:
 
 ```bash
@@ -91,6 +118,31 @@ The wallet asks for the 24 words and a new passphrase. With the connection optio
 
 ## Browser wallet
 
+### Connect a website to the extension
+
+The extension provides `window.bombyx` on HTTPS pages, `http://localhost` and `http://127.0.0.1`. Each method returns a promise. Wait for one request to finish before starting another on the same page. Approval requests expire after five minutes.
+
+| Method | What it does |
+|---|---|
+| `connect()` | Asks the user to choose an account the first time the site connects and returns its address. |
+| `getAddress()` | Returns the connected address or rejects the request if the site is disconnected. |
+| `getNetwork()` | Returns the wallet’s network name. |
+| `disconnect()` | Disconnects the site and returns `true` if it was connected. |
+| `signMessage(text)` | Asks the user to sign a message and returns a proof that includes the site origin, network and address. |
+| `signTransaction({to, amountAtoms, network?})` | Returns the signed payment without submitting it. |
+| `sendTransaction({to, amountAtoms, network?})` | Signs and submits the payment, then returns the network, address and `txid`. |
+| `signContractCall(call)` | Returns the signed contract call without submitting it. |
+| `sendContractCall(call)` | Signs and submits the call, then returns the network, address and `txid`. |
+| `on("disconnect", fn)`, `off("disconnect", fn)` | Register or remove a listener for site disconnection, wallet reset or removal of the connected account. |
+
+Each signing or submission request requires approval. Pass `amountAtoms` as a positive decimal string in atoms. For example, `"100000000"` means 1 BOMX. If you supply `network`, it must match the wallet’s network.
+
+For a contract call, pass `{program, accounts: [{id, writable}], data, deposit?, fuelLimit?, network?}`. Use 64 lowercase hex digits for the program and each account ID, and lowercase hex for the instruction data. In `deposit: {account, amountAtoms}`, `account` is an index into `accounts`. Supply `fuelLimit` as a decimal string or omit it to let the wallet estimate it.
+
+### Open a local wallet in a browser
+
+If you use the command-line wallet, start its local web interface with this command.
+
 ```bash
 bombyxd wallet serve --file wallet.json "${RPC[@]}"
 ```
@@ -116,7 +168,7 @@ bombyxd wallet serve --watch watch.json "${RPC[@]}"
 
 The watch file contains addresses only and cannot sign.
 
-Applications can drive the browser wallet through its HTTP API. See the [wallet API reference](../specs/wallet-api.md) and the [SDK guide](sdk.md).
+Applications can access the local wallet through its HTTP API. See the [wallet API reference](../specs/wallet-api.md) and the [SDK guide](sdk.md).
 
 ## Multisig addresses
 

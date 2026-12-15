@@ -4,6 +4,16 @@ Read blocks, transactions, addresses, orders, providers, contracts, and tokens o
 
 ## Connect
 
+### Public indexer
+
+Use `https://explorer-api.devnet.bombyx.network` without authentication. The responses below illustrate the format. Use IDs from your own queries for individual records.
+
+```bash
+curl -fsS https://explorer-api.devnet.bombyx.network/api/health
+```
+
+### Self-hosted indexer
+
 Start a node with [JSON-RPC enabled](../guides/node-operations.md#json-rpc), then start the indexer:
 
 ```bash
@@ -76,7 +86,7 @@ Some lists return their next cursor instead: [`GET /api/orders`](#get-apiorders)
 Errors return a JSON object with one field, `error`:
 
 ```bash
-curl 'http://127.0.0.1:8094/api/blocks?limit=0'
+curl 'https://explorer-api.devnet.bombyx.network/api/blocks?limit=0'
 ```
 
 ```json
@@ -120,7 +130,7 @@ If the index itself cannot be read, the response is 503 with only `ok` (`false`)
 **Example**
 
 ```bash
-curl http://127.0.0.1:8094/api/health
+curl https://explorer-api.devnet.bombyx.network/api/health
 ```
 
 ```json
@@ -161,7 +171,7 @@ Returns a summary of the chain and the index.
 **Example**
 
 ```bash
-curl http://127.0.0.1:8094/api/stats
+curl https://explorer-api.devnet.bombyx.network/api/stats
 ```
 
 ```json
@@ -218,7 +228,7 @@ Lists ledger blocks, newest first.
 **Example**
 
 ```bash
-curl 'http://127.0.0.1:8094/api/blocks?before=902&limit=2'
+curl 'https://explorer-api.devnet.bombyx.network/api/blocks?before=902&limit=2'
 ```
 
 ```json
@@ -289,7 +299,7 @@ Returns one ledger block on the best chain.
 **Example**
 
 ```bash
-curl http://127.0.0.1:8094/api/block/901
+curl https://explorer-api.devnet.bombyx.network/api/block/901
 ```
 
 ```json
@@ -335,7 +345,7 @@ curl http://127.0.0.1:8094/api/block/901
 | 404 | No such block on the best chain |
 
 ```bash
-curl http://127.0.0.1:8094/api/block/999999999
+curl https://explorer-api.devnet.bombyx.network/api/block/999999999
 ```
 
 ```json
@@ -408,7 +418,7 @@ The `lock` field says who can spend the output, and decides which other fields s
 **Example**
 
 ```bash
-curl http://127.0.0.1:8094/api/tx/3aebc18ef60a6e731af9791d3de3f0101778835a207a5f6f3dd2a5bdd6bfde26dfa5561ec6d50bb793e22d963bd50bff
+curl https://explorer-api.devnet.bombyx.network/api/tx/3aebc18ef60a6e731af9791d3de3f0101778835a207a5f6f3dd2a5bdd6bfde26dfa5561ec6d50bb793e22d963bd50bff
 ```
 
 ```json
@@ -479,7 +489,7 @@ Each mining block's coinbase pays its reward. The reward and the fees the mining
 A coinbase lists no outputs until its seat is `paid`; a burned seat's coinbase never has any.
 
 ```bash
-curl http://127.0.0.1:8094/api/tx/6e59a8fd77620096983c3950ffeba613125454a982c7a79711f5795c151d1a14e4e31122c899e5dc0869790d9df180f6
+curl https://explorer-api.devnet.bombyx.network/api/tx/6e59a8fd77620096983c3950ffeba613125454a982c7a79711f5795c151d1a14e4e31122c899e5dc0869790d9df180f6
 ```
 
 ```json
@@ -529,7 +539,7 @@ Querying a seat-fee entry's ID returns:
 Querying a coinbase ID returns the coinbase itself, at its inclusion position. Reward entries appear with `kind: "settlement"` in [`GET /api/transactions`](#get-apitransactions).
 
 ```bash
-curl http://127.0.0.1:8094/api/tx/b9f7caba12da15e8c50480e4b0884e9958c7c8479fe78cd2852161389a058031eb2b67c3f798ea5b090cd7d1721c2cb4
+curl https://explorer-api.devnet.bombyx.network/api/tx/b9f7caba12da15e8c50480e4b0884e9958c7c8479fe78cd2852161389a058031eb2b67c3f798ea5b090cd7d1721c2cb4
 ```
 
 ```json
@@ -627,7 +637,7 @@ Each entry of `events` is null if the log cannot be decoded with the IDL of the 
 **Example**
 
 ```bash
-curl http://127.0.0.1:8094/api/tx/57751ea6279e64bd53d174520bf7ed0b2f1a9af0a5f07e1ba2c9b274274a94f49331b91a27d06db16e618bc58842e114
+curl https://explorer-api.devnet.bombyx.network/api/tx/57751ea6279e64bd53d174520bf7ed0b2f1a9af0a5f07e1ba2c9b274274a94f49331b91a27d06db16e618bc58842e114
 ```
 
 ```json
@@ -740,7 +750,7 @@ Each request examines a bounded amount of the chain, so a page can be short, or 
 **Example**
 
 ```bash
-curl 'http://127.0.0.1:8094/api/transactions?address=dbx1q3al89czpkv4026gv0n3vn07rrs40nc9zjsrse6qmrul5rfkqsfesdhc57g&limit=1'
+curl 'https://explorer-api.devnet.bombyx.network/api/transactions?address=dbx1q3al89czpkv4026gv0n3vn07rrs40nc9zjsrse6qmrul5rfkqsfesdhc57g&limit=1'
 ```
 
 ```json
@@ -840,7 +850,7 @@ Each entry of `txs`:
 A miner's address, with `txs` cut to two of the eight entries returned. A page never splits a height, so all eight settlement entries at height 1207 are returned despite `limit=2`.
 
 ```bash
-curl 'http://127.0.0.1:8094/api/address/dbx1qlga3lsshvw6ec4z8awgs3p8w0473lmkwrrwk3h0zvl27c57dh3uq64zdca?limit=2'
+curl 'https://explorer-api.devnet.bombyx.network/api/address/dbx1qlga3lsshvw6ec4z8awgs3p8w0473lmkwrrwk3h0zvl27c57dh3uq64zdca?limit=2'
 ```
 
 ```json
@@ -893,7 +903,7 @@ Lists the addresses with the largest balances.
 **Example**
 
 ```bash
-curl 'http://127.0.0.1:8094/api/accounts?limit=3'
+curl 'https://explorer-api.devnet.bombyx.network/api/accounts?limit=3'
 ```
 
 ```json
@@ -945,7 +955,7 @@ Lists transactions waiting in the node's mempool, in the node's order.
 **Example**
 
 ```bash
-curl 'http://127.0.0.1:8094/api/mempool?limit=5'
+curl 'https://explorer-api.devnet.bombyx.network/api/mempool?limit=5'
 ```
 
 ```json
@@ -989,7 +999,7 @@ Returns the block reward schedule over a range of mining heights, as segments wi
 **Example**
 
 ```bash
-curl http://127.0.0.1:8094/api/supply
+curl https://explorer-api.devnet.bombyx.network/api/supply
 ```
 
 ```json
@@ -1039,7 +1049,7 @@ Transaction fees move coins from the supply to seats, so `scheduled_atoms` equal
 **Example**
 
 ```bash
-curl http://127.0.0.1:8094/api/issuance
+curl https://explorer-api.devnet.bombyx.network/api/issuance
 ```
 
 ```json
@@ -1108,7 +1118,7 @@ Each mining block is credited to the first `pay` address of its coinbase. Each e
 **Example**
 
 ```bash
-curl 'http://127.0.0.1:8094/api/miners?window=100'
+curl 'https://explorer-api.devnet.bombyx.network/api/miners?window=100'
 ```
 
 ```json
@@ -1155,7 +1165,7 @@ The term is matched as follows:
 **Example**
 
 ```bash
-curl 'http://127.0.0.1:8094/api/search?q=901'
+curl 'https://explorer-api.devnet.bombyx.network/api/search?q=901'
 ```
 
 ```json
@@ -1166,7 +1176,7 @@ curl 'http://127.0.0.1:8094/api/search?q=901'
 ```
 
 ```bash
-curl 'http://127.0.0.1:8094/api/search?q=dbx1q3al89czpkv4026gv0n3vn07rrs40nc9zjsrse6qmrul5rfkqsfesdhc57g'
+curl 'https://explorer-api.devnet.bombyx.network/api/search?q=dbx1q3al89czpkv4026gv0n3vn07rrs40nc9zjsrse6qmrul5rfkqsfesdhc57g'
 ```
 
 ```json
@@ -1243,7 +1253,7 @@ Each entry of `events`:
 **Example**
 
 ```bash
-curl http://127.0.0.1:8094/api/order/f1ffb828c8ce35b06a771db51b4dee1a6f6adf117ac84f88506733d22a0bdb3e2f7ef240779974d5cb53a1be1f3012d6
+curl https://explorer-api.devnet.bombyx.network/api/order/f1ffb828c8ce35b06a771db51b4dee1a6f6adf117ac84f88506733d22a0bdb3e2f7ef240779974d5cb53a1be1f3012d6
 ```
 
 ```json
@@ -1371,7 +1381,7 @@ With `status`, the server checks orders in batches of 100 and returns every matc
 **Example**
 
 ```bash
-curl 'http://127.0.0.1:8094/api/orders?party=dbx1q4gwn5wca8vxqu5hn7ccf6s9x7zg7slvrl2v0yq3vczs3wlsmtgss4u8044&limit=2'
+curl 'https://explorer-api.devnet.bombyx.network/api/orders?party=dbx1q4gwn5wca8vxqu5hn7ccf6s9x7zg7slvrl2v0yq3vczs3wlsmtgss4u8044&limit=2'
 ```
 
 ```json
@@ -1433,7 +1443,7 @@ Returns totals for all orders on the network.
 **Example**
 
 ```bash
-curl http://127.0.0.1:8094/api/order-stats
+curl https://explorer-api.devnet.bombyx.network/api/order-stats
 ```
 
 ```json
@@ -1476,7 +1486,7 @@ Lists providers by total settled, largest first.
 **Example**
 
 ```bash
-curl 'http://127.0.0.1:8094/api/providers?limit=2'
+curl 'https://explorer-api.devnet.bombyx.network/api/providers?limit=2'
 ```
 
 ```json
@@ -1528,7 +1538,7 @@ Returns one provider's track record.
 **Example**
 
 ```bash
-curl http://127.0.0.1:8094/api/provider/dbx1q4gwn5wca8vxqu5hn7ccf6s9x7zg7slvrl2v0yq3vczs3wlsmtgss4u8044
+curl https://explorer-api.devnet.bombyx.network/api/provider/dbx1q4gwn5wca8vxqu5hn7ccf6s9x7zg7slvrl2v0yq3vczs3wlsmtgss4u8044
 ```
 
 ```json
@@ -1602,7 +1612,7 @@ Each entry of `txs`:
 The IDL's `events` and `instructions` are cut to one entry each.
 
 ```bash
-curl 'http://127.0.0.1:8094/api/program/d24d3abf967fd840a30b41e248f95deeaaaba275b984bd40d3e8ee3c7881a657?limit=2'
+curl 'https://explorer-api.devnet.bombyx.network/api/program/d24d3abf967fd840a30b41e248f95deeaaaba275b984bd40d3e8ee3c7881a657?limit=2'
 ```
 
 ```json
@@ -1728,7 +1738,7 @@ Lists deployed programs in ascending order of ID.
 **Example**
 
 ```bash
-curl 'http://127.0.0.1:8094/api/programs?limit=2'
+curl 'https://explorer-api.devnet.bombyx.network/api/programs?limit=2'
 ```
 
 ```json
@@ -1782,7 +1792,7 @@ Each entry of `accounts`:
 **Example**
 
 ```bash
-curl http://127.0.0.1:8094/api/program/d24d3abf967fd840a30b41e248f95deeaaaba275b984bd40d3e8ee3c7881a657/accounts
+curl https://explorer-api.devnet.bombyx.network/api/program/d24d3abf967fd840a30b41e248f95deeaaaba275b984bd40d3e8ee3c7881a657/accounts
 ```
 
 ```json
@@ -1858,7 +1868,7 @@ These fields are present only when `state` is `latest`:
 **Example**
 
 ```bash
-curl 'http://127.0.0.1:8094/api/account/1a8f0d04b073ed07d1bbae1a61447754eddfb636e10c2c77062887652fe8d99c?limit=2'
+curl 'https://explorer-api.devnet.bombyx.network/api/account/1a8f0d04b073ed07d1bbae1a61447754eddfb636e10c2c77062887652fe8d99c?limit=2'
 ```
 
 ```json
@@ -1940,7 +1950,7 @@ Returns a mint's current state.
 **Example**
 
 ```bash
-curl http://127.0.0.1:8094/api/token/7ecf1b976a685be4f9720b6cf25968a7cbc255036e73c5e5c8003caf84ae66fd
+curl https://explorer-api.devnet.bombyx.network/api/token/7ecf1b976a685be4f9720b6cf25968a7cbc255036e73c5e5c8003caf84ae66fd
 ```
 
 ```json
@@ -2005,7 +2015,7 @@ Only accounts that a successful call declared writable are discovered.
 **Example**
 
 ```bash
-curl 'http://127.0.0.1:8094/api/tokens?owner=dbx1q3al89czpkv4026gv0n3vn07rrs40nc9zjsrse6qmrul5rfkqsfesdhc57g'
+curl 'https://explorer-api.devnet.bombyx.network/api/tokens?owner=dbx1q3al89czpkv4026gv0n3vn07rrs40nc9zjsrse6qmrul5rfkqsfesdhc57g'
 ```
 
 ```json
@@ -2079,7 +2089,7 @@ Each entry of `items`:
 A request continuing from an earlier page. The pages before it held no token events.
 
 ```bash
-curl 'http://127.0.0.1:8094/api/token-transfers?limit=2&cursor=1016-5-0'
+curl 'https://explorer-api.devnet.bombyx.network/api/token-transfers?limit=2&cursor=1016-5-0'
 ```
 
 ```json
@@ -2145,7 +2155,7 @@ Streams new blocks and transactions as [server-sent events](https://developer.mo
 **Example**
 
 ```bash
-curl -N http://127.0.0.1:8094/api/stream
+curl -N https://explorer-api.devnet.bombyx.network/api/stream
 ```
 
 ```text

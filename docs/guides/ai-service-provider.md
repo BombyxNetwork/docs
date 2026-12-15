@@ -18,7 +18,7 @@
 ## 准备工作
 
 - 一个正在运行的节点及其连接信息。参见[节点运维](node-operations.md)。
-- 一个网关密钥和一个服务商密钥。服务商密钥需要有可花费的 BOMX，用于保证金和开单费。
+- 一个服务商密钥。自建网关时还需要网关密钥。服务商密钥需要有可花费的 BOMX，用于保证金和开单费。
 - 一条模型命令，它读取 OpenAI Batch 请求行并输出响应行。参见[你的模型命令](#你的模型命令)。
 
 构建这些程序：
@@ -28,7 +28,22 @@ cd chain && cargo build --release -p bombyx-gateway
 export PATH="$PWD/target/release:$PATH"
 ```
 
-## 描述你的模型
+## 使用公共网关
+
+公共网关地址为 `gateway.devnet.bombyx.network:18470`，官方模型 `qwen3-1.7b` 可在 CPU 上运行。安装 `bombyx-worker` 和挖矿模块 `bombyx_native`，将模型权重和分词器放入 `./qwen3-1.7b`，对照[模型目录](https://gateway.devnet.bombyx.network/v1/info)核对版本。从存放服务商密钥和挖矿密钥的目录运行。
+
+```bash
+GATEWAY=gateway.devnet.bombyx.network:18470
+POOL=pool.devnet.bombyx.network:18460
+bombyx-gw provider work --network bombyx-devnet-pouw --gateway "$GATEWAY" --key prov.key --dir prov.d \
+  --cmd "bombyx-worker run --model ./qwen3-1.7b --max-output-tokens 512 --pool $POOL --pool-id dbx1qpv08lejtyr5wtznyqdqc5wmqdt4hwa7r2r4tntqsle0gmde8z78q9ulp4l --key miner.key --worker rig-a"
+```
+
+在[服务商面板](https://provider.devnet.bombyx.network)查询自己的地址。上面的命令保留手动接单。若需自动接单，请先查看下文的策略，使用 `--arbitrator` 指定信任的仲裁人。官方仲裁人地址见[公共开发网](public-devnet.md)。
+
+## 自建网关
+
+### 描述你的模型
 
 每个模型由一份清单（manifest）和一个分词器（tokenizer）描述：清单设定价格，分词器定义 token 的计数方式。客户的桥接使用同样的文件来核对被收取的费用。
 
@@ -44,7 +59,7 @@ manifest 494b4bb33d2ebbb39103cc47257d1a1009e4d86c6c692ca7afdc12b609f162beaa5bdf1
 
 该命令为名为 `toy-1` 的模型写入 `model/manifest.json` 和 `model/tokenizer.json`。价格以每 1,000 个 token 多少 atom 计；1 BOMX = 100,000,000 atom。[定价参考](../specs/service-pricing.md)介绍了清单格式以及用量的计量方式。
 
-## 运行网关
+### 运行网关
 
 ```bash
 bombyxd keygen --out gw.key
@@ -63,7 +78,7 @@ bombyx-gw serve --data gw.d --key gw.key --rpc 127.0.0.1:18911 --rpc-cookie node
 
 将网关的 `host:port`、你的服务商地址以及你接受的仲裁人告知客户。
 
-## 运行服务商
+### 在自建网关上运行服务商
 
 ```bash
 bombyx-gw provider work --gateway 127.0.0.1:23123 --key prov.key --dir prov.d \
@@ -88,7 +103,7 @@ done 3e9726fc0f1fd76754ef67deac551ca3349a72cfb1270554d507097aa6d2d6a7ea75ffa651a
 | `--once` | 关闭 | 完成当前工作后退出 |
 
 <a id="your-model-command"></a>
-### 你的模型命令
+## 你的模型命令
 
 每个 worker 都用 `sh -c` 运行你的命令。微批次以 JSONL 形式从 stdin 传入，每行一个 OpenAI Batch 请求。请为每个请求向 stdout 写一行 OpenAI Batch 响应，顺序相同，`custom_id` 也相同。`bombyx-gw dev-echo` 是一个最简示例。
 
@@ -107,15 +122,15 @@ done 3e9726fc0f1fd76754ef67deac551ca3349a72cfb1270554d507097aa6d2d6a7ea75ffa651a
 把 `bombyx-worker run` 设为模型命令后，服务商可以利用推理中的整数矩阵乘法挖矿。工作进程从标准输入读取微批次，逐行输出网关所需的结果。
 
 ```bash
---cmd "bombyx-worker run --model <model directory> --max-output-tokens 2048 \
-  --pool <pool> --pool-id <pool address> --key /data/miner.key --worker rig-a \
+--cmd "bombyx-worker run --model ./qwen3-1.7b --max-output-tokens 512 \
+  --pool $POOL --pool-id dbx1qpv08lejtyr5wtznyqdqc5wmqdt4hwa7r2r4tntqsle0gmde8z78q9ulp4l --key /data/miner.key --worker rig-a \
   --hold-lock /data/mining.lock"
 ```
 
 如果希望没有订单时也继续挖矿，请在同一台机器上用同一个锁文件运行矿工：
 
 ```bash
-bombyx-miner --pool <pool> --pool-id <pool address> --worker rig-a --yield-to /data/mining.lock
+bombyx-miner --pool pool.devnet.bombyx.network:18460 --pool-id dbx1qpv08lejtyr5wtznyqdqc5wmqdt4hwa7r2r4tntqsle0gmde8z78q9ulp4l --worker rig-a --yield-to /data/mining.lock
 ```
 
 微批次运行期间，worker 持有锁，矿工暂停；批次完成后，矿工自动恢复。两者使用同一个密钥，因此矿池会把全部份额记到同一个地址。请把 `--max-output-tokens` 设为 manifest 中的 `max_output_tokens`。
@@ -136,9 +151,10 @@ bombyx-miner --pool <pool> --pool-id <pool address> --worker rig-a --yield-to /d
 如需改为手动接受订单，请去掉 `--auto-accept`：
 
 ```bash
-bombyx-gw provider proposals --gateway <gateway> --key prov.key --dir prov.d
-bombyxd order accept "${RPC[@]}" --key prov.key --draft prov.d/<order>.proposal --out <order>.accepted
-bombyx-gw provider post-accepted --gateway <gateway> --key prov.key --order <order> --draft <order>.accepted
+RPC=(--rpc 127.0.0.1:18911 --rpc-cookie node.cookie)
+bombyx-gw provider proposals --network bombyx-devnet-pouw --gateway "$GATEWAY" --key prov.key --dir prov.d
+bombyxd-pouw order accept "${RPC[@]}" --key prov.key --draft prov.d/<order>.proposal --out <order>.accepted
+bombyx-gw provider post-accepted --network bombyx-devnet-pouw --gateway "$GATEWAY" --key prov.key --order <order> --draft <order>.accepted
 ```
 
 `order accept` 会显示条款，加入你的保证金，支付开单费并签名。随后由客户提交订单。
@@ -149,8 +165,8 @@ bombyx-gw provider post-accepted --gateway <gateway> --key prov.key --order <ord
 
 ```bash
 RPC=(--rpc 127.0.0.1:18911 --rpc-cookie node.cookie)
-bombyx-gw provider fetch-receipt --gateway <gateway> --key prov.key --dir prov.d --order <order> --seq <n>
-bombyxd order act "${RPC[@]}" --order <order> --wait checkpoint --receipt prov.d/<order>-<n>.receipt
+bombyx-gw provider fetch-receipt --network bombyx-devnet-pouw --gateway "$GATEWAY" --key prov.key --dir prov.d --order <order> --seq <n>
+bombyxd-pouw order act "${RPC[@]}" --order <order> --wait checkpoint --receipt prov.d/<order>-<n>.receipt
 ```
 
 检查点（checkpoint）会为迄今已接受的全部内容向你付款，并保持订单开启。要结束订单：
@@ -158,16 +174,16 @@ bombyxd order act "${RPC[@]}" --order <order> --wait checkpoint --receipt prov.d
 - **与客户共同关闭**：双方签署最终金额，然后由任意一方提交。
 
   ```bash
-  bombyxd order sign --key prov.key --order <order> --out provider.auth close --cumulative <BOMX>
-  bombyxd order act "${RPC[@]}" --order <order> --wait coop-close --customer customer.auth --provider provider.auth
+  bombyxd-pouw order sign --key prov.key --order <order> --out provider.auth close --cumulative <BOMX>
+  bombyxd-pouw order act "${RPC[@]}" --order <order> --wait coop-close --customer customer.auth --provider provider.auth
   ```
 
 - **单方关闭**：用你最新的回执发起关闭，等待挑战窗口结束，然后完成结算。
 
   ```bash
-  bombyxd order sign --key prov.key --order <order> --out start.auth start --party provider
-  bombyxd order act "${RPC[@]}" --order <order> --wait start-close --auth start.auth --receipt prov.d/<order>-<n>.receipt
-  bombyxd order act "${RPC[@]}" --order <order> --wait finalize
+  bombyxd-pouw order sign --key prov.key --order <order> --out start.auth start --party provider
+  bombyxd-pouw order act "${RPC[@]}" --order <order> --wait start-close --auth start.auth --receipt prov.d/<order>-<n>.receipt
+  bombyxd-pouw order act "${RPC[@]}" --order <order> --wait finalize
   ```
 
 每笔付款都会被拆分：2% 给矿工，1% 给开发基金，其余归你。订单关闭时，你的保证金会被退还。
@@ -179,8 +195,8 @@ bombyxd order act "${RPC[@]}" --order <order> --wait checkpoint --receipt prov.d
 每个微批次都有交付截止时间。如果客户既不接受也不拒绝你的结果，你可以自行在链上交付：
 
 ```bash
-bombyx-gw provider fetch-avail   --gateway <gateway> --key prov.key --dir prov.d --order <order> --seq <n>
-bombyxd order act "${RPC[@]}" --order <order> --wait deliver \
+bombyx-gw provider fetch-avail   --network bombyx-devnet-pouw --gateway "$GATEWAY" --key prov.key --dir prov.d --order <order> --seq <n>
+bombyxd-pouw order act "${RPC[@]}" --order <order> --wait deliver \
   --batch prov.d/<order>-<n>.batch --avail prov.d/<order>-<n>.avail
 ```
 
@@ -188,13 +204,13 @@ bombyxd order act "${RPC[@]}" --order <order> --wait deliver \
 
 交付之后，客户可以在审核窗口内缴纳押金发起争议。之后：
 
-- 如果无人发起争议，窗口结束后任何人都可以运行 `bombyxd order act … --wait expire`，按报价向你付款。
+- 如果无人发起争议，窗口结束后任何人都可以运行 `bombyxd-pouw order act … --wait expire`，按报价向你付款。
 - 如果仲裁人裁定你胜诉，你将获得报酬以及客户的押金。
 - 如果仲裁人裁定客户胜诉，你的部分保证金（上限为订单的最高罚金）将归客户所有。
 
 如果你错过了交付截止时间，客户可以关闭订单并取回未用完的预算。你的保证金仍会退还。
 
-## 服务商控制台
+## 自建服务商控制台
 
 服务商控制台显示你的收入以及你的网关上在线的服务商。它通过一个本地状态服务读取这些信息，该服务使用你的服务商密钥签署请求：
 

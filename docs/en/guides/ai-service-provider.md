@@ -18,7 +18,7 @@ All requests to the gateway are signed with ML-DSA and sent over an encrypted ML
 ## What you need
 
 - A running node and its connection details. See [Node operations](node-operations.md).
-- A key for the gateway and a key for the provider. The provider key needs spendable BOMX for bonds and opening fees.
+- A provider key, plus a gateway key if you host the gateway yourself. The provider key needs spendable BOMX for bonds and opening fees.
 - A model command that reads OpenAI Batch request lines and writes response lines. See [Your model command](#your-model-command).
 
 Build the programs:
@@ -28,7 +28,22 @@ cd chain && cargo build --release -p bombyx-gateway
 export PATH="$PWD/target/release:$PATH"
 ```
 
-## Describe your model
+## Use the public gateway
+
+The public gateway at `gateway.devnet.bombyx.network:18470` serves `qwen3-1.7b` on CPU. Install `bombyx-worker` and its `bombyx_native` mining module. Put the model weights and tokenizer in `./qwen3-1.7b` and check the version against the [model catalog](https://gateway.devnet.bombyx.network/v1/info). Run from the directory containing your provider and mining keys.
+
+```bash
+GATEWAY=gateway.devnet.bombyx.network:18470
+POOL=pool.devnet.bombyx.network:18460
+bombyx-gw provider work --network bombyx-devnet-pouw --gateway "$GATEWAY" --key prov.key --dir prov.d \
+  --cmd "bombyx-worker run --model ./qwen3-1.7b --max-output-tokens 512 --pool $POOL --pool-id dbx1qpv08lejtyr5wtznyqdqc5wmqdt4hwa7r2r4tntqsle0gmde8z78q9ulp4l --key miner.key --worker rig-a"
+```
+
+Find your address on the [provider dashboard](https://provider.devnet.bombyx.network). This command leaves acceptance manual. To accept automatically, review the policy below and set `--arbitrator` to an address you trust. The [public devnet](public-devnet.md) lists the official arbitrator.
+
+## Host your own gateway
+
+### Describe your model
 
 Each model is described by a manifest, which sets the price, and a tokenizer, which defines how tokens are counted. Customers' bridges use the same files to check what they are charged.
 
@@ -44,7 +59,7 @@ manifest 494b4bb33d2ebbb39103cc47257d1a1009e4d86c6c692ca7afdc12b609f162beaa5bdf1
 
 This writes `model/manifest.json` and `model/tokenizer.json` for a model named `toy-1`. Prices are in atoms per 1,000 tokens; 1 BOMX = 100,000,000 atoms. The [pricing reference](../specs/service-pricing.md) describes the manifest format and how usage is measured.
 
-## Run the gateway
+### Run the gateway
 
 ```bash
 bombyxd keygen --out gw.key
@@ -60,10 +75,11 @@ bombyx-gw serve --data gw.d --key gw.key --rpc 127.0.0.1:18911 --rpc-cookie node
 | `--manifest`, `--tokenizer` | One pair per model. Repeat for several models |
 | `--retain-days <N>` | Delete inputs and results of finished batches after N days. Kept forever by default |
 | `--plaintext` | Unencrypted HTTP, for testing on loopback or a private network. Clients then use `plain://host:port` |
+| `--public-listen <ip:port>` | Read-only HTTP for browsers: `GET /v1/info`, `/v1/providers`, `/v1/models/{manifest}/manifest`, `/v1/models/{manifest}/tokenizer`. Loopback or private address only; put a reverse proxy in front |
 
 Give customers the gateway's `host:port`, your provider address, and the arbitrators you accept.
 
-## Run the provider
+### Run a provider on your own gateway
 
 ```bash
 bombyx-gw provider work --gateway 127.0.0.1:23123 --key prov.key --dir prov.d \
@@ -87,7 +103,7 @@ done 3e9726fc0f1fd76754ef67deac551ca3349a72cfb1270554d507097aa6d2d6a7ea75ffa651a
 | `--heartbeat-secs <seconds>` | `30` | How often to tell the gateway you are online |
 | `--once` | Off | Exit after the current work is done |
 
-### Your model command
+## Your model command
 
 Each worker runs your command with `sh -c`. The micro-batch arrives on stdin as JSONL, one OpenAI Batch request per line. Write one OpenAI Batch response line per request to stdout, in the same order and with the same `custom_id`. `bombyx-gw dev-echo` is a minimal example.
 
@@ -106,15 +122,15 @@ If the gateway rejects a result, it reports why. Failed micro-batches are not re
 Set `bombyx-worker run` as the model command to mine with the integer matrix multiplications from inference. The worker reads a micro-batch from standard input and writes the result lines expected by the gateway.
 
 ```bash
---cmd "bombyx-worker run --model <model directory> --max-output-tokens 2048 \
-  --pool <pool> --pool-id <pool address> --key /data/miner.key --worker rig-a \
+--cmd "bombyx-worker run --model ./qwen3-1.7b --max-output-tokens 512 \
+  --pool $POOL --pool-id dbx1qpv08lejtyr5wtznyqdqc5wmqdt4hwa7r2r4tntqsle0gmde8z78q9ulp4l --key /data/miner.key --worker rig-a \
   --hold-lock /data/mining.lock"
 ```
 
 To keep mining when there are no orders, run the miner on the same machine with the same lock file:
 
 ```bash
-bombyx-miner --pool <pool> --pool-id <pool address> --worker rig-a --yield-to /data/mining.lock
+bombyx-miner --pool pool.devnet.bombyx.network:18460 --pool-id dbx1qpv08lejtyr5wtznyqdqc5wmqdt4hwa7r2r4tntqsle0gmde8z78q9ulp4l --worker rig-a --yield-to /data/mining.lock
 ```
 
 While a micro-batch runs, the worker holds the lock and the miner pauses. When the batch is done, the miner resumes. Both use the same key, so the pool credits all shares to one address. Set `--max-output-tokens` to your manifest's `max_output_tokens`.
@@ -135,9 +151,10 @@ Skipped proposals are logged with the reason. They stay open, so you can still a
 To accept orders by hand instead, leave out `--auto-accept`:
 
 ```bash
-bombyx-gw provider proposals --gateway <gateway> --key prov.key --dir prov.d
-bombyxd order accept "${RPC[@]}" --key prov.key --draft prov.d/<order>.proposal --out <order>.accepted
-bombyx-gw provider post-accepted --gateway <gateway> --key prov.key --order <order> --draft <order>.accepted
+RPC=(--rpc 127.0.0.1:18911 --rpc-cookie node.cookie)
+bombyx-gw provider proposals --network bombyx-devnet-pouw --gateway "$GATEWAY" --key prov.key --dir prov.d
+bombyxd-pouw order accept "${RPC[@]}" --key prov.key --draft prov.d/<order>.proposal --out <order>.accepted
+bombyx-gw provider post-accepted --network bombyx-devnet-pouw --gateway "$GATEWAY" --key prov.key --order <order> --draft <order>.accepted
 ```
 
 `order accept` shows the terms, adds your bond, pays the opening fee, and signs. The customer then submits the order.
@@ -148,8 +165,8 @@ Customers sign receipts off-chain as they accept results. Fetch the latest one a
 
 ```bash
 RPC=(--rpc 127.0.0.1:18911 --rpc-cookie node.cookie)
-bombyx-gw provider fetch-receipt --gateway <gateway> --key prov.key --dir prov.d --order <order> --seq <n>
-bombyxd order act "${RPC[@]}" --order <order> --wait checkpoint --receipt prov.d/<order>-<n>.receipt
+bombyx-gw provider fetch-receipt --network bombyx-devnet-pouw --gateway "$GATEWAY" --key prov.key --dir prov.d --order <order> --seq <n>
+bombyxd-pouw order act "${RPC[@]}" --order <order> --wait checkpoint --receipt prov.d/<order>-<n>.receipt
 ```
 
 A checkpoint pays you for everything accepted so far and keeps the order open. To finish an order:
@@ -157,16 +174,16 @@ A checkpoint pays you for everything accepted so far and keeps the order open. T
 - **Together with the customer**: both sign the final amount, then either party submits it.
 
   ```bash
-  bombyxd order sign --key prov.key --order <order> --out provider.auth close --cumulative <BOMX>
-  bombyxd order act "${RPC[@]}" --order <order> --wait coop-close --customer customer.auth --provider provider.auth
+  bombyxd-pouw order sign --key prov.key --order <order> --out provider.auth close --cumulative <BOMX>
+  bombyxd-pouw order act "${RPC[@]}" --order <order> --wait coop-close --customer customer.auth --provider provider.auth
   ```
 
 - **On your own**: start closing with your latest receipt, wait for the challenge window, then finalize.
 
   ```bash
-  bombyxd order sign --key prov.key --order <order> --out start.auth start --party provider
-  bombyxd order act "${RPC[@]}" --order <order> --wait start-close --auth start.auth --receipt prov.d/<order>-<n>.receipt
-  bombyxd order act "${RPC[@]}" --order <order> --wait finalize
+  bombyxd-pouw order sign --key prov.key --order <order> --out start.auth start --party provider
+  bombyxd-pouw order act "${RPC[@]}" --order <order> --wait start-close --auth start.auth --receipt prov.d/<order>-<n>.receipt
+  bombyxd-pouw order act "${RPC[@]}" --order <order> --wait finalize
   ```
 
 Each payment is split: 2% to miners, 1% to the development fund, and the rest to you. When the order closes, your bond is returned.
@@ -178,8 +195,8 @@ Each payment is split: 2% to miners, 1% to the development fund, and the rest to
 Each micro-batch has a delivery deadline. If the customer neither accepts nor rejects your result, you can deliver it on-chain yourself:
 
 ```bash
-bombyx-gw provider fetch-avail   --gateway <gateway> --key prov.key --dir prov.d --order <order> --seq <n>
-bombyxd order act "${RPC[@]}" --order <order> --wait deliver \
+bombyx-gw provider fetch-avail   --network bombyx-devnet-pouw --gateway "$GATEWAY" --key prov.key --dir prov.d --order <order> --seq <n>
+bombyxd-pouw order act "${RPC[@]}" --order <order> --wait deliver \
   --batch prov.d/<order>-<n>.batch --avail prov.d/<order>-<n>.avail
 ```
 
@@ -187,13 +204,13 @@ The gateway releases the availability confirmation (`avail`) only after a short 
 
 After delivery, the customer can dispute within the review window by paying a deposit. Then:
 
-- If nobody disputes, anyone can run `bombyxd order act … --wait expire` after the window to pay you the quoted price.
+- If nobody disputes, anyone can run `bombyxd-pouw order act … --wait expire` after the window to pay you the quoted price.
 - If the arbitrator rules for you, you are paid and receive the customer's deposit.
 - If the arbitrator rules for the customer, part of your bond, up to the order's maximum penalty, goes to the customer.
 
 If you miss a delivery deadline, the customer can close the order and get the unused budget back. Your bond is still returned.
 
-## Provider console
+## Self-hosted provider console
 
 The provider console shows your income and the providers online at your gateway. It reads them through a local status service that signs requests with your provider key:
 

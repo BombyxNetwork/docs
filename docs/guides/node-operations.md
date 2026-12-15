@@ -2,9 +2,20 @@
 
 运行 Bombyx 节点，将其连接到其他节点，并通过 JSON-RPC 查询它。
 
-从源码构建的 `bombyxd` 运行的是开发网络（devnet）。如果你还没有构建，请按照[快速上手](quickstart.md)的第 1–2 步操作。
+## 连接公共开发网
 
-## 启动节点
+使用 PoUW 版本和独立的数据文件。配置静态节点需要先解析 `seed.devnet.bombyx.network:18444` 的 IP 地址。如果只需发现其他节点，`--seed` 可直接接受域名。
+
+```bash
+bombyxd-pouw --data node.redb run --connect seed.devnet.bombyx.network:18444 \
+  --json-rpc 127.0.0.1:18911
+```
+
+另开终端执行 `bombyxd-pouw rpc --rpc 127.0.0.1:18911 --rpc-cookie node.cookie getinfo`，确认网络为 `bombyx-devnet-pouw`，并与[区块浏览器](https://explorer-api.devnet.bombyx.network/api/stats)对比高度。公共 RPC 限额见[公共开发网](public-devnet.md)。
+
+## 启动独立网络
+
+从源码构建的 `bombyxd` 运行的是开发网络（devnet）。如果你还没有构建，请按照[快速上手](quickstart.md)的第 1–2 步操作。
 
 ```bash
 bombyxd --data node.redb run --listen 127.0.0.1:18901 --json-rpc 127.0.0.1:18911

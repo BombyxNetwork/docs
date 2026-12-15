@@ -1,13 +1,19 @@
 # Quickstart
 
+## Join the public devnet
+
+Install the [wallet](https://wallet.devnet.bombyx.network), copy your receiving address and request BOMX from the [faucet](https://faucet.devnet.bombyx.network). Search for the address in the [explorer](https://explorer.devnet.bombyx.network). See [Public devnet](public-devnet.md) for network settings and endpoints.
+
+## Run a local network
+
 Build a Bombyx node, create a wallet, mine test coins on a local network, and send your first transaction. This takes about 10 minutes, most of it compiling.
 
-## 1. Install the prerequisites
+### 1. Install the prerequisites
 
 - Git
 - Rust 1.85 or later, installed with [rustup](https://rustup.rs)
 
-## 2. Build the node
+### 2. Build the node
 
 ```bash
 git clone https://github.com/BombyxNetwork/bombyx.git
@@ -22,7 +28,7 @@ Check that it works:
 bombyxd --help
 ```
 
-## 3. Create a wallet
+### 3. Create a wallet
 
 ```bash
 bombyxd wallet create --file wallet.json
@@ -39,7 +45,7 @@ address dbx1qsqe9uwq56hawthxv7qwlvkprdp0h7c9smh5lcaangcdhrc7kxk2q3qvnk7
 
 Addresses on the development network start with `dbx1`.
 
-## 4. Create a vote key
+### 4. Create a vote key
 
 A node that produces blocks signs them with a vote key. Derive one from your wallet:
 
@@ -56,7 +62,7 @@ vote keystore written to vote.json
 
 To use a key that is not tied to your wallet, run `bombyxd wallet vote-key --random --out vote.json` instead.
 
-## 5. Mine the first blocks
+### 5. Mine the first blocks
 
 Block rewards become spendable when they settle, 500 mining blocks after the block that earned them. Mine the first 1,000 blocks offline so you start with coins to spend:
 
@@ -72,7 +78,7 @@ mining_height 1000 mined 892118626732f799ae40d4246c1406322c0eb18e85d19a4903ffb5b
 
 To avoid the password prompt, put the vote key password on the first line of a file and add `--vote-password-file <file>`.
 
-## 6. Start the node
+### 6. Start the node
 
 ```bash
 bombyxd --data node.redb run --max-outbound 0 --json-rpc 127.0.0.1:18911 \
@@ -88,7 +94,7 @@ This starts a single-node development network that keeps mining, paying each blo
 
 The chain has two kinds of blocks. Miners produce mining blocks, which earn the rewards. Every two seconds, the node that holds the slot's vote key adds a ledger block, which includes the newest mining blocks and the waiting transactions. `height` in the node's replies counts ledger blocks and `mining_height` counts mining blocks. Once a ledger block is final, it can no longer be reversed.
 
-## 7. Check your balance
+### 7. Check your balance
 
 Open a second terminal in the same `bombyx/chain` directory and run:
 
@@ -106,7 +112,7 @@ next_index 1
 
 `node.cookie` holds the password the node created for local connections. Each mining block pays 10 BOMX. The rewards of the first 400 blocks of a new network are not paid out, so your balance starts with the blocks after those that have already settled, and grows as the node keeps mining.
 
-## 8. Send a transaction
+### 8. Send a transaction
 
 Create a second address and send 1.5 BOMX to it:
 

@@ -1,7 +1,7 @@
 import type { DocGroup, RepositoryLink } from './repository-docs.ts';
 import { messages, type Language } from './i18n.ts';
 const tasks: [DocGroup, string?][][] = [
-  [['guides', 'quickstart'], ['guides', 'node-operations'], ['guides', 'wallet']],
+  [['guides', 'quickstart'], ['guides', 'public-devnet'], ['guides', 'node-operations'], ['guides', 'wallet']],
   [['concepts', 'overview'], ['concepts', 'proof-of-useful-work'], ['concepts', 'ai-orders'], ['concepts', 'keys-and-transactions'], ['concepts', 'contracts'], ['concepts', 'glossary']],
   [['guides', 'contract-quickstart'], ['tutorials'], ['specs', 'contract-idl'], ['specs', 'standard-contracts']],
   [['guides', 'ai-service-customer'], ['guides', 'ai-service-provider'], ['guides', 'arbitrator'], ['specs', 'service-pricing'], ['specs', 'client-api']],

@@ -1,13 +1,19 @@
 # 快速上手
 
+## 加入公共开发网
+
+安装[钱包](https://wallet.devnet.bombyx.network)，复制收款地址，再从[水龙头](https://faucet.devnet.bombyx.network)领取 BOMX。在[区块浏览器](https://explorer.devnet.bombyx.network)中搜索该地址。网络参数和端点见[公共开发网](public-devnet.md)。
+
+## 运行本地网络
+
 构建 Bombyx 节点，创建钱包，在本地网络上挖取测试币，并发送你的第一笔交易。整个过程约 10 分钟，大部分时间花在编译上。
 
-## 1. 安装前置依赖
+### 1. 安装前置依赖
 
 - Git
 - Rust 1.85 或更高版本，通过 [rustup](https://rustup.rs) 安装
 
-## 2. 构建节点
+### 2. 构建节点
 
 ```bash
 git clone https://github.com/BombyxNetwork/bombyx.git
@@ -22,7 +28,7 @@ export PATH="$PWD/target/release:$PATH"
 bombyxd --help
 ```
 
-## 3. 创建钱包
+### 3. 创建钱包
 
 ```bash
 bombyxd wallet create --file wallet.json
@@ -39,7 +45,7 @@ address dbx1qsqe9uwq56hawthxv7qwlvkprdp0h7c9smh5lcaangcdhrc7kxk2q3qvnk7
 
 开发网络上的地址以 `dbx1` 开头。
 
-## 4. 创建投票密钥
+### 4. 创建投票密钥
 
 出块的节点用投票密钥为区块签名。从钱包派生一个：
 
@@ -56,7 +62,7 @@ vote keystore written to vote.json
 
 如果想用一个与钱包无关的密钥，改为运行 `bombyxd wallet vote-key --random --out vote.json`。
 
-## 5. 挖出最初的区块
+### 5. 挖出最初的区块
 
 区块奖励在结算后才能花费，结算发生在挣得奖励的区块之后第 500 个挖矿区块。先离线挖出前 1,000 个区块，这样一开始就有可花费的币：
 
@@ -72,7 +78,7 @@ mining_height 1000 mined 892118626732f799ae40d4246c1406322c0eb18e85d19a4903ffb5b
 
 如果不想手动输入密码，可以把投票密钥密码写在一个文件的第一行，并加上 `--vote-password-file <file>`。
 
-## 6. 启动节点
+### 6. 启动节点
 
 ```bash
 bombyxd --data node.redb run --max-outbound 0 --json-rpc 127.0.0.1:18911 \
@@ -88,7 +94,7 @@ bombyxd --data node.redb run --max-outbound 0 --json-rpc 127.0.0.1:18911 \
 
 链上有两种区块。矿工产出挖矿区块，奖励由挖矿区块挣得。每两秒，持有该时隙投票密钥的节点追加一个账本区块，其中包含最新的挖矿区块和等待中的交易。节点回复中的 `height` 统计账本区块，`mining_height` 统计挖矿区块。账本区块一旦最终确定，就再也不会被撤销。
 
-## 7. 查看余额
+### 7. 查看余额
 
 在同一个 `bombyx/chain` 目录下打开第二个终端，运行：
 
@@ -106,7 +112,7 @@ next_index 1
 
 `node.cookie` 保存着节点为本地连接生成的密码。每个挖矿区块奖励 10 BOMX。新网络前 400 个区块的奖励不会发放，所以你的余额从其后已经结算的区块算起，并随着节点持续挖矿不断增长。
 
-## 8. 发送交易
+### 8. 发送交易
 
 创建第二个地址，并向它发送 1.5 BOMX：
 

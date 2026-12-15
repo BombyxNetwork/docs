@@ -16,7 +16,7 @@ The bridge never relies on prices or token counts reported by the gateway. If a 
 ## What you need
 
 - A running node and its connection details. See [Node operations](node-operations.md).
-- A provider's gateway endpoint (`host:port`), the provider's address, and an arbitrator's address. Get these from the provider.
+- The [public gateway](public-devnet.md) at `gateway.devnet.bombyx.network:18470`.
 - A wallet or key with enough BOMX for your budget.
 
 Build the bridge:
@@ -31,7 +31,7 @@ export PATH="$PWD/target/release:$PATH"
 Your code authenticates to the bridge with a local API key:
 
 ```bash
-bombyx-client keys create --data client.d --label my-app
+bombyx-client keys create --data client.d --label console
 ```
 
 ```
@@ -42,15 +42,19 @@ The key is shown only once; the bridge stores only its hash. List or revoke keys
 
 ## Start the bridge
 
+Use your own synchronized PoUW node for `--rpc` and its cookie for `--rpc-cookie`. Check the wallet file, provider, arbitrator and spending limits before starting.
+
 ```bash
-bombyx-client serve --data client.d --key wallet.json:0 \
+bombyx-client serve --network bombyx-devnet-pouw --data client.d --key wallet.json:0 \
   --rpc 127.0.0.1:18911 --rpc-cookie node.cookie \
-  --gateway <gateway host:port> --provider <provider address> --arbitrator <arbitrator address> \
+  --gateway gateway.devnet.bombyx.network:18470 \
+  --provider dbx1qun6sft3npfpl4gd0zxdslm7qd53y4k7dc0dvwq2nlv6vng039wvs9pv7j4 \
+  --arbitrator dbx1qmnpdw9cn945a20uwx02jaard73kqx3t8auyg4wxtmxshxd3szaysqjqm9d \
   --bond 2 --deposit 1 --max-penalty 1 --min-budget 8 --max-batch-price 6
 ```
 
 ```
-[client] gateway 634bae52940c22d647f51cf81a3324a43f58cb26a30e74451e2c26a6ea2042bc models ["toy-1"]
+[client] gateway a65f7bb4fc299ae76f8d4c492b1f4d49b6d9bd019958f1f1345b1076afac134d models ["qwen3-1.7b"]
 [client] listening on http://127.0.0.1:8090/v1
 ```
 
@@ -77,12 +81,20 @@ Other options:
 
 Keep the `client.d/evidence/` directory. It holds the signed records you need if you ever dispute a result.
 
+## Connect the console
+
+Open the [AI console](https://console.devnet.bombyx.network), set the bridge URL to `http://127.0.0.1:8090` and enter the local `bx-` API key. Allow local network access if prompted. Upload the JSONL file below, check the quote, then create the batch. The console keeps the settings in the current tab’s session. The bridge accepts browser requests from the public console by default; to use another console, start it with `--allow-origin <origin>`.
+
+### Self-hosted gateway
+
+Replace the gateway address, provider and arbitrator with those for your gateway. Match `--network` to your node and use a model listed by that gateway.
+
 ## Run a batch
 
 Each line of the input file is one request:
 
 ```json
-{"custom_id":"q1","method":"POST","url":"/v1/chat/completions","body":{"model":"toy-1","messages":[{"role":"user","content":"hello"}],"max_tokens":4}}
+{"custom_id":"q1","method":"POST","url":"/v1/chat/completions","body":{"model":"qwen3-1.7b","messages":[{"role":"user","content":"hello"}],"max_tokens":4}}
 ```
 
 `custom_id` must be unique, and all lines must use the same model. The [pricing reference](../specs/service-pricing.md) lists the accepted fields.
@@ -179,14 +191,14 @@ When a provider misses its deadline or you dispute a result, the bridge stops us
 
 ```bash
 RPC=(--rpc 127.0.0.1:18911 --rpc-cookie node.cookie)
-bombyxd order sign --key wallet.json:0 --order <order ID> --out start.auth start --party customer
-bombyxd order act "${RPC[@]}" --order <order ID> --wait start-close --auth start.auth
+bombyxd-pouw order sign --key wallet.json:0 --order <order ID> --out start.auth start --party customer
+bombyxd-pouw order act "${RPC[@]}" --order <order ID> --wait start-close --auth start.auth
 ```
 
 After the challenge window (`--challenge-blocks`) has passed:
 
 ```bash
-bombyxd order act "${RPC[@]}" --order <order ID> --wait finalize
+bombyxd-pouw order act "${RPC[@]}" --order <order ID> --wait finalize
 ```
 
 The unused budget returns to your address.

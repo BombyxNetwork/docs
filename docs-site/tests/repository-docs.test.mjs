@@ -79,12 +79,12 @@ test('missing links warn with source and target without failing', () => {
   } finally { console.warn = original; }
 });
 test('AST keeps GFM tables and fenced code while rewriting inline/reference links', () => {
-  const tree = parser.parse('# Title\n\n| a | b |\n| - | - |\n| 1 | 2 |\n\n```bash docs-check\nprintf test\n```\n\n[IDL](../specs/contract-idl.md) [source][src]\n\n[src]: ../../chain/Cargo.toml');
+  const tree = parser.parse('# Title\n\n| a | b |\n| - | - |\n| 1 | 2 |\n\n```bash title\nprintf test\n```\n\n[IDL](../specs/contract-idl.md) [source][src]\n\n[src]: ../../chain/Cargo.toml');
   repositoryMarkdown({ sourcePath: 'docs/guides/contract-quickstart.md', published: sources(), repoRoot: root })(tree);
   assert.equal(tree.children[0].type, 'table');
   assert.equal(tree.children[1].type, 'code');
   assert.equal(tree.children[1].lang, 'bash');
-  assert.equal(tree.children[1].meta, 'docs-check');
+  assert.equal(tree.children[1].meta, 'title');
   assert.equal(tree.children[1].value, 'printf test');
   const paragraph = tree.children.find(n => n.type === 'paragraph');
   assert.equal(paragraph.children[0].url, '/zh/specs/contract-idl');
@@ -111,7 +111,7 @@ test('sidebar task order is fixed, includes every document and places new files 
     const extra = { href: `/${language}/extra`, title: 'Extra', slug: 'extra', group: 'guides', language, description: '' };
     const groups = navigationGroups([...docs, extra], language);
     assert.deepEqual(groups.map(g => g.title), language === 'en' ? enTitles : zhTitles);
-    assert.deepEqual(groups[0].documents.map(d => d.slug), ['quickstart', 'node-operations', 'wallet'].filter(slug => docs.some(d => d.language === language && d.slug === slug)));
+    assert.deepEqual(groups[0].documents.map(d => d.slug), ['quickstart', 'public-devnet', 'node-operations', 'wallet'].filter(slug => docs.some(d => d.language === language && d.slug === slug)));
     const expected = ['contract-quickstart', ...docs.filter(d => d.language === language && d.group === 'tutorials').sort((a, b) => a.slug === 'index' ? -1 : b.slug === 'index' ? 1 : a.slug.localeCompare(b.slug)).map(d => d.slug), 'contract-idl', 'standard-contracts'];
     assert.deepEqual(groups[2].documents.map(d => d.slug), expected.filter(slug => docs.some(d => d.language === language && d.slug === slug)));
     assert.deepEqual(groups[5].documents.map(d => [d.group, d.slug]), [['guides', 'sdk']]);
