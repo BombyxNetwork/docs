@@ -4,18 +4,52 @@ Run a Bombyx node, connect it to other nodes, and query it over JSON-RPC.
 
 ## Connect to the public devnet
 
-Use the PoUW build and a fresh data file. For a static peer, resolve `seed.devnet.bombyx.network:18444` to an IP address. The `--seed` option also accepts the hostname directly for peer discovery.
+Build the PoUW node in Docker from the [mining repository](https://github.com/BombyxNetwork/mining). Run the commands below in the same Bash session.
 
 ```bash
-bombyxd-pouw --data node.redb run --connect seed.devnet.bombyx.network:18444 \
-  --json-rpc 127.0.0.1:18911
+git clone --recurse-submodules https://github.com/BombyxNetwork/mining.git
+cd mining
+scripts/build-images.sh pouw
+source scripts/image-tag.sh
+IMAGE="bombyx-pouw-node:$POUW_TAG"
 ```
 
-In another terminal, run `bombyxd-pouw rpc --rpc 127.0.0.1:18911 --rpc-cookie node.cookie getinfo`. Check for `bombyx-devnet-pouw` and compare the height with the [explorer](https://explorer-api.devnet.bombyx.network/api/stats). For the public RPC limits, see [Public devnet](public-devnet.md).
+The build prints the image name on the `built:` line. The tag script sets `POUW_TAG` to the matching tag. Start a node with a separate data directory. Docker publishes JSON-RPC only on the host’s loopback address. The node allows the Docker bridge gateway to forward host requests.
+
+```bash
+NODE=/bombyx/chain/pouw-node/target/release/bombyxd-pouw
+DATA="$HOME/.bombyx/devnet-pouw"
+mkdir -p "$DATA"
+GATEWAY=$(docker network inspect bridge --format '{{(index .IPAM.Config 0).Gateway}}')
+docker run -d --init --name bombyx-devnet --user "$(id -u):$(id -g)" \
+  -v "$DATA:/data" -p 127.0.0.1:18911:18911 \
+  --entrypoint "$NODE" "$IMAGE" --network devnet --data /data/node.redb run \
+  --connect seed.devnet.bombyx.network:18444 \
+  --json-rpc 0.0.0.0:18911 --rpc-allow "$GATEWAY/32"
+```
+
+Once the node starts, query it with the CLI in the container.
+
+```bash
+docker exec bombyx-devnet "$NODE" rpc --rpc 127.0.0.1:18911 \
+  --rpc-cookie /data/node.cookie getinfo
+```
+
+Check that `network` is `bombyx-devnet-pouw` and `chain_id` is `43badec6b724a0d0cf936e777471f1e8bbabbababbb7a2877d20e27da512d6495a9f5a2e511945b9529de1563bfb3e7e`. Run the command again to check that `height` is increasing. Compare it with the [explorer height](https://explorer-api.devnet.bombyx.network/api/stats).
+
+On the host, the node writes `node.redb` and `node.cookie` under `$HOME/.bombyx/devnet-pouw`. Test the mapped port and cookie with curl. Use the same address and cookie file for [bombyx-client](ai-service-customer.md).
+
+```bash
+printf 'user = "%s"\n' "$(cat "$DATA/node.cookie")" | curl -fsS -K - \
+  -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"getinfo","params":[]}' http://127.0.0.1:18911/
+```
+
+Use `docker stop bombyx-devnet` to stop the node and `docker start bombyx-devnet` to resume syncing.
 
 ## Start an isolated network
 
-The `bombyxd` you build from source runs the development network (devnet). If you have not built it yet, follow steps 1–2 of the [Quickstart](quickstart.md).
+The `bombyxd` you build from the bombyx repository runs a local devnet. If you have not built it yet, follow steps 1–2 of the [Quickstart](quickstart.md).
 
 ```bash
 bombyxd --data node.redb run --listen 127.0.0.1:18901 --json-rpc 127.0.0.1:18911
@@ -36,7 +70,7 @@ It runs until you press Ctrl-C or send the `stop` RPC call.
 |---|---|---|
 | `--data <file>` | `bombyx-devnet.redb` | Chain data file |
 | `--listen <ip:port>` | Off | Accept connections from other nodes |
-| `--connect <ip:port>` | — | Always stay connected to this node. Repeatable |
+| `--connect <host:port>` | — | Always stay connected to this node. Repeatable |
 | `--seed <host:port>` | — | Ask this node for the addresses of other nodes. Repeatable |
 | `--max-outbound <n>` | `8` | Number of nodes to connect to automatically |
 | `--allow-private` | Off | Accept loopback and private addresses from other nodes. Use only on private networks |
@@ -181,5 +215,5 @@ fee 0.00014734 BOMX size 7367
 | `insufficient spendable funds` | Block rewards have not settled yet (500 mining blocks), or a pending transaction already spends the coins |
 | `--mine-key needs --vote-keystore` | A mining node needs a vote key. Create one with `bombyxd wallet vote-key` |
 | `address is for the … network, this node runs …` | The address belongs to another network |
-| `testnet requires real PoUW certificates …` | The `bombyxd` built from source runs devnet only. Remove `--network testnet` |
+| `testnet requires real PoUW certificates …` | The `bombyxd` built from the bombyx repository runs a local devnet only. Remove `--network testnet` |
 | The node refuses to start with a non-loopback `--json-rpc` address | Add `--rpc-allow <CIDR>` |

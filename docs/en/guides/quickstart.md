@@ -1,10 +1,14 @@
 # Quickstart
 
+Join the public devnet with a wallet or build a local node, mine test coins and send a transfer.
+
 ## Join the public devnet
 
 Install the [wallet](https://wallet.devnet.bombyx.network), copy your receiving address and request BOMX from the [faucet](https://faucet.devnet.bombyx.network). Search for the address in the [explorer](https://explorer.devnet.bombyx.network). See [Public devnet](public-devnet.md) for network settings and endpoints.
 
 ## Run a local network
+
+The `bombyxd` built from the bombyx repository below runs only a local network. To follow the public devnet, [run the PoUW node in Docker](public-devnet.md#connect-a-node).
 
 Build a Bombyx node, create a wallet, mine test coins on a local network, and send your first transaction. This takes about 10 minutes, most of it compiling.
 

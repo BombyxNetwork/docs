@@ -27,8 +27,8 @@
 | AI 控制台 | <https://console.devnet.bombyx.network> |
 | 服务商面板 | <https://provider.devnet.bombyx.network> |
 | [JSON-RPC](../reference/node-rpc.md) | <https://rpc.devnet.bombyx.network/> |
-| [矿池统计](../specs/pool-api.md) | <https://pool.devnet.bombyx.network> |
-| 网关模型目录 | <https://gateway.devnet.bombyx.network> |
+| [矿池统计](../specs/pool-api.md) | <https://pool.devnet.bombyx.network/v1/stats> |
+| 网关模型目录 | <https://gateway.devnet.bombyx.network/v1/info> |
 | 客户和服务商使用的加密网关 | `gateway.devnet.bombyx.network:18470` |
 | P2P 种子节点 | `seed.devnet.bombyx.network:18444` |
 | 矿池 Stratum | `pool.devnet.bombyx.network:18460` |
@@ -47,22 +47,58 @@
 
 ## 连接节点
 
-使用 PoUW 版 `bombyxd` 和独立的数据文件。PoUW 版的可执行文件名为 `bombyxd-pouw` 和 `bombyx-prover-pouw`。
+从 [mining 仓库](https://github.com/BombyxNetwork/mining)用 Docker 构建 PoUW 节点。以下命令请在同一个 Bash 会话中执行。
 
 ```bash
-bombyxd-pouw --data node.redb run --connect seed.devnet.bombyx.network:18444
+git clone --recurse-submodules https://github.com/BombyxNetwork/mining.git
+cd mining
+scripts/build-images.sh pouw
+source scripts/image-tag.sh
+IMAGE="bombyx-pouw-node:$POUW_TAG"
 ```
 
-按[节点运维](node-operations.md)开启本机 RPC，检查 `getinfo` 返回的网络名和链 ID 是否与上表一致。
+构建输出的 `built:` 行列出镜像名，标签脚本会将对应标签写入 `POUW_TAG`。用独立的数据目录启动节点。Docker 仅在宿主机的回环地址发布 JSON-RPC 端口，节点允许 Docker 网桥的网关转发宿主机请求。
+
+```bash
+NODE=/bombyx/chain/pouw-node/target/release/bombyxd-pouw
+DATA="$HOME/.bombyx/devnet-pouw"
+mkdir -p "$DATA"
+GATEWAY=$(docker network inspect bridge --format '{{(index .IPAM.Config 0).Gateway}}')
+docker run -d --init --name bombyx-devnet --user "$(id -u):$(id -g)" \
+  -v "$DATA:/data" -p 127.0.0.1:18911:18911 \
+  --entrypoint "$NODE" "$IMAGE" --network devnet --data /data/node.redb run \
+  --connect seed.devnet.bombyx.network:18444 \
+  --json-rpc 0.0.0.0:18911 --rpc-allow "$GATEWAY/32"
+```
+
+节点启动后，用容器内的命令行工具查询节点。
+
+```bash
+docker exec bombyx-devnet "$NODE" rpc --rpc 127.0.0.1:18911 \
+  --rpc-cookie /data/node.cookie getinfo
+```
+
+确认 `network` 为 `bombyx-devnet-pouw`，`chain_id` 为 `43badec6b724a0d0cf936e777471f1e8bbabbababbb7a2877d20e27da512d6495a9f5a2e511945b9529de1563bfb3e7e`。再次执行该命令，确认 `height` 在增长，并与[区块浏览器的高度](https://explorer-api.devnet.bombyx.network/api/stats)对比。
+
+节点将 `node.redb` 和 `node.cookie` 写入宿主机的 `$HOME/.bombyx/devnet-pouw` 目录。用 curl 验证映射端口和 cookie。[bombyx-client](ai-service-customer.md) 使用同一地址和 cookie 文件。
+
+```bash
+printf 'user = "%s"\n' "$(cat "$DATA/node.cookie")" | curl -fsS -K - \
+  -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"getinfo","params":[]}' http://127.0.0.1:18911/
+```
+
+用 `docker stop bombyx-devnet` 停止节点，用 `docker start bombyx-devnet` 恢复同步。
 
 ## 加入矿池
 
-使用自己的挖矿密钥，并指定矿池地址以验证矿池身份。
+沿用上面的镜像和 `NODE` 变量，把自己的挖矿密钥 `miner.key` 放在当前目录，并指定矿池地址以验证矿池身份。
 
 ```bash
-bombyx-prover-pouw --pool pool.devnet.bombyx.network:18460 \
+docker run --rm --init --user "$(id -u):$(id -g)" -v "$PWD/miner.key:/miner.key:ro" \
+  --entrypoint "${NODE%/*}/bombyx-prover-pouw" "$IMAGE" --pool pool.devnet.bombyx.network:18460 \
   --pool-id dbx1qpv08lejtyr5wtznyqdqc5wmqdt4hwa7r2r4tntqsle0gmde8z78q9ulp4l \
-  --key miner.key --worker rig-a
+  --key /miner.key --worker rig-a
 ```
 
 密钥配置见[挖矿指南](mining.md)，近期工作量见[矿池统计](https://pool.devnet.bombyx.network/v1/stats)。网络会销毁前 400 个挖矿块的奖励。此后的挖矿奖励在获得奖励的区块之后再经过 500 个挖矿块才结算。挖矿高度超过 400 后才有终局，此前 `final_height` 为零是正常的。这里使用的是挖矿高度，与账本高度不同。

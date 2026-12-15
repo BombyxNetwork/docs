@@ -2,8 +2,7 @@ import Link from 'next/link';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { Children, isValidElement, type ComponentProps, type ReactNode } from 'react';
-import { repositoryMarkdown, type RepositoryDocument } from '@/lib/repository-docs';
-import { sites } from '@/lib/sites';
+import { repositoryMarkdown, repositorySourceUrl, type RepositoryDocument } from '@/lib/repository-docs';
 import { messages, type Language } from '@/lib/i18n';
 import { CodeBlock } from './code-block';
 import { ReadingTools, TableOfContents } from './reading-tools';
@@ -30,7 +29,7 @@ export function RepositoryArticle({ document, published, sdkCounterpartSections 
   const sections = contentsHeadings(document);
   return <div className="reading-layout"><article id="main-content" className="article repository-article" lang={language === "zh" ? "zh-CN" : "en"}>
     <div className="breadcrumb"><Link href={language === "en" ? "/" : "/zh"}>{t.docs}</Link><span>/</span><span>{t[document.group]}</span></div>
-    <header className="article-header"><h1 id={document.titleId}>{document.title}</h1>{sdk && <SdkSwitcher key={document.href} current={sdk} language={language} headings={document.headings} counterpartSections={sdkCounterpartSections} />}<ReadingTools language={language} text={document.markdown} source={`${sites.github}/blob/main/${document.sourcePath}`} /></header>
+    <header className="article-header"><h1 id={document.titleId}>{document.title}</h1>{sdk && <SdkSwitcher key={document.href} current={sdk} language={language} headings={document.headings} counterpartSections={sdkCounterpartSections} />}<ReadingTools language={language} text={document.markdown} source={repositorySourceUrl(document.sourcePath)} /></header>
     <details className="mobile-contents"><summary>{t.contents}</summary><TableOfContents language={language} sections={sections}/></details>
     <div className="repository-content"><Markdown remarkPlugins={[remarkGfm, [repositoryMarkdown, { sourcePath: document.sourcePath, published, language }]]} components={{
       span: ({ node, children }) => typeof node?.properties['data-repository-svg'] === 'string' ? <span className="repository-svg" dangerouslySetInnerHTML={{ __html: node.properties['data-repository-svg'] }} /> : <span>{children}</span>,

@@ -6,10 +6,11 @@
 
 ### 公共索引器
 
-访问 `https://explorer-api.devnet.bombyx.network` 无需鉴权。下文的响应示例用于说明格式，查询具体记录时请使用自己查到的 ID。
+公共索引器无需鉴权。以下 Bash 示例共用 `INDEXER`，部分命令用 `jq` 从列表中读取当前网络的 ID。列表为空时，请等相应记录出现后再查询详情。示例响应展示数据格式，实际结果取决于链上活动。
 
 ```bash
-curl -fsS https://explorer-api.devnet.bombyx.network/api/health
+INDEXER=explorer-api.devnet.bombyx.network
+curl -fsS "https://$INDEXER/api/health"
 ```
 
 ### 自建索引器
@@ -86,7 +87,7 @@ API 为只读，只接受 `GET`。每个 `GET` 响应都带有 `Access-Control-A
 错误响应返回仅含 `error` 字段的 JSON 对象：
 
 ```bash
-curl 'https://explorer-api.devnet.bombyx.network/api/blocks?limit=0'
+curl "https://$INDEXER/api/blocks?limit=0"
 ```
 
 ```json
@@ -345,7 +346,7 @@ curl https://explorer-api.devnet.bombyx.network/api/block/901
 | 404 | 最佳链上没有此区块 |
 
 ```bash
-curl https://explorer-api.devnet.bombyx.network/api/block/999999999
+curl "https://$INDEXER/api/block/999999999"
 ```
 
 ```json
@@ -418,7 +419,8 @@ curl https://explorer-api.devnet.bombyx.network/api/block/999999999
 **示例**
 
 ```bash
-curl https://explorer-api.devnet.bombyx.network/api/tx/3aebc18ef60a6e731af9791d3de3f0101778835a207a5f6f3dd2a5bdd6bfde26dfa5561ec6d50bb793e22d963bd50bff
+TXID=$(curl -fsS "https://$INDEXER/api/transactions?limit=2" | jq -er '.transactions[0].txid') &&
+  curl -fsS "https://$INDEXER/api/tx/$TXID"
 ```
 
 ```json
@@ -488,10 +490,6 @@ curl https://explorer-api.devnet.bombyx.network/api/tx/3aebc18ef60a6e731af9791d3
 
 席位为 `paid` 之前，币基交易不列出输出；已销毁席位的币基交易始终没有输出。
 
-```bash
-curl https://explorer-api.devnet.bombyx.network/api/tx/6e59a8fd77620096983c3950ffeba613125454a982c7a79711f5795c151d1a14e4e31122c899e5dc0869790d9df180f6
-```
-
 ```json
 {
   "block_id": "0ab998b9e79840dbcfbcd1a9337352c135a281b97deedeb95643ae98336d6111cb94ff2aabebbf797d791df717c9f79e",
@@ -537,10 +535,6 @@ curl https://explorer-api.devnet.bombyx.network/api/tx/6e59a8fd77620096983c3950f
 | `fee_atoms` | string (atoms) | 始终为 `"0"` |
 
 查询币基交易 ID 时返回币基交易本身，位于其收录位置。奖励条目以 `kind: "settlement"` 出现在 [`GET /api/transactions`](#get-apitransactions) 中。
-
-```bash
-curl https://explorer-api.devnet.bombyx.network/api/tx/b9f7caba12da15e8c50480e4b0884e9958c7c8479fe78cd2852161389a058031eb2b67c3f798ea5b090cd7d1721c2cb4
-```
 
 ```json
 {
@@ -635,10 +629,6 @@ curl https://explorer-api.devnet.bombyx.network/api/tx/b9f7caba12da15e8c50480e4b
 IDL 的来源见 [`GET /api/program/{id}`](#get-apiprogramid)。
 
 **示例**
-
-```bash
-curl https://explorer-api.devnet.bombyx.network/api/tx/57751ea6279e64bd53d174520bf7ed0b2f1a9af0a5f07e1ba2c9b274274a94f49331b91a27d06db16e618bc58842e114
-```
 
 ```json
 {
@@ -1253,7 +1243,8 @@ curl 'https://explorer-api.devnet.bombyx.network/api/search?q=dbx1q3al89czpkv402
 **示例**
 
 ```bash
-curl https://explorer-api.devnet.bombyx.network/api/order/f1ffb828c8ce35b06a771db51b4dee1a6f6adf117ac84f88506733d22a0bdb3e2f7ef240779974d5cb53a1be1f3012d6
+ORDER=$(curl -fsS "https://$INDEXER/api/orders?limit=2" | jq -er '.orders[0].order_id') &&
+  curl -fsS "https://$INDEXER/api/order/$ORDER"
 ```
 
 ```json
@@ -1538,7 +1529,8 @@ curl 'https://explorer-api.devnet.bombyx.network/api/providers?limit=2'
 **示例**
 
 ```bash
-curl https://explorer-api.devnet.bombyx.network/api/provider/dbx1q4gwn5wca8vxqu5hn7ccf6s9x7zg7slvrl2v0yq3vczs3wlsmtgss4u8044
+PROVIDER=$(curl -fsS "https://$INDEXER/api/providers?limit=2" | jq -er '.providers[0].address') &&
+  curl -fsS "https://$INDEXER/api/provider/$PROVIDER"
 ```
 
 ```json
@@ -1612,7 +1604,8 @@ curl https://explorer-api.devnet.bombyx.network/api/provider/dbx1q4gwn5wca8vxqu5
 IDL 的 `events` 和 `instructions` 各只保留一项。
 
 ```bash
-curl 'https://explorer-api.devnet.bombyx.network/api/program/d24d3abf967fd840a30b41e248f95deeaaaba275b984bd40d3e8ee3c7881a657?limit=2'
+PROGRAM=$(curl -fsS "https://$INDEXER/api/programs?limit=2" | jq -er '.programs[0].program_id') &&
+  curl -fsS "https://$INDEXER/api/program/$PROGRAM?limit=2"
 ```
 
 ```json
@@ -1792,7 +1785,8 @@ curl 'https://explorer-api.devnet.bombyx.network/api/programs?limit=2'
 **示例**
 
 ```bash
-curl https://explorer-api.devnet.bombyx.network/api/program/d24d3abf967fd840a30b41e248f95deeaaaba275b984bd40d3e8ee3c7881a657/accounts
+PROGRAM=$(curl -fsS "https://$INDEXER/api/programs?limit=2" | jq -er '.programs[0].program_id') &&
+  curl -fsS "https://$INDEXER/api/program/$PROGRAM/accounts"
 ```
 
 ```json
@@ -1868,7 +1862,9 @@ curl https://explorer-api.devnet.bombyx.network/api/program/d24d3abf967fd840a30b
 **示例**
 
 ```bash
-curl 'https://explorer-api.devnet.bombyx.network/api/account/1a8f0d04b073ed07d1bbae1a61447754eddfb636e10c2c77062887652fe8d99c?limit=2'
+PROGRAM=$(curl -fsS "https://$INDEXER/api/programs?limit=1" | jq -er '.programs[0].program_id') &&
+ACCOUNT=$(curl -fsS "https://$INDEXER/api/program/$PROGRAM/accounts?limit=2" | jq -er '.accounts[0].id') &&
+  curl -fsS "https://$INDEXER/api/account/$ACCOUNT?limit=2"
 ```
 
 ```json
@@ -1950,7 +1946,8 @@ curl 'https://explorer-api.devnet.bombyx.network/api/account/1a8f0d04b073ed07d1b
 **示例**
 
 ```bash
-curl https://explorer-api.devnet.bombyx.network/api/token/7ecf1b976a685be4f9720b6cf25968a7cbc255036e73c5e5c8003caf84ae66fd
+MINT=$(curl -fsS "https://$INDEXER/api/tokens?limit=2" | jq -er '.items[0].mint') &&
+  curl -fsS "https://$INDEXER/api/token/$MINT"
 ```
 
 ```json
@@ -2089,7 +2086,8 @@ curl 'https://explorer-api.devnet.bombyx.network/api/tokens?owner=dbx1q3al89czpk
 接续之前分页的一次请求。之前各页中没有代币事件。
 
 ```bash
-curl 'https://explorer-api.devnet.bombyx.network/api/token-transfers?limit=2&cursor=1016-5-0'
+CURSOR=$(curl -fsS "https://$INDEXER/api/token-transfers?limit=2" | jq -er '.next_cursor') &&
+  curl -fsS "https://$INDEXER/api/token-transfers?limit=2&cursor=$CURSOR"
 ```
 
 ```json

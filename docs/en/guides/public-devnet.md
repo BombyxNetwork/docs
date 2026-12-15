@@ -27,8 +27,8 @@ Create a wallet, get BOMX and check your first transaction without running a nod
 | AI console | <https://console.devnet.bombyx.network> |
 | Provider dashboard | <https://provider.devnet.bombyx.network> |
 | [JSON-RPC](../reference/node-rpc.md) | <https://rpc.devnet.bombyx.network/> |
-| [Pool statistics](../specs/pool-api.md) | <https://pool.devnet.bombyx.network> |
-| Gateway catalog | <https://gateway.devnet.bombyx.network> |
+| [Pool statistics](../specs/pool-api.md) | <https://pool.devnet.bombyx.network/v1/stats> |
+| Gateway catalog | <https://gateway.devnet.bombyx.network/v1/info> |
 | Encrypted gateway for customers and providers | `gateway.devnet.bombyx.network:18470` |
 | P2P seed | `seed.devnet.bombyx.network:18444` |
 | Pool Stratum | `pool.devnet.bombyx.network:18460` |
@@ -47,22 +47,58 @@ Send one JSON-RPC 2.0 request per HTTPS POST to `/`. Batches and WebSocket conne
 
 ## Connect a node
 
-Use the PoUW build of `bombyxd` with a separate data file. The PoUW binaries are named `bombyxd-pouw` and `bombyx-prover-pouw`.
+Build the PoUW node in Docker from the [mining repository](https://github.com/BombyxNetwork/mining). Run the commands below in the same Bash session.
 
 ```bash
-bombyxd-pouw --data node.redb run --connect seed.devnet.bombyx.network:18444
+git clone --recurse-submodules https://github.com/BombyxNetwork/mining.git
+cd mining
+scripts/build-images.sh pouw
+source scripts/image-tag.sh
+IMAGE="bombyx-pouw-node:$POUW_TAG"
 ```
 
-For a local RPC connection, follow [Node operations](node-operations.md). Check that `getinfo` reports the network and chain ID above.
+The build prints the image name on the `built:` line. The tag script sets `POUW_TAG` to the matching tag. Start a node with a separate data directory. Docker publishes JSON-RPC only on the host’s loopback address. The node allows the Docker bridge gateway to forward host requests.
+
+```bash
+NODE=/bombyx/chain/pouw-node/target/release/bombyxd-pouw
+DATA="$HOME/.bombyx/devnet-pouw"
+mkdir -p "$DATA"
+GATEWAY=$(docker network inspect bridge --format '{{(index .IPAM.Config 0).Gateway}}')
+docker run -d --init --name bombyx-devnet --user "$(id -u):$(id -g)" \
+  -v "$DATA:/data" -p 127.0.0.1:18911:18911 \
+  --entrypoint "$NODE" "$IMAGE" --network devnet --data /data/node.redb run \
+  --connect seed.devnet.bombyx.network:18444 \
+  --json-rpc 0.0.0.0:18911 --rpc-allow "$GATEWAY/32"
+```
+
+Once the node starts, query it with the CLI in the container.
+
+```bash
+docker exec bombyx-devnet "$NODE" rpc --rpc 127.0.0.1:18911 \
+  --rpc-cookie /data/node.cookie getinfo
+```
+
+Check that `network` is `bombyx-devnet-pouw` and `chain_id` is `43badec6b724a0d0cf936e777471f1e8bbabbababbb7a2877d20e27da512d6495a9f5a2e511945b9529de1563bfb3e7e`. Run the command again to check that `height` is increasing. Compare it with the [explorer height](https://explorer-api.devnet.bombyx.network/api/stats).
+
+On the host, the node writes `node.redb` and `node.cookie` under `$HOME/.bombyx/devnet-pouw`. Test the mapped port and cookie with curl. Use the same address and cookie file for [bombyx-client](ai-service-customer.md).
+
+```bash
+printf 'user = "%s"\n' "$(cat "$DATA/node.cookie")" | curl -fsS -K - \
+  -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"getinfo","params":[]}' http://127.0.0.1:18911/
+```
+
+Use `docker stop bombyx-devnet` to stop the node and `docker start bombyx-devnet` to resume syncing.
 
 ## Mine in the pool
 
-Use your own mining key. Pin the pool address to verify its identity.
+Use the image and `NODE` variable above with your own `miner.key` in the current directory. Pin the pool address to verify its identity.
 
 ```bash
-bombyx-prover-pouw --pool pool.devnet.bombyx.network:18460 \
+docker run --rm --init --user "$(id -u):$(id -g)" -v "$PWD/miner.key:/miner.key:ro" \
+  --entrypoint "${NODE%/*}/bombyx-prover-pouw" "$IMAGE" --pool pool.devnet.bombyx.network:18460 \
   --pool-id dbx1qpv08lejtyr5wtznyqdqc5wmqdt4hwa7r2r4tntqsle0gmde8z78q9ulp4l \
-  --key miner.key --worker rig-a
+  --key /miner.key --worker rig-a
 ```
 
 See [Mining](mining.md) for key setup and [pool statistics](https://pool.devnet.bombyx.network/v1/stats) for recent work. The network burns the rewards of the first 400 mining blocks. Rewards settle 500 mining blocks after they are earned. Finality begins after mining height 400, so `final_height` can be zero before then. These thresholds use mining height, distinct from ledger height.

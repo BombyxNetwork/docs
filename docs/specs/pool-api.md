@@ -2,7 +2,7 @@
 
 矿池服务（`bombyx-pool`）、证明进程（`bombyx-prover --pool`）、推理挖矿 worker（`bombyx-worker` / `bombyx_native.Miner`）与浏览器只读页面使用本接口。
 
-通过 HTTPS 从 `https://pool.devnet.bombyx.network` 读取公开统计。支持 `GET /v1/info`、`/v1/stats`、`/v1/blocks`、`/v1/payouts` 和 `/v1/miner/{address}`。[矿工](../guides/mining.md)通过 `pool.devnet.bombyx.network:18460` 的加密连接提交份额。
+通过 HTTPS 读取[矿池公开统计](https://pool.devnet.bombyx.network/v1/stats)。支持 `GET /v1/info`、`/v1/stats`、`/v1/blocks`、`/v1/payouts` 和 `/v1/miner/{address}`。[矿工](../guides/mining.md)通过 `pool.devnet.bombyx.network:18460` 的加密连接提交份额。
 
 ```bash
 curl -fsS https://pool.devnet.bombyx.network/v1/info
@@ -194,7 +194,7 @@ request_digest = H(GATEWAY_REQUEST, chain_id ‖ 矿池地址 ‖ u32 长度 ‖
 - A（m×k）、Bᵀ（n×k）为 int7 字节矩阵，行主序，补零到 1024 字节边界；各建 keyed-BLAKE3 Merkle 树（证明库的 `pearl_blake3`，键 = `job_key`，1024 字节叶）。树根不上线，由打开路径重算。
 - na、sa、nb、sb 由形状推出：叶下标 = 每个 tile 行 r 覆盖的 `[⌊r·k/1024⌋, ⌊((r+1)·k−1)/1024⌋]` 的并集；兄弟个数按证明库的 `get_multileaf_proof` 逐层模拟。总长必须恰好相等，否则拒绝，不允许尾随字节。
 - 上限 `MAX_PLAIN_SHARE_BYTES` = 22 + 2 × (136 × 1024 + 136 × 28 × 32) = 522 262 B，实际远小于此（k = 1536 约 25 KiB，k = 4096 约 66 KiB）。
-- 规范向量：`chain/scripts/vectors/plain_share.py`（形状表 + 确定性份额的 SHA-384）。
+- 规范向量：[bombyx 仓库](https://github.com/BombyxNetwork/bombyx/tree/main/chain)的 `chain/` 目录下的 `scripts/vectors/plain_share.py`（形状表 + 确定性份额的 SHA-384）。
 
 **矿池第 9 步（替代证书验证）**：
 

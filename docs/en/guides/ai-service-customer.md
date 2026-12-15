@@ -15,14 +15,16 @@ The bridge never relies on prices or token counts reported by the gateway. If a 
 
 ## What you need
 
-- A running node and its connection details. See [Node operations](node-operations.md).
+- A [PoUW node synced with the public devnet](public-devnet.md#connect-a-node). Use its host port `--rpc 127.0.0.1:18911` and mounted cookie `--rpc-cookie "$HOME/.bombyx/devnet-pouw/node.cookie"`.
 - The [public gateway](public-devnet.md) at `gateway.devnet.bombyx.network:18470`.
 - A wallet or key with enough BOMX for your budget.
 
-Build the bridge:
+Build `bombyx-client` natively with Cargo from the [bombyx repository](https://github.com/BombyxNetwork/bombyx). This client connects directly to the Docker node with `--network bombyx-devnet-pouw`. If you already cloned bombyx, start in its `chain/` directory and skip the first two commands.
 
 ```bash
-cd chain && cargo build --release -p bombyx-client
+git clone https://github.com/BombyxNetwork/bombyx.git
+cd bombyx/chain
+cargo build --release -p bombyx-client
 export PATH="$PWD/target/release:$PATH"
 ```
 
@@ -42,11 +44,11 @@ The key is shown only once; the bridge stores only its hash. List or revoke keys
 
 ## Start the bridge
 
-Use your own synchronized PoUW node for `--rpc` and its cookie for `--rpc-cookie`. Check the wallet file, provider, arbitrator and spending limits before starting.
+Run this command in the directory containing `wallet.json`. Use the same path for `client.d` as when you created the API key. Check the wallet file, provider, arbitrator and spending limits before starting.
 
 ```bash
 bombyx-client serve --network bombyx-devnet-pouw --data client.d --key wallet.json:0 \
-  --rpc 127.0.0.1:18911 --rpc-cookie node.cookie \
+  --rpc 127.0.0.1:18911 --rpc-cookie "$HOME/.bombyx/devnet-pouw/node.cookie" \
   --gateway gateway.devnet.bombyx.network:18470 \
   --provider dbx1qun6sft3npfpl4gd0zxdslm7qd53y4k7dc0dvwq2nlv6vng039wvs9pv7j4 \
   --arbitrator dbx1qmnpdw9cn945a20uwx02jaard73kqx3t8auyg4wxtmxshxd3szaysqjqm9d \
@@ -190,15 +192,21 @@ After a rejection, the bridge stops using the order. If the provider then delive
 When a provider misses its deadline or you dispute a result, the bridge stops using that order but does not close it. Close it with your key:
 
 ```bash
-RPC=(--rpc 127.0.0.1:18911 --rpc-cookie node.cookie)
-bombyxd-pouw order sign --key wallet.json:0 --order <order ID> --out start.auth start --party customer
-bombyxd-pouw order act "${RPC[@]}" --order <order ID> --wait start-close --auth start.auth
+read -r -p "Order ID: " ORDER
+RPC=(--rpc 127.0.0.1:18911 --rpc-cookie /data/node.cookie)
+NODE=/bombyx/chain/pouw-node/target/release/bombyxd-pouw
+IMAGE=$(docker inspect --format '{{.Config.Image}}' bombyx-devnet)
+docker run --rm -it --network none --user "$(id -u):$(id -g)" \
+  -v "$PWD/wallet.json:/wallet.json:ro" -v "$HOME/.bombyx/devnet-pouw:/data" \
+  --entrypoint "$NODE" "$IMAGE" order sign --key /wallet.json:0 \
+  --order "$ORDER" --out /data/start.auth start --party customer &&
+  docker exec bombyx-devnet "$NODE" order act "${RPC[@]}" --order "$ORDER" --wait start-close --auth /data/start.auth
 ```
 
 After the challenge window (`--challenge-blocks`) has passed:
 
 ```bash
-bombyxd-pouw order act "${RPC[@]}" --order <order ID> --wait finalize
+docker exec bombyx-devnet "$NODE" order act "${RPC[@]}" --order "$ORDER" --wait finalize
 ```
 
 The unused budget returns to your address.

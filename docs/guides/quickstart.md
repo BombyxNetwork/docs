@@ -1,10 +1,14 @@
 # 快速上手
 
+用钱包加入公共开发网，或在本地构建节点、挖取测试币并转账。
+
 ## 加入公共开发网
 
 安装[钱包](https://wallet.devnet.bombyx.network)，复制收款地址，再从[水龙头](https://faucet.devnet.bombyx.network)领取 BOMX。在[区块浏览器](https://explorer.devnet.bombyx.network)中搜索该地址。网络参数和端点见[公共开发网](public-devnet.md)。
 
 ## 运行本地网络
+
+以下从 bombyx 仓库源码构建的 `bombyxd` 只能运行本地网络。要同步公共开发网，请[用 Docker 运行 PoUW 节点](public-devnet.md#连接节点)。
 
 构建 Bombyx 节点，创建钱包，在本地网络上挖取测试币，并发送你的第一笔交易。整个过程约 10 分钟，大部分时间花在编译上。
 

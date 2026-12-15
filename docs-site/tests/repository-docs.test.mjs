@@ -6,7 +6,7 @@ import path from 'node:path';
 import { unified } from 'unified';
 import remarkParse from 'remark-parse';
 import remarkGfm from 'remark-gfm';
-import { documentParams, documentRoute, headingIds, readRepositoryDocuments, repositoryMarkdown, requiredSources, resolveDocumentLink } from '../lib/repository-docs.ts';
+import { documentParams, documentRoute, headingIds, readRepositoryDocuments, repositoryMarkdown, repositorySourceUrl, requiredSources, resolveDocumentLink } from '../lib/repository-docs.ts';
 import { navigationGroups, languageHref } from '../lib/navigation.ts';
 import { searchDocs } from '../lib/search.ts';
 import { contentsHeadings, sdkReferenceHref, sdkReferenceLanguage, sdkSearchTextLimit, sdkSectionId } from '../lib/sdk-reference.ts';
@@ -28,6 +28,7 @@ test('every Markdown file has a language-specific static route, without tutorial
       const source = doc.sourcePath.replace(/^docs\/(en\/)?/, '').replace(/\.md$/, '');
       assert.equal(doc.href, `${language === 'zh' ? '/zh' : ''}/${source === 'tutorials/index' ? 'tutorials' : source}`);
       assert.ok(routes.includes(doc.href));
+      assert.equal(repositorySourceUrl(doc.sourcePath), `${sites.github}/docs/blob/main/${doc.sourcePath}`);
       assert.equal(new Set(doc.headings.map(h => h.id)).size, doc.headings.length);
       assert.ok(doc.searchEntries.some(entry => entry.title === doc.title));
     }

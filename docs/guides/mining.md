@@ -15,13 +15,16 @@ Bombyx 使用有用工作量证明（Proof of Useful Work，PoUW）。对于每�
 - Linux（x86_64 或 arm64）上的 Docker，或 Docker Desktop
 - 多核 CPU 以及约 4 GB 空闲内存。每份证书需要数秒才能生成。
 
-从仓库构建镜像：
+克隆 [mining 仓库](https://github.com/BombyxNetwork/mining)及其子模块。矿工镜像以 PoUW 节点镜像为基础，请先构建节点镜像。如果已在这份源码中构建过节点，只需在 mining 目录下运行最后一条命令。
 
 ```bash
-chain/scripts/build-images.sh miner
+git clone --recurse-submodules https://github.com/BombyxNetwork/mining.git
+cd mining
+scripts/build-images.sh pouw
+scripts/build-images.sh miner
 ```
 
-最后一行会给出镜像名，例如 `built: bombyx-miner:e9d629cd3fcd`。下文示例中写作 `bombyx-miner:<tag>`。
+将下文的 `bombyx-miner:<tag>` 替换为最后一行 `built:` 中的完整镜像名。
 
 请始终给 `docker run` 加上 `--init`，这样 `docker stop` 能立即停止矿工。
 

@@ -55,6 +55,10 @@ export function documentRoute(source: string): string | undefined {
   if (!match) return;
   return `${match[1] ? '' : '/zh'}/${match[2]}${match[2] === 'tutorials' && match[3] === 'index' ? '' : `/${match[3]}`}`;
 }
+export function repositorySourceUrl(target: string, directory = false) {
+  const repo = target.startsWith('docs/') ? 'docs' : 'bombyx';
+  return `${sites.github.replace(/\/$/, '')}/${repo}/${directory ? 'tree' : 'blob'}/main/${target.split('/').map(encodeURIComponent).join('/')}`;
+}
 const warned = new Set<string>();
 export function resolveDocumentLink(url: string, sourcePath: string, published: readonly string[], repoRoot = path.resolve(process.cwd(), '..'), language: Language = sourcePath.startsWith('docs/en/') ? 'en' : 'zh'): { href: string } | { path: string } {
   if (/^(https?:|mailto:)/i.test(url) || url.startsWith('#') || url.startsWith('//')) return { href: url };
@@ -79,7 +83,7 @@ export function resolveDocumentLink(url: string, sourcePath: string, published: 
     const warning = `[docs-link] ${sourcePath}: ${url} -> ${target} (target does not exist)`;
     if (!warned.has(warning)) { warned.add(warning); console.warn(warning); }
   }
-  return { href: `${sites.github.replace(/\/$/, '')}/${target.startsWith('docs/') ? 'docs' : 'bombyx'}/${directory ? 'tree' : 'blob'}/main/${target.split('/').map(encodeURIComponent).join('/')}${suffix}` };
+  return { href: repositorySourceUrl(target, directory) + suffix };
 }
 
 function inlineRepositorySvg(url: string, sourcePath: string, prefix: string, repoRoot = path.resolve(process.cwd(), '..')): string | undefined {

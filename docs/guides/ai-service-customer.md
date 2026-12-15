@@ -15,14 +15,16 @@
 
 ## 准备工作
 
-- 一个正在运行的节点及其连接信息。参见[节点运维](node-operations.md)。
+- 已同步[公共开发网的 PoUW 节点](public-devnet.md#连接节点)。使用映射到宿主机的端口 `--rpc 127.0.0.1:18911` 和挂载目录中的 cookie 文件 `--rpc-cookie "$HOME/.bombyx/devnet-pouw/node.cookie"`。
 - [公共网关](public-devnet.md)位于 `gateway.devnet.bombyx.network:18470`。
 - 一个持有足够 BOMX 以覆盖预算的钱包或密钥。
 
-构建桥接：
+在宿主机上用 Cargo 从 [bombyx 仓库](https://github.com/BombyxNetwork/bombyx)构建 `bombyx-client`。该客户端可用 `--network bombyx-devnet-pouw` 直接连接 Docker 中的节点。若已克隆 bombyx，请进入该仓库的 `chain/` 目录并跳过前两条命令。
 
 ```bash
-cd chain && cargo build --release -p bombyx-client
+git clone https://github.com/BombyxNetwork/bombyx.git
+cd bombyx/chain
+cargo build --release -p bombyx-client
 export PATH="$PWD/target/release:$PATH"
 ```
 
@@ -42,11 +44,11 @@ bx-…
 
 ## 启动桥接
 
-将 `--rpc` 指向自己已同步的 PoUW 节点，`--rpc-cookie` 指向其 cookie 文件。启动前请核对钱包文件、服务商、仲裁人和消费上限。
+在存放 `wallet.json` 的目录运行以下命令，确保 `client.d` 与创建 API 密钥时指向同一目录。启动前请核对钱包文件、服务商、仲裁人和消费上限。
 
 ```bash
 bombyx-client serve --network bombyx-devnet-pouw --data client.d --key wallet.json:0 \
-  --rpc 127.0.0.1:18911 --rpc-cookie node.cookie \
+  --rpc 127.0.0.1:18911 --rpc-cookie "$HOME/.bombyx/devnet-pouw/node.cookie" \
   --gateway gateway.devnet.bombyx.network:18470 \
   --provider dbx1qun6sft3npfpl4gd0zxdslm7qd53y4k7dc0dvwq2nlv6vng039wvs9pv7j4 \
   --arbitrator dbx1qmnpdw9cn945a20uwx02jaard73kqx3t8auyg4wxtmxshxd3szaysqjqm9d \
@@ -192,15 +194,21 @@ curl -sf -H "$AUTH" -H 'content-type: application/json' -d @review.json $BR/v1/b
 当服务商错过截止时间或你对结果发起争议时，桥接会停止使用该订单，但不会关闭它。请用你的密钥关闭它：
 
 ```bash
-RPC=(--rpc 127.0.0.1:18911 --rpc-cookie node.cookie)
-bombyxd-pouw order sign --key wallet.json:0 --order <order ID> --out start.auth start --party customer
-bombyxd-pouw order act "${RPC[@]}" --order <order ID> --wait start-close --auth start.auth
+read -r -p "Order ID: " ORDER
+RPC=(--rpc 127.0.0.1:18911 --rpc-cookie /data/node.cookie)
+NODE=/bombyx/chain/pouw-node/target/release/bombyxd-pouw
+IMAGE=$(docker inspect --format '{{.Config.Image}}' bombyx-devnet)
+docker run --rm -it --network none --user "$(id -u):$(id -g)" \
+  -v "$PWD/wallet.json:/wallet.json:ro" -v "$HOME/.bombyx/devnet-pouw:/data" \
+  --entrypoint "$NODE" "$IMAGE" order sign --key /wallet.json:0 \
+  --order "$ORDER" --out /data/start.auth start --party customer &&
+  docker exec bombyx-devnet "$NODE" order act "${RPC[@]}" --order "$ORDER" --wait start-close --auth /data/start.auth
 ```
 
 挑战窗口（`--challenge-blocks`）结束后：
 
 ```bash
-bombyxd-pouw order act "${RPC[@]}" --order <order ID> --wait finalize
+docker exec bombyx-devnet "$NODE" order act "${RPC[@]}" --order "$ORDER" --wait finalize
 ```
 
 未用完的预算会退回到你的地址。

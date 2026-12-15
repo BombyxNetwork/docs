@@ -15,13 +15,16 @@ The `bombyx-miner` image contains a CPU prover and a launcher that configures it
 - Docker on Linux (x86_64 or arm64) or Docker Desktop
 - A multi-core CPU and about 4 GB of free memory. Each certificate takes several seconds to create.
 
-Build the image from the repository:
+Clone the [mining repository](https://github.com/BombyxNetwork/mining) with its submodule. Build the PoUW node image first. The miner uses it as its base image. If you already built the node in this checkout, run only the last command from the mining directory.
 
 ```bash
-chain/scripts/build-images.sh miner
+git clone --recurse-submodules https://github.com/BombyxNetwork/mining.git
+cd mining
+scripts/build-images.sh pouw
+scripts/build-images.sh miner
 ```
 
-The last line names the image, such as `built: bombyx-miner:e9d629cd3fcd`. The examples below write it as `bombyx-miner:<tag>`.
+Replace `bombyx-miner:<tag>` below with the full image name on the final `built:` line.
 
 Always pass `--init` to `docker run`, so that `docker stop` stops the miner at once.
 

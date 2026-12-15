@@ -4,18 +4,52 @@
 
 ## 连接公共开发网
 
-使用 PoUW 版本和独立的数据文件。配置静态节点需要先解析 `seed.devnet.bombyx.network:18444` 的 IP 地址。如果只需发现其他节点，`--seed` 可直接接受域名。
+从 [mining 仓库](https://github.com/BombyxNetwork/mining)用 Docker 构建 PoUW 节点。以下命令请在同一个 Bash 会话中执行。
 
 ```bash
-bombyxd-pouw --data node.redb run --connect seed.devnet.bombyx.network:18444 \
-  --json-rpc 127.0.0.1:18911
+git clone --recurse-submodules https://github.com/BombyxNetwork/mining.git
+cd mining
+scripts/build-images.sh pouw
+source scripts/image-tag.sh
+IMAGE="bombyx-pouw-node:$POUW_TAG"
 ```
 
-另开终端执行 `bombyxd-pouw rpc --rpc 127.0.0.1:18911 --rpc-cookie node.cookie getinfo`，确认网络为 `bombyx-devnet-pouw`，并与[区块浏览器](https://explorer-api.devnet.bombyx.network/api/stats)对比高度。公共 RPC 限额见[公共开发网](public-devnet.md)。
+构建输出的 `built:` 行列出镜像名，标签脚本会将对应标签写入 `POUW_TAG`。用独立的数据目录启动节点。Docker 仅在宿主机的回环地址发布 JSON-RPC 端口，节点允许 Docker 网桥的网关转发宿主机请求。
+
+```bash
+NODE=/bombyx/chain/pouw-node/target/release/bombyxd-pouw
+DATA="$HOME/.bombyx/devnet-pouw"
+mkdir -p "$DATA"
+GATEWAY=$(docker network inspect bridge --format '{{(index .IPAM.Config 0).Gateway}}')
+docker run -d --init --name bombyx-devnet --user "$(id -u):$(id -g)" \
+  -v "$DATA:/data" -p 127.0.0.1:18911:18911 \
+  --entrypoint "$NODE" "$IMAGE" --network devnet --data /data/node.redb run \
+  --connect seed.devnet.bombyx.network:18444 \
+  --json-rpc 0.0.0.0:18911 --rpc-allow "$GATEWAY/32"
+```
+
+节点启动后，用容器内的命令行工具查询节点。
+
+```bash
+docker exec bombyx-devnet "$NODE" rpc --rpc 127.0.0.1:18911 \
+  --rpc-cookie /data/node.cookie getinfo
+```
+
+确认 `network` 为 `bombyx-devnet-pouw`，`chain_id` 为 `43badec6b724a0d0cf936e777471f1e8bbabbababbb7a2877d20e27da512d6495a9f5a2e511945b9529de1563bfb3e7e`。再次执行该命令，确认 `height` 在增长，并与[区块浏览器的高度](https://explorer-api.devnet.bombyx.network/api/stats)对比。
+
+节点将 `node.redb` 和 `node.cookie` 写入宿主机的 `$HOME/.bombyx/devnet-pouw` 目录。用 curl 验证映射端口和 cookie。[bombyx-client](ai-service-customer.md) 使用同一地址和 cookie 文件。
+
+```bash
+printf 'user = "%s"\n' "$(cat "$DATA/node.cookie")" | curl -fsS -K - \
+  -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"getinfo","params":[]}' http://127.0.0.1:18911/
+```
+
+用 `docker stop bombyx-devnet` 停止节点，用 `docker start bombyx-devnet` 恢复同步。
 
 ## 启动独立网络
 
-从源码构建的 `bombyxd` 运行的是开发网络（devnet）。如果你还没有构建，请按照[快速上手](quickstart.md)的第 1–2 步操作。
+从 bombyx 仓库源码构建的 `bombyxd` 用于运行本地开发网。如果你还没有构建，请按照[快速上手](quickstart.md)的第 1–2 步操作。
 
 ```bash
 bombyxd --data node.redb run --listen 127.0.0.1:18901 --json-rpc 127.0.0.1:18911
@@ -36,7 +70,7 @@ bombyxd --data node.redb run --listen 127.0.0.1:18901 --json-rpc 127.0.0.1:18911
 |---|---|---|
 | `--data <file>` | `bombyx-devnet.redb` | 链数据文件 |
 | `--listen <ip:port>` | 关闭 | 接受来自其他节点的连接 |
-| `--connect <ip:port>` | — | 始终与该节点保持连接。可重复指定 |
+| `--connect <host:port>` | — | 始终与该节点保持连接。可重复指定 |
 | `--seed <host:port>` | — | 向该节点索取其他节点的地址。可重复指定 |
 | `--max-outbound <n>` | `8` | 自动连接的节点数量 |
 | `--allow-private` | 关闭 | 接受其他节点提供的回环地址和私有地址。仅在私有网络中使用 |
@@ -181,5 +215,5 @@ fee 0.00014734 BOMX size 7367
 | `insufficient spendable funds` | 区块奖励尚未结算（需 500 个挖矿区块），或有一笔待确认交易已经花费了这些币 |
 | `--mine-key needs --vote-keystore` | 挖矿节点需要投票密钥。用 `bombyxd wallet vote-key` 创建 |
 | `address is for the … network, this node runs …` | 该地址属于其他网络 |
-| `testnet requires real PoUW certificates …` | 从源码构建的 `bombyxd` 只运行 devnet。去掉 `--network testnet` |
+| `testnet requires real PoUW certificates …` | 从 bombyx 仓库构建的 `bombyxd` 只运行本地开发网。去掉 `--network testnet` |
 | 使用非回环 `--json-rpc` 地址时节点拒绝启动 | 添加 `--rpc-allow <CIDR>` |
