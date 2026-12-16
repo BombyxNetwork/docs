@@ -8,6 +8,8 @@
 
 ## 运行本地网络
 
+本地节点和公共开发网节点都使用宿主机端口 `18911`。如果已启动公共开发网节点，请先[停止该节点](public-devnet.md#连接节点)，再运行本地节点。
+
 以下从 bombyx 仓库源码构建的 `bombyxd` 只能运行本地网络。要同步公共开发网，请[用 Docker 运行 PoUW 节点](public-devnet.md#连接节点)。
 
 构建 Bombyx 节点，创建钱包，在本地网络上挖取测试币，并发送你的第一笔交易。整个过程约 10 分钟，大部分时间花在编译上。
@@ -38,7 +40,7 @@ bombyxd --help
 bombyxd wallet create --file wallet.json
 ```
 
-按提示设置一个口令。随后钱包会打印 24 个单词。请按顺序抄写下来：这是恢复钱包的唯一途径。为确认你已备份，钱包会要求你回填其中两个单词。
+按提示设置一个密码。随后钱包会打印 24 个单词。请按顺序抄写下来：这是恢复钱包的唯一途径。为确认你已备份，钱包会要求你回填其中两个单词。
 
 你会看到第一个地址：
 
@@ -57,7 +59,7 @@ address dbx1qsqe9uwq56hawthxv7qwlvkprdp0h7c9smh5lcaangcdhrc7kxk2q3qvnk7
 bombyxd wallet vote-key --file wallet.json --out vote.json
 ```
 
-先输入钱包口令，再为 `vote.json` 设置一个密码。命令会打印投票公钥：
+先输入钱包密码，再为 `vote.json` 设置一个密码。命令会打印投票公钥：
 
 ```
 vote keystore written to vote.json
@@ -74,7 +76,7 @@ vote keystore written to vote.json
 bombyxd --data node.redb mine --key wallet.json:0 --blocks 1000 --vote-keystore vote.json
 ```
 
-输入钱包口令和投票密钥密码。整个过程不到一分钟，每个区块打印一行，最后一行类似：
+输入钱包密码和投票密钥密码。整个过程不到一分钟，每个区块打印一行，最后一行类似：
 
 ```
 mining_height 1000 mined 892118626732f799ae40d4246c1406322c0eb18e85d19a4903ffb5bde9d251d708659afd80c21f5f0cd785c7e5991ec1 height 1000 id 4ad399b3e399359c13e424d114cde166df1aa6c5f9a1ee70bb873ec8954d1ef6629218fd80b238d809cb0afd2e27d4da
@@ -118,10 +120,11 @@ next_index 1
 
 ### 8. 发送交易
 
-创建第二个地址，并向它发送 1.5 BOMX：
+创建第二个地址，并向它发送 1.5 BOMX。按提示输入钱包密码，再将输出中以 `dbx1` 开头的地址粘贴到 `Recipient address:` 提示后，省略前面的序号。
 
 ```bash
-RECIPIENT=$(bombyxd wallet address --file wallet.json --next | awk '{print $NF}')
+bombyxd wallet address --file wallet.json --next
+read -r -p "Recipient address: " RECIPIENT &&
 bombyxd wallet send --file wallet.json "${RPC[@]}" --to "$RECIPIENT" --amount 1.5
 ```
 
@@ -130,14 +133,14 @@ txid e509b4cc4abac33d2480443a815e679b598b2913a7f94e82716ce1b526a8fa39fbff58fde84
 fee 0.00014734 BOMX size 7367 change_index 2
 ```
 
-几秒钟后再次查看余额。1 号地址持有 1.5 BOMX，这笔付款的找零进入了一个新地址：
+余额通常会在几秒钟内更新。再次运行 `wallet balance`。1 号地址持有 1.5 BOMX，这笔付款的找零进入了一个新地址：
 
 ```
    1 dbx1q8nwspmjnkjdduw7pyadwdsmlnjptceqp0as3nt28v23xqwxxy4nsx5zyss 1.50000000 BOMX (1 coins)
    2 dbx1qxgl58x2nm6hfrs84z20plnamuqrcn0eu6uxyj7uyxq9460lkvftqap7m8v 8.49985266 BOMX (1 coins)
 ```
 
-要查看这笔付款是否已最终确定，可以询问节点：
+交易入块后，`txstatus` 可以同时显示 `"status":"confirmed"` 和 `"final":false`。新建的单节点网络可能需要几分钟才会达到终局。将 `<txid>` 换成上一步返回的交易 ID，重复查询，直到看到下方示例中的 `"final":true`。
 
 ```bash
 bombyxd rpc "${RPC[@]}" txstatus '["<txid>"]'

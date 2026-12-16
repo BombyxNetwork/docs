@@ -63,12 +63,14 @@ The [tutorials](../tutorials/index.md) cover the SDK and testing in depth.
 
 ## Start a local network
 
+This example uses port `18912` so you can leave the public devnet node running.
+
 ```bash
 bombyxd keygen --out miner
 bombyxd keygen --out alice
 bombyxd wallet vote-key --random --out vote.json
 bombyxd --data dev.redb mine --key miner --blocks 1000 --vote-keystore vote.json
-bombyxd --data dev.redb run --json-rpc 127.0.0.1:18911 \
+bombyxd --data dev.redb run --json-rpc 127.0.0.1:18912 \
   --vote-keystore vote.json --mine-key miner --mine-interval-ms 200
 ```
 
@@ -77,7 +79,7 @@ bombyxd --data dev.redb run --json-rpc 127.0.0.1:18911 \
 In a second terminal, give alice some BOMX:
 
 ```bash
-RPC=(--rpc 127.0.0.1:18911 --rpc-cookie dev.cookie)
+RPC=(--rpc 127.0.0.1:18912 --rpc-cookie dev.cookie)
 bombyxd node-send "${RPC[@]}" --key miner --to "$(bombyxd address --key alice)" --amount 10
 ```
 
@@ -104,7 +106,13 @@ bombyxd contract idl-set "${RPC[@]}" --key alice --program $PROG \
   --idl counter/target/wasm32v1-none/release/counter.wasm
 ```
 
-Only the deployer can do this. Run it again to replace the IDL, or use `bombyxd contract authority` to hand the right to another address or give it up.
+As with deployment, wait for the `idl-set` transaction to be included in a block before calling the contract. Replace `<txid>` with the ID returned by `idl-set` and check `txstatus`. Continue when you see `"status":"confirmed"`. Until then, alice may be unable to spend the change.
+
+```bash
+bombyxd rpc "${RPC[@]}" txstatus '["<txid>"]'
+```
+
+Only the deployer can publish the IDL. Run it again to replace the IDL, or use `bombyxd contract authority` to hand the right to another address or give it up.
 
 ## Call it
 

@@ -1,6 +1,6 @@
 # 智能合约教程
 
-安装带有 `wasm32v1-none` 编译目标的 Rust 工具链，并从本仓库构建 `bombyxd`。具体步骤请看[合约快速入门](../guides/contract-quickstart.md)。
+安装带有 `wasm32v1-none` 编译目标的 Rust 工具链，并从 [bombyx 仓库](https://github.com/BombyxNetwork/bombyx)构建 `bombyxd`。具体步骤请看[合约快速入门](../guides/contract-quickstart.md)。
 
 - [编写代币合约](01-token.md)
 - [在沙箱中测试合约](02-testing.md)

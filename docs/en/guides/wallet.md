@@ -35,13 +35,15 @@ The examples assume a running node, as in the [Quickstart](quickstart.md), and t
 RPC=(--rpc 127.0.0.1:18911 --rpc-cookie node.cookie)
 ```
 
+The `bombyxd` built from the [bombyx repository](https://github.com/BombyxNetwork/bombyx) signs transactions only for the local network. To send on the public devnet, use `bombyxd-pouw` from the PoUW node image as shown in [Send from the command line](public-devnet.md#send-from-the-command-line).
+
 ## How the wallet works
 
-- A wallet is one file, such as `wallet.json`. It holds a 24-word recovery phrase, encrypted with your passphrase.
-- Every address comes from the recovery phrase. Addresses are numbered 0, 1, 2, …, and the same phrase always produces the same addresses.
+- A wallet is one file, such as `wallet.json`. It holds a 24-word recovery phrase, encrypted with your password.
+- Every address comes from the recovery phrase. Addresses are numbered 0, 1, 2, …, and the same words and BIP39 passphrase (if set) always produce the same addresses.
 - Keys are decrypted only inside the `bombyxd` process. The node receives only address queries and signed transactions.
 - Signatures use ML-DSA, a post-quantum signature scheme.
-- A wallet belongs to one network. A devnet wallet refuses to work with a node on another network.
+- The wallet file records the network class. Both the local network and the public devnet use the `dev` class, but the signing binary must match the target chain.
 
 ## Create a wallet
 
@@ -49,7 +51,7 @@ RPC=(--rpc 127.0.0.1:18911 --rpc-cookie node.cookie)
 bombyxd wallet create --file wallet.json
 ```
 
-Choose a passphrase. The wallet prints 24 words once. Write them down in order and keep them offline. It then asks for two of the words to check your backup, and prints address 0:
+Choose a password. The wallet prints 24 words once. Write them down in order and keep them offline. It then asks for two of the words to check your backup, and prints address 0:
 
 ```
 keystore written to wallet.json (net dev)
@@ -58,18 +60,20 @@ address dbx1q25a7yhvsdef4hq49hu6rp05wmktxj73wa7a5nzwlnclxr888n7lswdv3t2
 
 | Option | What it does |
 |---|---|
-| `--bip39-passphrase` | Add an extra passphrase to the recovery phrase. Without it, the 24 words cannot recover your funds |
-| `--kdf-mem-mib <MiB>` | Memory used to protect the passphrase (64–4096, default 256). Higher is slower to unlock and harder to attack |
+| `--bip39-passphrase` | If you set a BIP39 passphrase, you need both the 24 words and that passphrase to recover your funds. If you forget it, the words alone cannot restore access. |
+| `--kdf-mem-mib <MiB>` | Memory used to protect the password (64–4096, default 256). Higher is slower to unlock and harder to attack |
 
 ## Receive
 
 ```bash
-bombyxd wallet address --file wallet.json             # address 0
-bombyxd wallet address --file wallet.json --next      # a new address
-bombyxd wallet list --file wallet.json                # all addresses you have created
+bombyxd wallet address --file wallet.json
+bombyxd wallet address --file wallet.json --next
+bombyxd wallet list --file wallet.json
 ```
 
-Use a new address for each payer if you want to keep payments apart.
+`wallet address` shows address 0 by default. With `--next` it returns the address at `next_index`, then increments the index. A new wallet starts at 0, so the first `--next` can still show address 0 if you have not scanned for payments. Use `wallet list` to see the allocated addresses.
+
+`wallet address --next` prompts for your wallet password and rewrites `wallet.json` to save the updated index. In a script, set `BOMBYX_WALLET_PASSWORD` before capturing the address with command substitution (`$(…)`). Without a terminal for the password prompt, the script can get an empty string.
 
 ## Check your balance
 
@@ -101,7 +105,7 @@ The wallet pays from any of its addresses and sends the change to a new address 
 
 ## Back up and restore
 
-Show the recovery phrase again, or change the passphrase:
+Show the recovery phrase again, or change the password:
 
 ```bash
 bombyxd wallet show-mnemonic --file wallet.json
@@ -114,7 +118,7 @@ Restore a wallet from its recovery phrase into a new file:
 bombyxd wallet restore --file restored.json "${RPC[@]}"
 ```
 
-The wallet asks for the 24 words and a new passphrase. With the connection options, it scans the chain to find every address you used, then prints the balance.
+If you created the wallet with `--bip39-passphrase`, add that option to `restore` and enter the original passphrase. The wallet also asks for the 24 words and a new password. With the connection options, it scans the chain to find every address you used, then prints the balance.
 
 ## Browser wallet
 
@@ -151,7 +155,7 @@ bombyxd wallet serve --file wallet.json "${RPC[@]}"
 http://127.0.0.1:8091/#token=7b31cfa7…
 ```
 
-Open the printed link in a browser on the same computer and enter your passphrase. From the browser you can send BOMX, view history, call contracts, and sign AI service orders.
+Open the printed link in a browser on the same computer and enter your password. From the browser you can send BOMX, view history, call contracts, and sign AI service orders.
 
 - The link contains a session token. Anyone with the link can use the unlocked wallet, so do not share it.
 - The wallet listens only on `127.0.0.1` and locks itself after 15 minutes without activity. Change this with `--idle-lock-mins <minutes>`; `0` never locks.
@@ -212,14 +216,14 @@ If more than n − m parties lose their keys, the coins can never be spent.
 
 ## Using the wallet in scripts
 
-Commands normally ask for the passphrase in the terminal. Scripts can set these environment variables instead:
+Commands normally ask for the password in the terminal. Scripts can set these environment variables instead:
 
 | Variable | Used for |
 |---|---|
-| `BOMBYX_WALLET_PASSWORD` or `BOMBYX_WALLET_PASSWORD_FILE` | Passphrase |
+| `BOMBYX_WALLET_PASSWORD` or `BOMBYX_WALLET_PASSWORD_FILE` | Password |
 | `BOMBYX_WALLET_MNEMONIC` | Recovery phrase for `restore` |
 | `BOMBYX_WALLET_BIP39_PASSPHRASE` | Extra passphrase set with `--bip39-passphrase` |
-| `BOMBYX_WALLET_NEW_PASSWORD` | New passphrase for `passwd` |
+| `BOMBYX_WALLET_NEW_PASSWORD` | New password for `passwd` |
 
 Add `--yes` to `wallet create` to skip the backup check. Other commands accept `--key wallet.json:<index>` to sign with a wallet address.
 
@@ -229,6 +233,7 @@ Add `--yes` to `wallet create` to skip the backup check. Other commands accept `
 |---|---|
 | `<file> already exists; refusing to overwrite` | Choose another file name |
 | `keystore is for the … network class, this node is …` | The wallet belongs to another network |
+| `node is on network bombyx-devnet-pouw (chain_id 43ba…), but this binary signs for bombyx-devnet (chain_id e578…); use the bombyxd build for bombyx-devnet-pouw` | Sign public devnet transfers with `bombyxd-pouw` in the PoUW image as shown in [Send from the command line](public-devnet.md#send-from-the-command-line) |
 | `backup check failed; keystore not written` | Run `create` again. It shows a new recovery phrase |
 | Browser shows 401 | The session token changed after a restart. Open the new link |
-| Browser shows 423 | The wallet locked itself. Enter your passphrase |
+| Browser shows 423 | The wallet locked itself. Enter your password |

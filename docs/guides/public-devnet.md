@@ -21,7 +21,8 @@
 |---|---|
 | 官网 | <https://bombyx.network> |
 | 文档 | <https://docs.bombyx.network> |
-| 区块浏览器与[索引器 API](../reference/explorer-api.md) | <https://explorer.devnet.bombyx.network> |
+| 区块浏览器 | <https://explorer.devnet.bombyx.network> |
+| [索引器 API](../reference/explorer-api.md) | <https://explorer-api.devnet.bombyx.network> |
 | 钱包 | <https://wallet.devnet.bombyx.network> |
 | 水龙头 | <https://faucet.devnet.bombyx.network> |
 | AI 控制台 | <https://console.devnet.bombyx.network> |
@@ -48,6 +49,8 @@
 ## 连接节点
 
 从 [mining 仓库](https://github.com/BombyxNetwork/mining)用 Docker 构建 PoUW 节点。以下命令请在同一个 Bash 会话中执行。
+
+构建 PoUW 节点镜像时内存峰值约 6 GiB。请确保 Docker 至少有 8 GiB 可用内存，必要时先停掉其他容器。
 
 ```bash
 git clone --recurse-submodules https://github.com/BombyxNetwork/mining.git
@@ -89,6 +92,25 @@ printf 'user = "%s"\n' "$(cat "$DATA/node.cookie")" | curl -fsS -K - \
 ```
 
 用 `docker stop bombyx-devnet` 停止节点，用 `docker start bombyx-devnet` 恢复同步。
+
+## 用命令行转账
+
+从 [bombyx 仓库](https://github.com/BombyxNetwork/bombyx)构建的 `bombyxd` 只能为本地网络签署交易。公共开发网使用 PoUW 节点镜像中的 `bombyxd-pouw`。等 `bombyx-devnet` 同步完成且[钱包](wallet.md)收到 BOMX 后，进入存放 `wallet.json` 的目录。
+
+以下命令发送 0.1 BOMX。按提示输入收款地址和钱包密码。`wallet send` 会改写钱包文件，因此要以可写方式挂载整个目录，不能只挂载只读的钱包文件。
+
+```bash
+NODE=/bombyx/chain/pouw-node/target/release/bombyxd-pouw
+IMAGE=$(docker inspect --format '{{.Config.Image}}' bombyx-devnet)
+read -r -p "Recipient address: " RECIPIENT &&
+docker run --rm -it --network container:bombyx-devnet --user "$(id -u):$(id -g)" \
+  -v "$PWD:/w" -v "$HOME/.bombyx/devnet-pouw:/data" \
+  --entrypoint "$NODE" "$IMAGE" wallet send --file /w/wallet.json \
+  --rpc 127.0.0.1:18911 --rpc-cookie /data/node.cookie \
+  --to "$RECIPIENT" --amount 0.1
+```
+
+在[区块浏览器](https://explorer.devnet.bombyx.network)中搜索命令返回的 `txid`，查看交易是否已确认。
 
 ## 加入矿池
 

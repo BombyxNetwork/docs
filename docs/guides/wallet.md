@@ -35,13 +35,15 @@
 RPC=(--rpc 127.0.0.1:18911 --rpc-cookie node.cookie)
 ```
 
+从 [bombyx 仓库](https://github.com/BombyxNetwork/bombyx)构建的 `bombyxd` 只能为本地网络签署交易。要在公共开发网上转账，请按[用命令行转账](public-devnet.md#用命令行转账)使用 PoUW 节点镜像中的 `bombyxd-pouw`。
+
 ## 钱包的工作方式
 
-- 一个钱包就是一个文件，例如 `wallet.json`。其中保存着 24 个单词的助记词，并用你的口令加密。
-- 每个地址都由助记词派生。地址按 0、1、2……编号，同一组助记词总是生成相同的地址。
+- 一个钱包就是一个文件，例如 `wallet.json`。其中保存着 24 个单词的助记词，并用你的密码加密。
+- 每个地址都由助记词派生。地址按 0、1、2……编号，相同的助记词和 BIP39 额外口令（如有）总是生成相同的地址。
 - 密钥只在 `bombyxd` 进程内部解密。节点只会收到地址查询和已签名的交易。
 - 签名使用 ML-DSA，这是一种后量子签名方案。
-- 一个钱包只属于一个网络。devnet 钱包会拒绝与其他网络上的节点协同工作。
+- 钱包文件区分网络类别。本地网络和公共开发网都使用 `dev` 类别，但签署交易时必须使用与目标链匹配的程序。
 
 ## 创建钱包
 
@@ -49,7 +51,7 @@ RPC=(--rpc 127.0.0.1:18911 --rpc-cookie node.cookie)
 bombyxd wallet create --file wallet.json
 ```
 
-设置一个口令。钱包会一次性打印 24 个单词。请按顺序抄写，并离线保管。随后它会要求你输入其中两个单词以检查备份，然后打印 0 号地址：
+设置一个密码。钱包会一次性打印 24 个单词。请按顺序抄写，并离线保管。随后它会要求你输入其中两个单词以检查备份，然后打印 0 号地址：
 
 ```
 keystore written to wallet.json (net dev)
@@ -58,18 +60,20 @@ address dbx1q25a7yhvsdef4hq49hu6rp05wmktxj73wa7a5nzwlnclxr888n7lswdv3t2
 
 | 选项 | 作用 |
 |---|---|
-| `--bip39-passphrase` | 为助记词附加一个额外口令。缺少它，仅凭 24 个单词无法恢复你的资金 |
-| `--kdf-mem-mib <MiB>` | 用于保护口令的内存大小（64–4096，默认 256）。数值越大，解锁越慢，攻击也越困难 |
+| `--bip39-passphrase` | 设置 BIP39 额外口令后，恢复资金需要 24 个助记词和这个口令。忘记口令就无法仅凭助记词恢复资金 |
+| `--kdf-mem-mib <MiB>` | 用于保护密码的内存大小（64–4096，默认 256）。数值越大，解锁越慢，攻击也越困难 |
 
 ## 收款
 
 ```bash
-bombyxd wallet address --file wallet.json             # address 0
-bombyxd wallet address --file wallet.json --next      # a new address
-bombyxd wallet list --file wallet.json                # all addresses you have created
+bombyxd wallet address --file wallet.json
+bombyxd wallet address --file wallet.json --next
+bombyxd wallet list --file wallet.json
 ```
 
-如果希望区分不同的付款，可以为每个付款方使用一个新地址。
+`wallet address` 默认显示 0 号地址。`--next` 返回当前 `next_index` 对应的地址，再将序号加一。刚创建且尚未扫描的钱包从 0 开始，因此第一次运行 `--next` 可能仍会显示 0 号地址。用 `wallet list` 查看已分配的地址。
+
+`wallet address --next` 会要求输入钱包密码，并将更新后的序号写回 `wallet.json`。脚本用命令替换（`$(…)`）获取地址时，请先设置 `BOMBYX_WALLET_PASSWORD`。如果没有交互式终端可供输入密码，脚本可能得到空字符串。
 
 ## 查看余额
 
@@ -101,7 +105,7 @@ fee 0.00014734 BOMX size 7367 change_index 1
 
 ## 备份与恢复
 
-再次显示助记词，或修改口令：
+再次显示助记词，或修改密码：
 
 ```bash
 bombyxd wallet show-mnemonic --file wallet.json
@@ -114,7 +118,7 @@ bombyxd wallet passwd --file wallet.json
 bombyxd wallet restore --file restored.json "${RPC[@]}"
 ```
 
-钱包会要求输入 24 个单词和一个新口令。提供连接选项时，它会扫描链上数据，找出你用过的每个地址，然后打印余额。
+如果创建钱包时用了 `--bip39-passphrase`，恢复时也要加上该选项并输入原来的额外口令。钱包还会要求输入 24 个单词并设置新密码。提供连接选项时，它会扫描链上数据，找出你用过的每个地址，然后打印余额。
 
 <a id="browser-wallet"></a>
 ## 浏览器钱包
@@ -152,7 +156,7 @@ bombyxd wallet serve --file wallet.json "${RPC[@]}"
 http://127.0.0.1:8091/#token=7b31cfa7…
 ```
 
-在同一台电脑的浏览器中打开打印出的链接，并输入口令。在浏览器中，你可以发送 BOMX、查看历史记录、调用合约，以及签署 AI 服务订单。
+在同一台电脑的浏览器中打开打印出的链接，并输入密码。在浏览器中，你可以发送 BOMX、查看历史记录、调用合约，以及签署 AI 服务订单。
 
 - 链接中包含会话令牌。任何拿到该链接的人都能使用已解锁的钱包，因此请勿分享。
 - 钱包只监听 `127.0.0.1`，无操作 15 分钟后会自动锁定。可通过 `--idle-lock-mins <minutes>` 修改；`0` 表示从不锁定。
@@ -213,14 +217,14 @@ bombyxd wallet multisig combine --draft signed-alice.json --draft signed-bob.jso
 
 ## 在脚本中使用钱包
 
-命令通常会在终端中询问口令。脚本可以改为设置以下环境变量：
+命令通常会在终端中询问密码。脚本可以改为设置以下环境变量：
 
 | 变量 | 用途 |
 |---|---|
-| `BOMBYX_WALLET_PASSWORD` 或 `BOMBYX_WALLET_PASSWORD_FILE` | 口令 |
+| `BOMBYX_WALLET_PASSWORD` 或 `BOMBYX_WALLET_PASSWORD_FILE` | 密码 |
 | `BOMBYX_WALLET_MNEMONIC` | `restore` 使用的助记词 |
 | `BOMBYX_WALLET_BIP39_PASSPHRASE` | 通过 `--bip39-passphrase` 设置的额外口令 |
-| `BOMBYX_WALLET_NEW_PASSWORD` | `passwd` 使用的新口令 |
+| `BOMBYX_WALLET_NEW_PASSWORD` | `passwd` 使用的新密码 |
 
 在 `wallet create` 后添加 `--yes` 可跳过备份检查。其他命令接受 `--key wallet.json:<index>`，用钱包地址签名。
 
@@ -230,6 +234,7 @@ bombyxd wallet multisig combine --draft signed-alice.json --draft signed-bob.jso
 |---|---|
 | `<file> already exists; refusing to overwrite` | 换一个文件名 |
 | `keystore is for the … network class, this node is …` | 该钱包属于其他网络 |
+| `node is on network bombyx-devnet-pouw (chain_id 43ba…), but this binary signs for bombyx-devnet (chain_id e578…); use the bombyxd build for bombyx-devnet-pouw` | 请按[用命令行转账](public-devnet.md#用命令行转账)使用 PoUW 镜像中的 `bombyxd-pouw` 签署公共开发网交易 |
 | `backup check failed; keystore not written` | 重新运行 `create`。它会显示一组新的助记词 |
 | 浏览器显示 401 | 重启后会话令牌已变化。打开新的链接 |
-| 浏览器显示 423 | 钱包已自动锁定。输入口令 |
+| 浏览器显示 423 | 钱包已自动锁定。输入密码 |

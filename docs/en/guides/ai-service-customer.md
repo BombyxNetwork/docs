@@ -17,7 +17,14 @@ The bridge never relies on prices or token counts reported by the gateway. If a 
 
 - A [PoUW node synced with the public devnet](public-devnet.md#connect-a-node). Use its host port `--rpc 127.0.0.1:18911` and mounted cookie `--rpc-cookie "$HOME/.bombyx/devnet-pouw/node.cookie"`.
 - The [public gateway](public-devnet.md) at `gateway.devnet.bombyx.network:18470`.
-- A wallet or key with enough BOMX for your budget.
+- One address with enough BOMX to cover the order budget. The bridge spends only from the address selected by `--key wallet.json:<index>`. A previous `wallet send` may have emptied address 0 because it sends change to a new address.
+
+Before starting the bridge, run `wallet balance` in the directory containing `wallet.json`. Use the `bombyxd` built in the [Quickstart](quickstart.md) to check each address. Replace `0` in `wallet.json:0` below with a funded index, or transfer enough BOMX to the selected address first.
+
+```bash
+bombyxd wallet balance --file wallet.json --rpc 127.0.0.1:18911 \
+  --rpc-cookie "$HOME/.bombyx/devnet-pouw/node.cookie"
+```
 
 Build `bombyx-client` natively with Cargo from the [bombyx repository](https://github.com/BombyxNetwork/bombyx). This client connects directly to the Docker node with `--network bombyx-devnet-pouw`. If you already cloned bombyx, start in its `chain/` directory and skip the first two commands.
 
@@ -74,6 +81,7 @@ Other options:
 
 | Option | Default | Meaning |
 |---|---|---|
+| `--key wallet.json:<index>` | — | The bridge spends only from this address. `wallet send` sends change to a new address and can empty address 0. Use `wallet balance` to pick a funded index or fund the selected address first |
 | `--listen <address>` | `127.0.0.1:8090` | Where the bridge listens. Loopback only |
 | `--wallet <ip:port>` and `--wallet-token-file <file>` | — | Sign with the [browser wallet](wallet.md#browser-wallet) instead of `--key`. Your key never enters the bridge, and signatures above the limit you set wait for your approval in the wallet |
 | `--manual-accept` | Off | Review each result before paying. See [Review results before paying](#review-results-before-paying) |
@@ -127,12 +135,12 @@ curl -sf -H "$AUTH" -H 'content-type: application/json' -d "{\"input_file_id\":\
 BID=$(curl -sf -H "$AUTH" -H 'content-type: application/json' \
   -d "{\"input_file_id\":\"$FID\",\"endpoint\":\"/v1/chat/completions\",\"completion_window\":\"24h\"}" \
   $BR/v1/batches | jq -r .id)
-curl -sf -H "$AUTH" $BR/v1/batches/$BID | jq '{status, request_counts}'
+curl -sf -H "$AUTH" $BR/v1/batches/$BID | jq '{status, request_counts, last_error: .bombyx.last_error}'
 ```
 
 `/v1/quotes` shows the maximum price before you commit. When the batch is `completed`, download `output_file_id` from `/v1/files/<id>/content`.
 
-A batch moves through the usual OpenAI states: `validating` while the order opens, then `in_progress`, then `completed` or `failed`. If a batch fails, `errors.data[0].code` says why, for example `provider_timeout` or `disputed`. Results that were completed before a failure are still returned.
+A batch moves through the usual OpenAI states: `validating` while the order opens, then `in_progress`, then `completed` or `failed`. While the bridge retries, `bombyx.last_error` in `GET /v1/batches/{id}` shows the most recent error. If a batch fails, `errors.data[0].code` says why, for example `provider_timeout` or `disputed`. Results that were completed before a failure are still returned.
 
 The [SDK](sdk.md) offers the same workflow in TypeScript and Python.
 
@@ -187,9 +195,11 @@ To reject, send it to `/dispute` instead. Sending back what you saw makes sure y
 
 After a rejection, the bridge stops using the order. If the provider then delivers the rejected result on-chain, the bridge opens a dispute and pays your deposit. The arbitrator rules; see [Arbitrators](arbitrator.md).
 
-## Get your money back after a failed order
+## Close an order after success or failure
 
-When a provider misses its deadline or you dispute a result, the bridge stops using that order but does not close it. Close it with your key:
+After a successful batch, the order stays open. The bridge reuses its remaining budget for later batches. If the provider misses a deadline or you dispute a result, the bridge stops using the order but leaves it open.
+
+When you are done with the order, the same two steps apply in either case. Run `start-close`, then `finalize` after the challenge period. Find the `order` ID in `/v1/billing` and sign with the address that opened the order. Replace `0` in `/wallet.json:0` below with that address index.
 
 ```bash
 read -r -p "Order ID: " ORDER
@@ -203,13 +213,19 @@ docker run --rm -it --network none --user "$(id -u):$(id -g)" \
   docker exec bombyx-devnet "$NODE" order act "${RPC[@]}" --order "$ORDER" --wait start-close --auth /data/start.auth
 ```
 
-After the challenge window (`--challenge-blocks`) has passed:
+Once `start-close` is confirmed, check the `deadline` on the `closing` line.
+
+```bash
+docker exec bombyx-devnet "$NODE" order show "${RPC[@]}" --order "$ORDER"
+```
+
+Run `order show` again. When `mining height` exceeds that deadline, the challenge period (`--challenge-blocks`) is over and you can run `finalize`. With the default 720 blocks, this takes about 4 hours on the public devnet.
 
 ```bash
 docker exec bombyx-devnet "$NODE" order act "${RPC[@]}" --order "$ORDER" --wait finalize
 ```
 
-The unused budget returns to your address.
+Once `finalize` is confirmed, the unused budget returns to the address that opened the order. Run `wallet balance` again to verify the refund.
 
 ## Troubleshooting
 
@@ -217,8 +233,8 @@ The unused budget returns to your address.
 |---|---|
 | 401 | Missing or revoked API key |
 | Creating a batch returns 400 about the price | The quote is above `--max-batch-price` or `metadata.max_price` |
-| The batch stays in `validating` | The provider has not accepted the order. Check that it is online and accepts your terms |
+| The batch stays in `validating` | First check `bombyx.last_error` in `GET /v1/batches/{id}`. If you see `insufficient spendable funds`, the `--key` address cannot cover the budget. Fund that address, then check that the provider is online and accepts your terms |
 | `accept` returns 409 `review changed` | Fetch the review again and resend it |
-| The batch fails with `provider_timeout` | The provider missed the deadline. [Get your money back](#get-your-money-back-after-a-failed-order) |
+| The batch fails with `provider_timeout` | The provider missed the deadline. [Close the order and recover the unused budget](#close-an-order-after-success-or-failure) |
 | Warning `--deliver-in … leaves the provider no grace period` | Raise `--deliver-in` above 90 |
 | `node is on network …, but --network is …` | The bridge and the node are on different networks |

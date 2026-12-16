@@ -15,7 +15,9 @@ Bombyx 使用有用工作量证明（Proof of Useful Work，PoUW）。对于每�
 - Linux（x86_64 或 arm64）上的 Docker，或 Docker Desktop
 - 多核 CPU 以及约 4 GB 空闲内存。每份证书需要数秒才能生成。
 
-克隆 [mining 仓库](https://github.com/BombyxNetwork/mining)及其子模块。矿工镜像以 PoUW 节点镜像为基础，请先构建节点镜像。如果已在这份源码中构建过节点，只需在 mining 目录下运行最后一条命令。
+克隆 [mining 仓库](https://github.com/BombyxNetwork/mining)及其子模块。矿工镜像以 PoUW 节点镜像为基础，请先构建节点镜像。如果已在 mining 目录中构建过节点，只需在 mining 目录下运行最后一条命令。
+
+构建 PoUW 节点镜像时内存峰值约 6 GiB。请确保 Docker 至少有 8 GiB 可用内存，必要时先停掉其他容器。
 
 ```bash
 git clone --recurse-submodules https://github.com/BombyxNetwork/mining.git

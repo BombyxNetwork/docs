@@ -6,6 +6,8 @@
 
 从 [mining 仓库](https://github.com/BombyxNetwork/mining)用 Docker 构建 PoUW 节点。以下命令请在同一个 Bash 会话中执行。
 
+构建 PoUW 节点镜像时内存峰值约 6 GiB。请确保 Docker 至少有 8 GiB 可用内存，必要时先停掉其他容器。
+
 ```bash
 git clone --recurse-submodules https://github.com/BombyxNetwork/mining.git
 cd mining

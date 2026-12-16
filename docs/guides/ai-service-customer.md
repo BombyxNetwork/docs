@@ -17,7 +17,14 @@
 
 - 已同步[公共开发网的 PoUW 节点](public-devnet.md#连接节点)。使用映射到宿主机的端口 `--rpc 127.0.0.1:18911` 和挂载目录中的 cookie 文件 `--rpc-cookie "$HOME/.bombyx/devnet-pouw/node.cookie"`。
 - [公共网关](public-devnet.md)位于 `gateway.devnet.bombyx.network:18470`。
-- 一个持有足够 BOMX 以覆盖预算的钱包或密钥。
+- 一个有足够 BOMX 支付订单预算的地址。桥接只动用 `--key wallet.json:<index>` 指定地址的余额。`wallet send` 会把找零转到新地址，0 号地址可能已没有余额。
+
+启动桥接前，在存放 `wallet.json` 的目录中使用[快速上手](quickstart.md)构建的 `bombyxd` 运行 `wallet balance`，查看各地址的余额。选择余额足够的地址，把下文 `wallet.json:0` 中的 `0` 换成对应序号，或者先向指定地址转入足够的 BOMX。
+
+```bash
+bombyxd wallet balance --file wallet.json --rpc 127.0.0.1:18911 \
+  --rpc-cookie "$HOME/.bombyx/devnet-pouw/node.cookie"
+```
 
 在宿主机上用 Cargo 从 [bombyx 仓库](https://github.com/BombyxNetwork/bombyx)构建 `bombyx-client`。该客户端可用 `--network bombyx-devnet-pouw` 直接连接 Docker 中的节点。若已克隆 bombyx，请进入该仓库的 `chain/` 目录并跳过前两条命令。
 
@@ -74,6 +81,7 @@ bombyx-client serve --network bombyx-devnet-pouw --data client.d --key wallet.js
 
 | 选项 | 默认值 | 含义 |
 |---|---|---|
+| `--key wallet.json:<index>` | — | 桥接只从这个地址付款。`wallet send` 会把找零转到新地址，0 号地址可能已空。用 `wallet balance` 选择余额足够的序号，或先给指定地址转账 |
 | `--listen <address>` | `127.0.0.1:8090` | 桥接的监听地址。仅限回环地址 |
 | `--wallet <ip:port>` 和 `--wallet-token-file <file>` | — | 使用[浏览器钱包](wallet.md#浏览器钱包)而不是 `--key` 签名。你的密钥从不进入桥接，超出你所设限额的签名会在钱包中等待你批准 |
 | `--manual-accept` | 关闭 | 付款前审核每个结果。参见[付款前审核结果](#付款前审核结果) |
@@ -127,12 +135,12 @@ curl -sf -H "$AUTH" -H 'content-type: application/json' -d "{\"input_file_id\":\
 BID=$(curl -sf -H "$AUTH" -H 'content-type: application/json' \
   -d "{\"input_file_id\":\"$FID\",\"endpoint\":\"/v1/chat/completions\",\"completion_window\":\"24h\"}" \
   $BR/v1/batches | jq -r .id)
-curl -sf -H "$AUTH" $BR/v1/batches/$BID | jq '{status, request_counts}'
+curl -sf -H "$AUTH" $BR/v1/batches/$BID | jq '{status, request_counts, last_error: .bombyx.last_error}'
 ```
 
 `/v1/quotes` 会在你确认之前显示最高价格。批次变为 `completed` 后，从 `/v1/files/<id>/content` 下载 `output_file_id`。
 
-批次会经历常见的 OpenAI 状态：订单开立期间为 `validating`，然后是 `in_progress`，最后是 `completed` 或 `failed`。如果批次失败，`errors.data[0].code` 会说明原因，例如 `provider_timeout` 或 `disputed`。失败之前已完成的结果仍会返回。
+批次会经历常见的 OpenAI 状态：订单开立期间为 `validating`，然后是 `in_progress`，最后是 `completed` 或 `failed`。重试期间，可在 `GET /v1/batches/{id}` 返回的 `bombyx.last_error` 中查看桥接最近一次遇到的错误。如果批次失败，`errors.data[0].code` 会说明原因，例如 `provider_timeout` 或 `disputed`。失败之前已完成的结果仍会返回。
 
 [SDK](sdk.md) 在 TypeScript 和 Python 中提供了相同的工作流程。
 
@@ -188,10 +196,12 @@ curl -sf -H "$AUTH" -H 'content-type: application/json' -d @review.json $BR/v1/b
 
 拒绝之后，桥接将停止使用该订单。如果服务商随后在链上交付被拒绝的结果，桥接会发起争议并缴纳你的押金。由仲裁人裁决；参见[仲裁人](arbitrator.md)。
 
-<a id="get-your-money-back-after-a-failed-order"></a>
-## 订单失败后取回资金
+<a id="close-an-order-after-success-or-failure"></a>
+## 批次成功或失败后关闭订单
 
-当服务商错过截止时间或你对结果发起争议时，桥接会停止使用该订单，但不会关闭它。请用你的密钥关闭它：
+批次正常完成后，订单仍然开放，桥接会为后续批次复用该订单的剩余预算。如果服务商错过截止时间或你对结果发起争议，桥接会停止使用该订单，但不会自动关单。
+
+不再使用该订单时，两种情况都先执行 `start-close`，等挑战期结束后再执行 `finalize`。从 `/v1/billing` 中找到对应的 `order`，用开单时的地址签名。把下方 `/wallet.json:0` 中的 `0` 换成开单所用的序号。
 
 ```bash
 read -r -p "Order ID: " ORDER
@@ -205,13 +215,19 @@ docker run --rm -it --network none --user "$(id -u):$(id -g)" \
   docker exec bombyx-devnet "$NODE" order act "${RPC[@]}" --order "$ORDER" --wait start-close --auth /data/start.auth
 ```
 
-挑战窗口（`--challenge-blocks`）结束后：
+等 `start-close` 确认后，查看 `closing` 行的 `deadline`。
+
+```bash
+docker exec bombyx-devnet "$NODE" order show "${RPC[@]}" --order "$ORDER"
+```
+
+再次运行 `order show`。当 `mining height` 超过该高度，挑战期（`--challenge-blocks`）已结束，即可执行 `finalize`。默认 720 个块在公共开发网上约需 4 小时。
 
 ```bash
 docker exec bombyx-devnet "$NODE" order act "${RPC[@]}" --order "$ORDER" --wait finalize
 ```
 
-未用完的预算会退回到你的地址。
+`finalize` 确认后，未用完的预算会退回开单地址。再次运行 `wallet balance` 核对到账金额。
 
 ## 故障排查
 
@@ -219,8 +235,8 @@ docker exec bombyx-devnet "$NODE" order act "${RPC[@]}" --order "$ORDER" --wait 
 |---|---|
 | 401 | API 密钥缺失或已被吊销 |
 | 创建批次时返回与价格相关的 400 | 报价高于 `--max-batch-price` 或 `metadata.max_price` |
-| 批次一直停留在 `validating` | 服务商尚未接受订单。检查它是否在线并接受你的条款 |
+| 批次一直停留在 `validating` | 先查看 `GET /v1/batches/{id}` 返回的 `bombyx.last_error`。`insufficient spendable funds` 表示 `--key` 指定地址的可用余额不足以支付预算。先给该地址转入足够的 BOMX，再检查服务商是否在线并接受你的条款 |
 | `accept` 返回 409 `review changed` | 重新获取审核内容并再次发送 |
-| 批次因 `provider_timeout` 失败 | 服务商错过了截止时间。[取回你的资金](#订单失败后取回资金) |
+| 批次因 `provider_timeout` 失败 | 服务商错过了截止时间。[关闭订单并取回剩余预算](#批次成功或失败后关闭订单) |
 | 警告 `--deliver-in … leaves the provider no grace period` | 将 `--deliver-in` 提高到 90 以上 |
 | `node is on network …, but --network is …` | 桥接与节点处于不同的网络 |

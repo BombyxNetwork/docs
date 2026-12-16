@@ -6,6 +6,8 @@ Run a Bombyx node, connect it to other nodes, and query it over JSON-RPC.
 
 Build the PoUW node in Docker from the [mining repository](https://github.com/BombyxNetwork/mining). Run the commands below in the same Bash session.
 
+Building the PoUW node image needs about 6 GiB of memory at its peak. Make sure Docker has at least 8 GiB available, and stop other containers if needed.
+
 ```bash
 git clone --recurse-submodules https://github.com/BombyxNetwork/mining.git
 cd mining

@@ -8,6 +8,8 @@ Install the [wallet](https://wallet.devnet.bombyx.network), copy your receiving 
 
 ## Run a local network
 
+The local node and the public devnet node both use host port `18911`. If the public devnet node is running, [stop it](public-devnet.md#connect-a-node) before starting the local node.
+
 The `bombyxd` built from the bombyx repository below runs only a local network. To follow the public devnet, [run the PoUW node in Docker](public-devnet.md#connect-a-node).
 
 Build a Bombyx node, create a wallet, mine test coins on a local network, and send your first transaction. This takes about 10 minutes, most of it compiling.
@@ -38,7 +40,7 @@ bombyxd --help
 bombyxd wallet create --file wallet.json
 ```
 
-Choose a passphrase when asked. The wallet then prints 24 words. Write them down in order: they are the only way to recover the wallet. To confirm your backup, it asks you to type two of the words back.
+Choose a password when asked. The wallet then prints 24 words. Write them down in order: they are the only way to recover the wallet. To confirm your backup, it asks you to type two of the words back.
 
 You will see your first address:
 
@@ -57,7 +59,7 @@ A node that produces blocks signs them with a vote key. Derive one from your wal
 bombyxd wallet vote-key --file wallet.json --out vote.json
 ```
 
-Enter the wallet passphrase, then choose a password for `vote.json`. The command prints the vote key:
+Enter the wallet password, then choose a password for `vote.json`. The command prints the vote key:
 
 ```
 vote keystore written to vote.json
@@ -74,7 +76,7 @@ Block rewards become spendable when they settle, 500 mining blocks after the blo
 bombyxd --data node.redb mine --key wallet.json:0 --blocks 1000 --vote-keystore vote.json
 ```
 
-Enter the wallet passphrase and the vote key password. This takes under a minute and prints a line per block, ending with:
+Enter the wallet password and the vote key password. This takes under a minute and prints a line per block, ending with:
 
 ```
 mining_height 1000 mined 892118626732f799ae40d4246c1406322c0eb18e85d19a4903ffb5bde9d251d708659afd80c21f5f0cd785c7e5991ec1 height 1000 id 4ad399b3e399359c13e424d114cde166df1aa6c5f9a1ee70bb873ec8954d1ef6629218fd80b238d809cb0afd2e27d4da
@@ -118,10 +120,11 @@ next_index 1
 
 ### 8. Send a transaction
 
-Create a second address and send 1.5 BOMX to it:
+Create a second address and send 1.5 BOMX to it. Enter your wallet password when prompted, then paste just the address starting with `dbx1` at the `Recipient address:` prompt. Omit the leading index.
 
 ```bash
-RECIPIENT=$(bombyxd wallet address --file wallet.json --next | awk '{print $NF}')
+bombyxd wallet address --file wallet.json --next
+read -r -p "Recipient address: " RECIPIENT &&
 bombyxd wallet send --file wallet.json "${RPC[@]}" --to "$RECIPIENT" --amount 1.5
 ```
 
@@ -130,14 +133,14 @@ txid e509b4cc4abac33d2480443a815e679b598b2913a7f94e82716ce1b526a8fa39fbff58fde84
 fee 0.00014734 BOMX size 7367 change_index 2
 ```
 
-A few seconds later, check your balance again. Address 1 holds 1.5 BOMX, and the change from the payment went to a new address:
+Your balance usually updates within seconds. Run `wallet balance` again. Address 1 holds 1.5 BOMX, and the change from the payment went to a new address:
 
 ```
    1 dbx1q8nwspmjnkjdduw7pyadwdsmlnjptceqp0as3nt28v23xqwxxy4nsx5zyss 1.50000000 BOMX (1 coins)
    2 dbx1qxgl58x2nm6hfrs84z20plnamuqrcn0eu6uxyj7uyxq9460lkvftqap7m8v 8.49985266 BOMX (1 coins)
 ```
 
-To see whether the payment is final, ask the node:
+Once the payment is in a block, `txstatus` can show `"status":"confirmed"` with `"final":false`. On a new single-node network, finality can take several minutes. Replace `<txid>` with the transaction ID from the previous step and repeat the query until you see `"final":true` as in the example below.
 
 ```bash
 bombyxd rpc "${RPC[@]}" txstatus '["<txid>"]'

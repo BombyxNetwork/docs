@@ -63,12 +63,14 @@ assert!(rep.ok(), "{:?}", rep.failure);
 
 ## 启动本地网络
 
+合约示例使用端口 `18912`，可以与公共开发网节点同时运行。
+
 ```bash
 bombyxd keygen --out miner
 bombyxd keygen --out alice
 bombyxd wallet vote-key --random --out vote.json
 bombyxd --data dev.redb mine --key miner --blocks 1000 --vote-keystore vote.json
-bombyxd --data dev.redb run --json-rpc 127.0.0.1:18911 \
+bombyxd --data dev.redb run --json-rpc 127.0.0.1:18912 \
   --vote-keystore vote.json --mine-key miner --mine-interval-ms 200
 ```
 
@@ -77,7 +79,7 @@ bombyxd --data dev.redb run --json-rpc 127.0.0.1:18911 \
 在第二个终端中，给 alice 转一些 BOMX：
 
 ```bash
-RPC=(--rpc 127.0.0.1:18911 --rpc-cookie dev.cookie)
+RPC=(--rpc 127.0.0.1:18912 --rpc-cookie dev.cookie)
 bombyxd node-send "${RPC[@]}" --key miner --to "$(bombyxd address --key alice)" --amount 10
 ```
 
@@ -104,7 +106,13 @@ bombyxd contract idl-set "${RPC[@]}" --key alice --program $PROG \
   --idl counter/target/wasm32v1-none/release/counter.wasm
 ```
 
-只有部署者可以执行此操作。再次运行可替换 IDL；使用 `bombyxd contract authority` 可将此权利转给其他地址或放弃。
+和部署后一样，等 `idl-set` 交易入块后再调用合约。将 `<txid>` 换成 `idl-set` 返回的交易 ID，查询 `txstatus`，看到 `"status":"confirmed"` 后再继续。否则 alice 可能还不能花费找零。
+
+```bash
+bombyxd rpc "${RPC[@]}" txstatus '["<txid>"]'
+```
+
+只有部署者可以发布 IDL。再次运行可替换 IDL；使用 `bombyxd contract authority` 可将此权利转给其他地址或放弃。
 
 ## 调用
 

@@ -21,7 +21,8 @@ Create a wallet, get BOMX and check your first transaction without running a nod
 |---|---|
 | Website | <https://bombyx.network> |
 | Documentation | <https://docs.bombyx.network> |
-| Explorer and [indexer API](../reference/explorer-api.md) | <https://explorer.devnet.bombyx.network> |
+| Explorer | <https://explorer.devnet.bombyx.network> |
+| [Indexer API](../reference/explorer-api.md) | <https://explorer-api.devnet.bombyx.network> |
 | Wallet | <https://wallet.devnet.bombyx.network> |
 | Faucet | <https://faucet.devnet.bombyx.network> |
 | AI console | <https://console.devnet.bombyx.network> |
@@ -48,6 +49,8 @@ Send one JSON-RPC 2.0 request per HTTPS POST to `/`. Batches and WebSocket conne
 ## Connect a node
 
 Build the PoUW node in Docker from the [mining repository](https://github.com/BombyxNetwork/mining). Run the commands below in the same Bash session.
+
+Building the PoUW node image needs about 6 GiB of memory at its peak. Make sure Docker has at least 8 GiB available, and stop other containers if needed.
 
 ```bash
 git clone --recurse-submodules https://github.com/BombyxNetwork/mining.git
@@ -89,6 +92,25 @@ printf 'user = "%s"\n' "$(cat "$DATA/node.cookie")" | curl -fsS -K - \
 ```
 
 Use `docker stop bombyx-devnet` to stop the node and `docker start bombyx-devnet` to resume syncing.
+
+## Send from the command line
+
+The `bombyxd` built from the [bombyx repository](https://github.com/BombyxNetwork/bombyx) signs transactions only for the local network. Public devnet transfers use `bombyxd-pouw` from the PoUW node image. Once `bombyx-devnet` has synced and your [wallet](wallet.md) has received BOMX, switch to the directory containing `wallet.json`.
+
+This command sends 0.1 BOMX. Enter the recipient address and your wallet password when prompted. `wallet send` rewrites the wallet file, so mount the whole directory with write access. A read-only file mount will fail.
+
+```bash
+NODE=/bombyx/chain/pouw-node/target/release/bombyxd-pouw
+IMAGE=$(docker inspect --format '{{.Config.Image}}' bombyx-devnet)
+read -r -p "Recipient address: " RECIPIENT &&
+docker run --rm -it --network container:bombyx-devnet --user "$(id -u):$(id -g)" \
+  -v "$PWD:/w" -v "$HOME/.bombyx/devnet-pouw:/data" \
+  --entrypoint "$NODE" "$IMAGE" wallet send --file /w/wallet.json \
+  --rpc 127.0.0.1:18911 --rpc-cookie /data/node.cookie \
+  --to "$RECIPIENT" --amount 0.1
+```
+
+Look up the returned `txid` in the [explorer](https://explorer.devnet.bombyx.network) to check confirmation.
 
 ## Mine in the pool
 
