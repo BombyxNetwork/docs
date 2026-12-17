@@ -1,46 +1,43 @@
 # Explorer API
 
-Read blocks, transactions, addresses, orders, providers, contracts, and tokens over plain HTTP and JSON. Use it to build wallets, dashboards, block explorers, and monitoring. The API is served by `bombyx-explorer`, which indexes the chain from a Bombyx node.
+Read blocks, transactions, addresses, orders, providers, contracts, and tokens over plain HTTP and JSON. Use it to build wallets, dashboards, block explorers, and monitoring.
+
+Use this guide to make requests and interpret results. See the [Explorer API specification](../specs/explorer-api.md) for indexing rules and response formats.
 
 ## Connect
 
-### Public indexer
-
-The public indexer requires no authentication. The Bash examples share `INDEXER` and use `jq` to look up current IDs. If a list is empty, wait for a record before querying its details. The sample responses illustrate the format. Actual results depend on chain activity.
+The read-only API at `https://explorer-api.devnet.bombyx.network/api/` requires no authentication. The Bash examples share `INDEXER` and use `jq` to look up current IDs. If a list is empty, wait for a record before querying its details. The sample responses illustrate the format. Actual results depend on chain activity.
 
 ```bash
 INDEXER=explorer-api.devnet.bombyx.network
 curl -fsS "https://$INDEXER/api/health"
 ```
 
-### Self-hosted indexer
-
-Start a node with [JSON-RPC enabled](../guides/node-operations.md#json-rpc), then start the indexer:
-
-```bash
-bombyx-explorer serve --rpc 127.0.0.1:18911 --rpc-cookie node.cookie --db explorer.redb
-```
-
-| Option | Default | Description |
-|---|---|---|
-| `--rpc <ip:port>` | Required | Node JSON-RPC address |
-| `--rpc-cookie <file>` | – | Node cookie file. Use either this or `--rpc-user` with `--rpc-password-file` |
-| `--rpc-user <name>` | – | RPC user name; requires `--rpc-password-file` |
-| `--rpc-password-file <file>` | – | File whose first line is the RPC password; requires `--rpc-user` |
-| `--db <file>` | Required | Index database file |
-| `--listen <ip:port>` | `127.0.0.1:8094` | HTTP address. Only loopback and private addresses are accepted: private IPv4 ranges and IPv6 `fc00::/7`. To serve the public, use a reverse proxy |
-| `--network <name>` | `devnet` | `devnet` or `testnet`. The indexer refuses to start if the node is on another network |
-| `--poll-ms <ms>` | `1000` | How often to poll the node, in milliseconds. Minimum 50 |
-| `--idl-dir <directory>` | – | Directory of contract IDLs named `<program ID>.json`, used for programs that publish no IDL on chain |
-| `--undo-keep <blocks>` | `720` | Number of recent blocks the index can roll back in a chain reorganization. Minimum 1. Set it at least as high as the node's `--undo-keep`. Raising it later does not restore records already deleted |
-
-The base URL is `http://127.0.0.1:8094` by default. No authentication is needed:
-
-```bash
-curl http://127.0.0.1:8094/api/health
-```
-
 The API is read-only and accepts only `GET`. Every `GET` response carries `Access-Control-Allow-Origin: *`, so web pages on any origin can call it. Responses are JSON, except the event stream at [`/api/stream`](#get-apistream).
+
+### Read the latest block
+
+Read the indexed ledger height from [`/api/stats`](#get-apistats), then request the block at that height. If the height is `null`, wait for indexing to begin.
+
+```bash
+API=https://explorer-api.devnet.bombyx.network
+height=$(curl -fsS "$API/api/stats" | jq -er '.height') &&
+curl -fsS "$API/api/block/$height" | jq '{height, id}'
+```
+
+For SDK equivalents, see [TypeScript](../developers/typescript.md) or [Python](../developers/python.md). Use the same `explorer` client to page through [recent blocks](#get-apiblocks). Request the five newest blocks, then pass the last height as the exclusive `before` cursor.
+
+```ts
+const blocks = await explorer.blocks({ limit: 5 });
+const last = blocks.at(-1);
+if (last) console.log(await explorer.blocks({ limit: 5, before: last.height }));
+```
+
+```python
+blocks = explorer.blocks(limit=5)
+if blocks:
+    print(explorer.blocks(limit=5, before=blocks[-1]["height"]))
+```
 
 ## Conventions
 
@@ -1582,7 +1579,7 @@ Returns a deployed program, its IDL, and the transactions that involve it.
 | `deposit_atoms` | string (atoms) | Storage deposit locked at deployment in the program and its metadata account |
 | `idl` | object or null | [IDL](../specs/contract-idl.md#3-json-format); null if there is none or it is invalid |
 | `authority` | string (address) or null | Address that can change the registered IDL; null if it has been given up. Absent if the node cannot be reached |
-| `idl_source` | string | `registry` if the IDL is [registered on chain](../specs/contract-idl.md#8-on-chain-registration), `chain` if the IDL is embedded in the deployed code, `operator` if it comes from the explorer operator's `--idl-dir`. Present only with a valid IDL |
+| `idl_source` | string | `registry` if the IDL is [registered on chain](../specs/contract-idl.md#8-on-chain-registration), `chain` if the IDL is embedded in the deployed code, `operator` if it comes from the explorer operator. Present only with a valid IDL |
 | `idl_error` | string | Why the IDL is invalid. Present only with an invalid IDL |
 | `txs` | array | Contract transactions, newest first |
 
@@ -2181,7 +2178,6 @@ data: {"txid":"7554a957a372d21a7597a5ca385b16e48d82bb3ef64ac77a123109b217091c077
 
 ## See also
 
-- [Explorer indexer and HTTP API specification](../specs/explorer-api.md): normative details
 - [Node RPC](node-rpc.md): submit transactions and query a node directly
 - [Contract IDL](../specs/contract-idl.md): how events and errors are described
 - [AI service orders](../concepts/ai-orders.md): how orders work

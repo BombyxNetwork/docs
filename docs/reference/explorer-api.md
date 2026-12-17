@@ -1,46 +1,43 @@
 # 区块浏览器 API
 
-通过普通 HTTP 和 JSON 读取区块、交易、地址、订单、服务商、合约和代币数据。可用于构建钱包、仪表盘、区块浏览器和监控工具。API 由 `bombyx-explorer` 提供，它从 Bombyx 节点为链建立索引。
+通过普通 HTTP 和 JSON 读取区块、交易、地址、订单、服务商、合约和代币数据。可用于构建钱包、仪表盘、区块浏览器和监控工具。
+
+本页介绍如何发送请求和解读响应。索引规则和响应格式见[区块浏览器 API规范](../specs/explorer-api.md)。
 
 ## 连接
 
-### 公共索引器
-
-公共索引器无需鉴权。以下 Bash 示例共用 `INDEXER`，部分命令用 `jq` 从列表中读取当前网络的 ID。列表为空时，请等相应记录出现后再查询详情。示例响应展示数据格式，实际结果取决于链上活动。
+公共只读 API `https://explorer-api.devnet.bombyx.network/api/` 无需鉴权。以下 Bash 示例共用 `INDEXER`，部分命令用 `jq` 从列表中读取当前网络的 ID。列表为空时，请等相应记录出现后再查询详情。示例响应展示数据格式，实际结果取决于链上活动。
 
 ```bash
 INDEXER=explorer-api.devnet.bombyx.network
 curl -fsS "https://$INDEXER/api/health"
 ```
 
-### 自建索引器
-
-启动一个[启用 JSON-RPC](../guides/node-operations.md#json-rpc) 的节点，然后启动索引服务：
-
-```bash
-bombyx-explorer serve --rpc 127.0.0.1:18911 --rpc-cookie node.cookie --db explorer.redb
-```
-
-| 选项 | 默认值 | 说明 |
-|---|---|---|
-| `--rpc <ip:port>` | 必填 | 节点 JSON-RPC 地址 |
-| `--rpc-cookie <file>` | – | 节点 cookie 文件。此选项与 `--rpc-user` 加 `--rpc-password-file` 的组合二选一 |
-| `--rpc-user <name>` | – | RPC 用户名；需同时提供 `--rpc-password-file` |
-| `--rpc-password-file <file>` | – | 第一行为 RPC 密码的文件；需同时提供 `--rpc-user` |
-| `--db <file>` | 必填 | 索引数据库文件 |
-| `--listen <ip:port>` | `127.0.0.1:8094` | HTTP 地址。只接受回环地址和私网地址：IPv4 私网地址范围及 IPv6 `fc00::/7`。对外提供服务时使用反向代理 |
-| `--network <name>` | `devnet` | `devnet` 或 `testnet`。节点处于其他网络时，索引服务会拒绝启动 |
-| `--poll-ms <ms>` | `1000` | 轮询节点的间隔，单位为毫秒。最小值为 50 |
-| `--idl-dir <directory>` | – | 合约 IDL 目录，文件名为 `<program ID>.json`，用于未在链上发布 IDL 的程序 |
-| `--undo-keep <blocks>` | `720` | 链重组时索引可回滚的最近区块数。最小值为 1。应设为不小于节点的 `--undo-keep`。之后调大此值不会恢复已删除的记录 |
-
-默认基址为 `http://127.0.0.1:8094`。无需身份验证：
-
-```bash
-curl http://127.0.0.1:8094/api/health
-```
-
 API 为只读，只接受 `GET`。每个 `GET` 响应都带有 `Access-Control-Allow-Origin: *`，因此任意来源的网页都可以调用。除 [`/api/stream`](#get-apistream) 的事件流外，响应均为 JSON。
+
+### 读取最新区块
+
+先从 [`/api/stats`](#get-apistats) 读取索引中的账本高度，再按高度请求区块。如果高度为 `null`，请等待索引开始。
+
+```bash
+API=https://explorer-api.devnet.bombyx.network
+height=$(curl -fsS "$API/api/stats" | jq -er '.height') &&
+curl -fsS "$API/api/block/$height" | jq '{height, id}'
+```
+
+对应的 SDK 示例见 [TypeScript](../developers/typescript.md) 和 [Python](../developers/python.md)。复用示例中的 `explorer` 客户端，分页读取[最近的区块](#get-apiblocks)。先请求最新五个区块，再把最后一个区块的高度作为 `before` 游标，下一页不包含该高度。
+
+```ts
+const blocks = await explorer.blocks({ limit: 5 });
+const last = blocks.at(-1);
+if (last) console.log(await explorer.blocks({ limit: 5, before: last.height }));
+```
+
+```python
+blocks = explorer.blocks(limit=5)
+if blocks:
+    print(explorer.blocks(limit=5, before=blocks[-1]["height"]))
+```
 
 ## 约定
 
@@ -1582,7 +1579,7 @@ PROVIDER=$(curl -fsS "https://$INDEXER/api/providers?limit=2" | jq -er '.provide
 | `deposit_atoms` | string (atoms) | 部署时锁定在程序及其元数据账户中的存储押金 |
 | `idl` | object or null | [IDL](../specs/contract-idl.md#3-json-格式)；不存在或无效时为 null |
 | `authority` | string (address) or null | 可以修改登记 IDL 的地址；权限已放弃时为 null。连不上节点时不包含此字段 |
-| `idl_source` | string | IDL 已[在链上登记](../specs/contract-idl.md#8-链上登记)时为 `registry`，嵌入已部署代码时为 `chain`，来自区块浏览器运营方的 `--idl-dir` 时为 `operator`。仅在 IDL 有效时出现 |
+| `idl_source` | string | IDL 已[在链上登记](../specs/contract-idl.md#8-链上登记)时为 `registry`，嵌入已部署代码时为 `chain`，由区块浏览器运营方提供 时为 `operator`。仅在 IDL 有效时出现 |
 | `idl_error` | string | IDL 无效的原因。仅在 IDL 无效时出现 |
 | `txs` | array | 合约交易，从新到旧排列 |
 
@@ -2181,7 +2178,6 @@ data: {"txid":"7554a957a372d21a7597a5ca385b16e48d82bb3ef64ac77a123109b217091c077
 
 ## 另见
 
-- [区块浏览器索引服务与 HTTP API 规范](../specs/explorer-api.md)：规范细节
 - [节点 RPC](node-rpc.md)：提交交易并直接查询节点
 - [合约 IDL](../specs/contract-idl.md)：事件与错误的描述方式
 - [AI 服务订单](../concepts/ai-orders.md)：订单的工作方式

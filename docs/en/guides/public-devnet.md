@@ -22,12 +22,12 @@ Create a wallet, get BOMX and check your first transaction without running a nod
 | Website | <https://bombyx.network> |
 | Documentation | <https://docs.bombyx.network> |
 | Explorer | <https://explorer.devnet.bombyx.network> |
-| [Indexer API](../reference/explorer-api.md) | <https://explorer-api.devnet.bombyx.network> |
+| [Indexer API](../reference/explorer-api.md) | [https://explorer-api.devnet.bombyx.network](https://explorer-api.devnet.bombyx.network/api/health) |
 | Wallet | <https://wallet.devnet.bombyx.network> |
 | Faucet | <https://faucet.devnet.bombyx.network> |
 | AI console | <https://console.devnet.bombyx.network> |
 | Provider dashboard | <https://provider.devnet.bombyx.network> |
-| [JSON-RPC](../reference/node-rpc.md) | <https://rpc.devnet.bombyx.network/> |
+| [JSON-RPC](../reference/node-rpc.md) | `https://rpc.devnet.bombyx.network/` |
 | [Pool statistics](../specs/pool-api.md) | <https://pool.devnet.bombyx.network/v1/stats> |
 | Gateway catalog | <https://gateway.devnet.bombyx.network/v1/info> |
 | Encrypted gateway for customers and providers | `gateway.devnet.bombyx.network:18470` |

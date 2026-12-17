@@ -2,6 +2,8 @@
 
 The wallet API is a local HTTP API for reading balances, sending BOMX, signing AI service orders, and calling contracts. The browser wallet, the SDKs, and `bombyx-client --wallet` use it. Private keys stay in the wallet process; the API never returns them.
 
+Use this guide to make requests and interpret results. See the [Wallet API specification](../specs/wallet-api.md) for session rules, permissions and request formats.
+
 ## Connect
 
 Start the wallet next to a running node:
@@ -37,6 +39,29 @@ curl http://127.0.0.1:8091/api/status \
   "watch_only": false
 }
 ```
+
+### Read a balance with the SDK
+
+Set `WALLET_URL` privately to the full session link, including the fragment. Keep it out of logs, source control and browser bundles. Check [`/api/status`](#get-apistatus) and unlock the wallet before reading the [balance](#get-apibalance).
+
+```ts
+import { Wallet } from "@bombyx/sdk";
+
+const url = process.env.WALLET_URL;
+if (!url) throw new Error("Set WALLET_URL");
+const wallet = Wallet.fromUrl(url);
+console.log(await wallet.balance());
+```
+
+```python
+import os
+from bombyx import Wallet
+
+wallet = Wallet.from_url(os.environ["WALLET_URL"])
+print(wallet.balance())
+```
+
+If you receive HTTP 401 after a restart, use the new session link. HTTP 423 means the wallet is locked. For [payments](../guides/sdk.md#send-a-payment), pass whole atoms to the SDK, set `maxFee` or `max_fee` and check the recipient, amount, change and fee before confirmation. If the response is lost, look up the prepared transaction ID with [`txstatus`](node-rpc.md#txstatus) before sending another payment.
 
 ### Start options
 
@@ -1558,7 +1583,6 @@ curl http://127.0.0.1:8091/api/bridge/result/<pending_id> \
 
 ## See also
 
-- [Local wallet API specification](../specs/wallet-api.md)
 - [Wallet guide](../guides/wallet.md)
 - [SDK guide](../guides/sdk.md)
 - [AI service customers](../guides/ai-service-customer.md)

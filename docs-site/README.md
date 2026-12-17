@@ -1,40 +1,27 @@
-# Bombyx documentation
+# Bombyx Docs
 
-This Next.js project renders repository Markdown at build time. It uses the existing fonts, colors, GFM renderer, code highlighting, and clipboard controls.
+[Bombyx Docs](https://docs.bombyx.network) covers wallets, AI services, mining and node operations. The 14 guides and concepts are available in English and Chinese. Open [Bombyx Developers](https://developers.bombyx.network) for contracts, SDKs and API references.
 
-Run commands from `docs-site/`:
+## Run locally
 
-```bash
+Use Node.js 22.13 or later. Keep the sibling `docs/` and `docs-kit/` directories and the `kit` symlink in place. Run these commands in `docs-site/`.
+
+```sh
+npm ci
 npm run typecheck
 npm test
 npm run build
 npm start
 ```
 
-The server listens on `http://127.0.0.1:3002`. Configure site links with `.env.example`. `NEXT_PUBLIC_GITHUB_URL` sets the repository URL. Public environment variables are embedded during the build.
+Open [the local site](http://127.0.0.1:3002). For live editing, run `npm run dev`. To link local sites, copy `.env.example` to `.env.local` before starting development. Remove local overrides before building for public hosting. Set `NEXT_PUBLIC_DOCS_URL` and `NEXT_PUBLIC_DEVELOPERS_URL` to full origins without path prefixes when hosting on different domains.
 
-English is the default language. `/guides/<slug>` and `/specs/<slug>` read `docs/en/guides/*.md` and `docs/en/specs/*.md`. `/tutorials` reads `docs/en/tutorials/index.md`; other tutorial Markdown files use `/tutorials/<slug>`. The `code/` directory supplies repository links and does not create document pages.
+## Edit a guide
 
-`/zh/guides/<slug>` and `/zh/specs/<slug>` read `docs/guides/*.md` and `docs/specs/*.md`. `/` and `/zh` list documents by reader task. Titles and descriptions come from Markdown. Unknown documents are appended to Reference. Separate root layouts set `html lang` before hydration. Language links open the matching document or the target language homepage.
+Write the English article under `docs/en/` and its Chinese translation at the matching path under `docs/`. Register the source once in `docs/pages.json`. Group order determines navigation. English pages start at `/` and Chinese pages at `/zh`. Use relative Markdown links, including fragments where appropriate. The shared renderer resolves each link to its destination site and language.
 
-`lib/repository-docs.ts` scans the directories and enforces six English sources: `guides/quickstart.md`, `guides/contract-quickstart.md`, `specs/node-rpc.md`, `specs/explorer-api.md`, `specs/contract-idl.md`, and `tutorials/index.md`. Missing required files fail the build with their paths. Rebuild to publish source changes. Routes use `generateStaticParams` with `dynamicParams = false`; the production server serves prerendered documents.
+Search with Ctrl+K or ⌘K. Results are local to the current site and language. The last result opens the same search on the other site.
 
-Relative links to published documents become routes in the current language. Other repository files use GitHub `blob/main` links; directories use `tree/main`. Missing targets produce `[docs-link]` build warnings. Raw HTML is not executed. Code fence metadata is omitted from the language label.
+## Static hosting
 
-Search indexes titles, all headings, and plain body text during the build. Only the current language's index is sent to the browser. Search runs locally, with keyboard navigation and section links. Open search with `⌘K` or `Ctrl+K`. Mobile navigation and contents lists are collapsible.
-
-`next.config.ts` permanently redirects the nine retired article routes. Tests cover directory-derived routes, language links, source links, missing sources, navigation order, Markdown rendering, descriptions, search, and redirects. Browser review artifacts belong in the ignored `.review/` directory.
-
-## Search and social metadata
-
-This is an independent site at `https://docs.bombyx.network`. `NEXT_PUBLIC_DOCS_URL` overrides its public origin at build time; use a full URL with protocol and no subpath. Local navigation can be configured through `.env.example`. Canonical URLs, Open Graph URLs, image URLs, robots.txt, and sitemap.xml use this site's origin.
-
-The 1200×630 PNG at `/og.png` is used for Open Graph and X/Twitter large-image cards. Regenerate it with `node scripts/generate-og.mjs` from this project directory. The script uses the existing Archivo font, final logo, and Sharp supplied by Next.js; no new dependency is required. No unverified social account handle is embedded.
-
-Article titles and descriptions come from the repository Markdown. Language alternates include only actual translations. Chinese routes that display an English fallback canonicalize to the English article and are omitted from the sitemap.
-
-## Reading appearance
-
-The header's sun/moon button switches light and dark themes. The first visit defaults to light mode regardless of the system preference; a manual choice is saved locally as `bombyx-docs-theme` and applied before the page renders. Repository diagrams follow the same theme.
-
-Markdown code blocks share a monospace layout with language labels, copy feedback, and a wrap-lines toggle. Long code scrolls inside the block; copying always uses the original source text.
+Publish the contents of `out/` on a host that resolves extensionless paths and honors `_redirects`. The build generates the sitemap, language alternates and permanent redirects for migrated pages and older aliases. Replace the previous output completely so stale HTML cannot shadow redirects. Rebuild after changing Markdown, the catalog or public URLs.

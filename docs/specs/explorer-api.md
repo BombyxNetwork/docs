@@ -1,5 +1,7 @@
 # 区块浏览器索引服务与 HTTP API
 
+本规范定义索引规则和响应格式。连接步骤和调用示例见[区块浏览器 API 参考](../reference/explorer-api.md)。
+
 ## 1. 数据来源：节点 JSON-RPC v2
 
 索引服务通过 JSON-RPC v2 从节点读取数据，只用只读方法。
@@ -18,19 +20,7 @@
 | `getmempooltx [txid]` | 交易编码；不在池中为 `null` |
 | `getaccount [id]` | 合约账户当前状态（节点链尖），不存在为 `null` |
 
-## 2. 索引服务 `bombyx-explorer`
-
-- 命令：`bombyx-explorer serve --rpc 127.0.0.1:<port> --rpc-cookie <cookie 文件> --db <file.redb> [--listen 127.0.0.1:8094] [--network devnet|testnet] [--poll-ms 1000] [--idl-dir <目录>] [--undo-keep 720]`
-
-| 参数 | 默认 | 说明 |
-|---|---|---|
-| `--rpc` / `--rpc-cookie` / `--rpc-user` / `--rpc-password-file` | – | 节点 JSON-RPC，见 §1 |
-| `--db` | – | 索引数据库文件（redb） |
-| `--listen` | `127.0.0.1:8094` | 只允许回环或私网地址（IPv4 私网、IPv6 `fc00::/7`）；公开部署放在反向代理后面 |
-| `--network` | `devnet` | 网络类别。按节点 `getinfo.network` 选参数：`devnet` 接受 `bombyx-devnet` 与 `bombyx-devnet-pouw`，`testnet` 接受 `bombyx-testnet`；不符即拒绝启动 |
-| `--poll-ms` | `1000` | 跟随轮询间隔（毫秒，下限 50） |
-| `--undo-keep` | `720` | 保留撤销记录的最近块数（下限 1），即索引能回滚的最大深度；宜不小于节点的 `--undo-keep`。每应用一块及打开数据库时删除更早的记录；调大不能恢复已删记录 |
-| `--idl-dir` | 无 | 运营方 IDL 目录，文件名 `<程序 ID 64 位十六进制>.json`；程序代码自带 `bombyx.idl` 段时优先用链上的（§3.5） |
+## 2. 索引服务
 
 ### 2.1 跟随节点
 
@@ -55,7 +45,7 @@
 
 ### 2.2 存储
 
-- 存储格式版本记在 `meta.schema`，**当前 8**（版本 5：回执日志带来源程序 ID；版本 6：地址汇总加累计挖矿收入；版本 7：地址、程序 ID 与账户 ID 按 32 字节存储；版本 8：索引账本块、被收录的挖矿块与席位结算）。版本不符的旧库拒绝打开：删除数据库文件后重新同步。
+- 存储格式版本记在 `meta.schema`，**当前 10**（版本 5：回执日志带来源程序 ID；版本 6：地址汇总加累计挖矿收入；版本 7：地址、程序 ID 与账户 ID 按 32 字节存储；版本 8：索引账本块、被收录的挖矿块与席位结算。版本 9 增加活动统计、合约状态与持有人历史。版本 10 增加矿块高度索引）。版本不符的旧库拒绝打开：删除数据库文件后重新同步。
   - 2：`txs` 带合约回执、`meta.contracts`；3：回执带 `exit_code/error/return_data`；4：订单参与方、供应商统计、订单分账、程序与账户交易表、`BlockSummary.order_fees`。
 - 高度、块内序号在键中为大端，便于范围扫描。
 
@@ -77,6 +67,10 @@
 | `seats` | 挖矿块 ID | 挖矿高度 ‖ 收录账本高度 ‖ coinbase txid ‖ 结算（账本高度 ‖ 是否发放 ‖ 席位手续费）? |
 | `seat_txs` | 结算条目 txid | 挖矿块 ID ‖ 条目类型（奖励或席位手续费） |
 | `program_accounts` | 程序 ID ‖ 账户 ID | 首次出现高度：成功调用该程序时声明为可写的账户（程序自身除外） |
+| `mining_blocks` | 挖矿高度 | 矿块 ID、块头时间、目标、收款地址、证书长度与收录账本块 ID |
+| `activity` | 账本时间和高度 | 非空块中的交易数与矿工收款地址 |
+| `contract_state` | 账户 ID | 重放后的合约账户 |
+| `holder_events` | 铸币账户、高度、交易序号、持有账户 ID | 所有者、交易 ID 和前后余额 |
 | `meta` | `tip` / `supply` / `burned` / `contracts` / `orders` / `network` / `schema` | 链尖（高度 ‖ id）、流通量（UTXO + 合约账户）、累计销毁的席位奖励与手续费、合约账户持有额、订单累计（`OrderTotals`）、网络名、存储格式版本 |
 | `undo` | 高度 | 本块对以上各表的每次写入：(表, 键, 旧值?)，按写入顺序；回滚时逆序恢复 |
 
@@ -124,9 +118,12 @@ API 只读，使用 `GET`，CORS 允许任意来源。
 | `/api/programs` | `after, limit, hash` | 已索引的部署（§3.5） |
 | `/api/tokens` | `owner, mint, cursor, limit` | BRC-1 铸币账户或持仓（§3.5.1） |
 | `/api/token/{mint}` | – | 当前铸币账户详情（§3.5.1） |
+| `/api/token/{mint}/holders/history` | `cursor, limit` | 已索引的持有账户变化（§3.5.1） |
 | `/api/token-transfers` | `kind, mint, cursor, limit` | 可解析的 BRC-1 事件（§3.5.1） |
 | `/api/program/{id}/accounts` | `after, limit` | 程序账户（§3.5） |
 | `/api/account/{id}` | `before, limit` | 合约账户（§3.5） |
+| `/api/mining-block/{height_or_id}` | – | 矿块详情 |
+| `/api/mining-blocks` | `cursor, limit` | 最新矿块 |
 | `/api/search` | `q` | `{kind, key}`（§3.3） |
 | `/api/stream` | – | SSE（§3.6） |
 
@@ -137,11 +134,13 @@ API 只读，使用 `GET`，CORS 允许任意来源。
 - `lag` = `node_height − indexed_height`（下限 0）；任一为 null 时 `lag` 为 null（即不健康）。
 - 读取索引链尖失败时 503 `{ok: false, error}`。
 
-**`/api/stats`**：`{network, height, tip, indexed_height, node_height, final_height, mining_height, supply_atoms, in_contracts_atoms, block_reward_atoms, mempool_txs, avg_block_secs_last_100, error?}`
+**`/api/stats`**：`{network, height, tip, indexed_height, node_height, final_height, mining_height, supply_atoms, in_contracts_atoms, block_reward_atoms, mempool_txs, tx_count_24h, active_miners_24h, avg_block_secs_last_100, avg_mining_block_secs, error?}`
 - `height`、`indexed_height` 为已索引账本链尖高度，`tip` 为其 ID，`mining_height` 为其挖矿高度（未索引时均为 null）；`node_height`、`final_height`、`mempool_txs` 来自最近一次成功的 `getinfo`（从未成功时为 null）。
 - `supply` = 全部未花费输出 + 合约账户余额 = Σ已结算输出 − Σ交易手续费。待结算席位的奖励与手续费不计入流通。
 - `in_contracts` = 合约账户持有额 = Σ流入合约额 − Σ追加输出。
 - `block_reward` = `block_reward(mining_height+1)`（未索引时取挖矿高度 1）。
+- 以账本块时间戳计，统计服务端当前时间往前 86,400 秒内的活动，左开右闭。`tx_count_24h` 含 coinbase，不重复计席位结算条目。`active_miners_24h` 统计收录的 coinbase 中不同的 Pay 收款地址，不要求已结算。
+- `avg_mining_block_secs` 取最近至多 100 个已收录矿块，以首尾矿块头时间差除以间隔数（最多 99），向下取整，单位秒。不足两个或时间差为负返回 null。
 - `avg_block_secs_last_100` = (链尖时间戳 − 高度 `height − n` 的时间戳) / n，n = min(height, 100)，整数秒向下取整；`height` 为 0 或未索引时 null。
 - `error` 仅在有错误时出现（§2.1）。
 
@@ -152,6 +151,10 @@ API 只读，使用 `GET`，CORS 允许任意来源。
 - `txs` 为 `txids` 的条目数（先是被收录挖矿块的 coinbase，再是交易）；`mined_blocks` 为被收录的挖矿块数；`size` 为区块完整编码字节数。
 - `fees` = 块内非 coinbase 交易手续费之和，含订单矿工份额；`order_fees` = 其中来自订单结算的矿工份额（§2.2）。
 - `settled` = 本块结算的席位所创建的输出（奖励与席位手续费）；`burned` = 本块销毁的席位的奖励与席位手续费。
+
+**`/api/mining-block/{height_or_id}`** 接受十进制挖矿高度或 96 位十六进制矿块 ID。返回 `{mining_height, mblock_id, timestamp, miner, difficulty, certificate_bytes, included_height, included_block_id, seat}`。时间戳取自矿块头。矿工为 coinbase 首个 Pay 地址，没有则为 null。难度是目标对应的整数工作量，表示为十进制字符串。证书统计证明载荷字节数，不含封装，索引时不可用则为 null。收录高度和 ID 指账本块。席位采用下方交易结构，包含当前结算状态。参数非法返回 400，矿块不存在返回 404。
+
+**`/api/mining-blocks`** 返回 `{mining_blocks, next_cursor}`，每项同详情，按挖矿高度降序。首次游标留空或省略，后续传末项高度作为排他游标，下一游标为 null 表示结束。默认 20 条，最多 100 条。
 
 **`/api/block/{height|id}`**：列表项 + `{parent, leader_key, final_epochs, tx_root, mined[], txids[], settled_txids[]}`。`mined` 按顺序列出被收录的挖矿块 ID；`txids` 的前几项依次是它们的 coinbase 交易 ID。`settled_txids` 列出结算条目，位置排在 `txids` 之后。纯数字按高度，否则须为 96 位 hex 区块 ID（只查已索引主链），都不是 400，找不到 404。
 
@@ -169,9 +172,10 @@ API 只读，使用 `GET`，CORS 允许任意来源。
 ```text
 {txid, height, block_id, index, timestamp, final, kind, seat?, contract?, order_action?, order_id?,
  inputs:[{txid, index, value_atoms, lock, …}], outputs:[{index, appended, value_atoms, lock, …, spent_by?}],
- fee_atoms, contract_in_atoms?, receipt?, size}
+ net, fee_atoms, contract_in_atoms?, receipt?, size}
 ```
 - 先查索引；不在索引中时查节点交易池（`getmempooltx`），都没有 404。交易池中：`height`、`block_id`、`index` 为 null，`final` 为 false，无 `receipt`。
+- `net` 将输入和输出涉及的每个 Pay 地址映射到带符号的原子单位十进制字符串。汇总所有输出（含找零和追加付款）再减去输入。任一输入无法解析时整个字段为 null。
 - `timestamp` 为区块时间（Unix 秒），交易池中的交易为 null。
 - `height` ≤ 节点 `final_height` 时 `final` 为 true。
 - `kind`：`coinbase | transfer | order | deploy | call | settlement`。
@@ -213,10 +217,11 @@ API 只读，使用 `GET`，CORS 允许任意来源。
 - 每个挖矿块归属其 coinbase 的第一个 Pay 地址。`blocks` 为已归属的挖矿块数；`from_height`/`to_height` 为窗口两端的账本高度（未索引时 null）。
 - `miners` 按块数倒序、同数按地址字节序；`share_bps` = 块数 × 10000 / `blocks`，整数向下取整。
 
-**`/api/search?q=`**：`{kind: block|tx|address|order, key}`。
+**`/api/search?q=`**：`{kind: block|mining-block|tx|address|order, key}`。
 - 缺 `q` 或为空 400。
 - 纯数字：按高度查区块，`key` 为区块 ID；没有该高度 404。
-- 96 位 hex 依次匹配：区块、交易（含节点交易池，节点错误忽略）、订单；都没有 404。
+- `m` 后接十进制高度查矿块，类型为 `mining-block`，键为矿块 ID。
+- 96 位 hex 依次匹配：矿块、账本块、交易（含节点交易池，节点错误忽略）、订单；都没有 404。
 - 64 位 hex：按地址查询，没有历史返回 404。不查程序 ID 与账户 ID，请用 `/api/account/{id}`。
 - 其他值：按 Bech32m 地址解析，合法即返回 `address`（不要求有历史）；不合法或属别的网络 400。
 
@@ -296,6 +301,10 @@ API 只读，使用 `GET`，CORS 允许任意来源。
 - 无筛选时，每项为上述铸币信息，`node_height` 在页面顶层给出。
 - 指定持有人地址 `owner` 或铸币 ID `mint` 时，改为返回非零持仓 `{mint, program_id, account, owner, address, amount, decimals}`。两个条件可组合。`owner` 为原始 ID，`address` 为对应网络编码。持仓账户必须符合程序派生地址规则，且与铸币账户属于同一程序。
 
+**`/api/token/{mint}/holders/history`** 返回 `{mint, events, next_cursor}`。每项包含 `{kind, height, index, txid, account, owner, before, after}`。索引时重放成功调用，包括跨程序调用。每笔交易对每个持有账户最多产生一次净变化。账户不存在时余额为 null，存在时用代币最小单位十进制字符串表示，包含零。事件类型为 `created`、`balance_changed`、`closed`。账户和所有者均为 64 位十六进制 ID。
+
+按账本高度、交易序号和账户 ID 降序。首个游标可留空或省略，此后对同一 mint 原样传回 `next_cursor`，直到为 null。默认 20 条，最多 100 条。未知 mint 返回空列表。
+
 **`/api/token-transfers`** 返回 `{items, node_height, scanned, unresolved, next_cursor}`。每项为 `{mint, program_id, kind, from, to, amount, decimals, txid, height, timestamp, log_index}`。可按 `mint` 或 `kind`（`mint`、`transfer`、`burn`）筛选。收付双方为持仓账户 ID，铸币时来源为 null，销毁时目标为 null。
 
 - 从新到旧扫描成功交易的回执，单笔交易内按日志顺序读取。单次扫描达到 256 笔交易、8 MiB 交易编码或节点账户查询上限时停止。根据事件来源程序和账户当前状态确定铸币 ID。布局匹配但已无法确认归属的事件（例如持仓账户已关闭）跳过并计入 `unresolved`。
@@ -315,10 +324,10 @@ API 只读，使用 `GET`，CORS 允许任意来源。
 - 同时连接数上限 256（`MAX_STREAMS`）：超出返回 503 `{"error": "too many streams"}`（`Content-Type: application/json`）。
 - 每 15 s 发送一次 keep-alive 注释。
 
-## 4. 网页（`explorer/`）
+## 4. 网页
 
 - 路由：`/`（统计 + 最近区块 + 交易池）、`/block/[id]`、`/tx/[id]`、`/address/[id]`、`/order/[id]`，顶部一个搜索框。
-- 独立 Next.js 项目目录 `explorer/`，本地端口 3004；官网原 `/explorer/*` 地址保留跳转。
-- API 基址：`NEXT_PUBLIC_EXPLORER_API`（默认 `http://127.0.0.1:8094`）。
+- 官网原 `/explorer/*` 地址保留跳转。
+- API 基址：`https://explorer-api.devnet.bombyx.network`。
 
 - 网页支持 `/account/{id}` 程序/合约账户详情，以及搜索 `account:<64hex>`、`program:<64hex>` 直达；直接输入 64 位 hex 时先按程序或账户查，再按地址查。

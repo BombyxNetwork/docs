@@ -1,0 +1,324 @@
+{
+  "docs": [
+    {
+      "en": "Get started",
+      "zh": "开始使用",
+      "pages": [
+        {
+          "source": "guides/quickstart.md",
+          "route": "/guides/quickstart",
+          "oldRoute": null
+        },
+        {
+          "source": "guides/install.md",
+          "route": "/guides/install",
+          "oldRoute": null
+        },
+        {
+          "source": "guides/public-devnet.md",
+          "route": "/guides/public-devnet",
+          "oldRoute": null
+        },
+        {
+          "source": "guides/wallet.md",
+          "route": "/guides/wallet",
+          "oldRoute": null
+        }
+      ]
+    },
+    {
+      "en": "Concepts",
+      "zh": "核心概念",
+      "pages": [
+        {
+          "source": "concepts/overview.md",
+          "route": "/concepts/overview",
+          "oldRoute": null
+        },
+        {
+          "source": "concepts/proof-of-useful-work.md",
+          "route": "/concepts/proof-of-useful-work",
+          "oldRoute": null
+        },
+        {
+          "source": "concepts/ai-orders.md",
+          "route": "/concepts/ai-orders",
+          "oldRoute": null
+        },
+        {
+          "source": "concepts/keys-and-transactions.md",
+          "route": "/concepts/keys-and-transactions",
+          "oldRoute": null
+        },
+        {
+          "source": "concepts/glossary.md",
+          "route": "/concepts/glossary",
+          "oldRoute": null
+        }
+      ]
+    },
+    {
+      "en": "AI service",
+      "zh": "AI 服务",
+      "pages": [
+        {
+          "source": "guides/ai-service-customer.md",
+          "route": "/guides/ai-service-customer",
+          "oldRoute": null
+        },
+        {
+          "source": "guides/ai-service-provider.md",
+          "route": "/guides/ai-service-provider",
+          "oldRoute": null
+        },
+        {
+          "source": "guides/arbitrator.md",
+          "route": "/guides/arbitrator",
+          "oldRoute": null
+        }
+      ]
+    },
+    {
+      "en": "Run the network",
+      "zh": "运行网络",
+      "pages": [
+        {
+          "source": "guides/node-operations.md",
+          "route": "/guides/node-operations",
+          "oldRoute": null
+        },
+        {
+          "source": "guides/mining.md",
+          "route": "/guides/mining",
+          "oldRoute": null
+        }
+      ]
+    }
+  ],
+  "developers": [
+    {
+      "en": "Getting started",
+      "zh": "开发入门",
+      "pages": [
+        {
+          "source": "developers/installation.md",
+          "route": "/installation",
+          "oldRoute": null
+        },
+        {
+          "source": "guides/contract-quickstart.md",
+          "route": "/quickstart",
+          "oldRoute": "/guides/contract-quickstart"
+        }
+      ]
+    },
+    {
+      "en": "Smart contracts",
+      "zh": "智能合约",
+      "pages": [
+        {
+          "source": "concepts/contracts.md",
+          "route": "/contracts",
+          "oldRoute": "/concepts/contracts"
+        },
+        {
+          "source": "developers/syntax.md",
+          "route": "/syntax",
+          "oldRoute": null
+        },
+        {
+          "source": "developers/accounts.md",
+          "route": "/accounts",
+          "oldRoute": null
+        },
+        {
+          "source": "developers/testing.md",
+          "route": "/testing",
+          "oldRoute": null
+        },
+        {
+          "source": "developers/deployment.md",
+          "route": "/deployment",
+          "oldRoute": null
+        },
+        {
+          "source": "guides/reel.md",
+          "route": "/reel",
+          "oldRoute": "/guides/reel"
+        },
+        {
+          "source": "developers/idl.md",
+          "route": "/idl",
+          "oldRoute": null
+        },
+        {
+          "source": "specs/contract-idl.md",
+          "route": "/specs/contract-idl",
+          "oldRoute": "/specs/contract-idl"
+        },
+        {
+          "source": "specs/standard-contracts.md",
+          "route": "/specs/standard-contracts",
+          "oldRoute": "/specs/standard-contracts"
+        }
+      ]
+    },
+    {
+      "en": "Tutorials",
+      "zh": "教程",
+      "pages": [
+        {
+          "source": "tutorials/index.md",
+          "route": "/tutorials",
+          "oldRoute": "/tutorials"
+        },
+        {
+          "source": "tutorials/01-token.md",
+          "route": "/tutorials/01-token",
+          "oldRoute": "/tutorials/01-token"
+        },
+        {
+          "source": "tutorials/02-testing.md",
+          "route": "/tutorials/02-testing",
+          "oldRoute": "/tutorials/02-testing"
+        },
+        {
+          "source": "tutorials/03-events-and-clients.md",
+          "route": "/tutorials/03-events-and-clients",
+          "oldRoute": "/tutorials/03-events-and-clients"
+        },
+        {
+          "source": "tutorials/04-cross-program-calls.md",
+          "route": "/tutorials/04-cross-program-calls",
+          "oldRoute": "/tutorials/04-cross-program-calls"
+        },
+        {
+          "source": "tutorials/05-multisig-vault.md",
+          "route": "/tutorials/05-multisig-vault",
+          "oldRoute": "/tutorials/05-multisig-vault"
+        }
+      ]
+    },
+    {
+      "en": "SDKs",
+      "zh": "SDK",
+      "pages": [
+        {
+          "source": "guides/sdk.md",
+          "route": "/sdks",
+          "oldRoute": "/guides/sdk"
+        },
+        {
+          "source": "developers/typescript.md",
+          "route": "/typescript",
+          "oldRoute": null
+        },
+        {
+          "source": "developers/python.md",
+          "route": "/python",
+          "oldRoute": null
+        },
+        {
+          "source": "reference/sdk-typescript.md",
+          "route": "/reference/sdk-typescript",
+          "oldRoute": "/reference/sdk-typescript"
+        },
+        {
+          "source": "reference/sdk-python.md",
+          "route": "/reference/sdk-python",
+          "oldRoute": "/reference/sdk-python"
+        }
+      ]
+    },
+    {
+      "en": "API reference",
+      "zh": "API 参考",
+      "pages": [
+        {
+          "source": "reference/node-rpc.md",
+          "route": "/reference/node-rpc",
+          "oldRoute": "/reference/node-rpc"
+        },
+        {
+          "source": "reference/explorer-api.md",
+          "route": "/reference/explorer-api",
+          "oldRoute": "/reference/explorer-api"
+        },
+        {
+          "source": "reference/wallet-api.md",
+          "route": "/reference/wallet-api",
+          "oldRoute": "/reference/wallet-api"
+        },
+        {
+          "source": "developers/inference.md",
+          "route": "/inference",
+          "oldRoute": null
+        },
+        {
+          "source": "specs/pool-api.md",
+          "route": "/specs/pool-api",
+          "oldRoute": "/specs/pool-api"
+        },
+        {
+          "source": "specs/client-api.md",
+          "route": "/specs/client-api",
+          "oldRoute": "/specs/client-api"
+        }
+      ],
+      "index": "/apis"
+    },
+    {
+      "en": "Protocol specifications",
+      "zh": "协议规范",
+      "pages": [
+        {
+          "source": "specs/node-rpc.md",
+          "route": "/specs/node-rpc",
+          "oldRoute": "/specs/node-rpc"
+        },
+        {
+          "source": "specs/explorer-api.md",
+          "route": "/specs/explorer-api",
+          "oldRoute": "/specs/explorer-api"
+        },
+        {
+          "source": "specs/wallet-api.md",
+          "route": "/specs/wallet-api",
+          "oldRoute": "/specs/wallet-api"
+        },
+        {
+          "source": "specs/service-pricing.md",
+          "route": "/specs/service-pricing",
+          "oldRoute": "/specs/service-pricing"
+        }
+      ]
+    },
+    {
+      "en": "Resources",
+      "zh": "开发资源",
+      "pages": [
+        {
+          "source": "developers/examples.md",
+          "route": "/examples",
+          "oldRoute": null
+        },
+        {
+          "source": "developers/tools.md",
+          "route": "/tools",
+          "oldRoute": null
+        }
+      ]
+    }
+  ],
+  "redirects": {
+    "/getting-started": "/guides/quickstart",
+    "/nodes": "/guides/node-operations",
+    "/wallets": "/guides/wallet",
+    "/explorer-api": "/specs/explorer-api",
+    "/native-orders": "/guides/ai-service-customer",
+    "/worker": "/guides/mining",
+    "/architecture": "/",
+    "/security": "/",
+    "/introduction": "/"
+  }
+}

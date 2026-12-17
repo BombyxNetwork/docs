@@ -6,47 +6,34 @@ Build applications that send payments, call contracts, and buy AI inference. Eve
 
 | | TypeScript (`@bombyx/sdk`) | Python (`bombyx`) |
 |---|---|---|
-| Runtime | Node 20 or later, or a browser | Python 3.10 or later, standard library only |
+| Runtime | Node.js 20.19 or later, or a browser | Python 3.10 or later, standard library only |
 | Node queries and live updates | `NodeRpc` | `NodeRpc` |
 | Block explorer | `Explorer` | `Explorer` |
 | Payments and contract calls through your wallet | `Wallet` | `Wallet` |
 | AI batches | `BatchClient` | `BatchClient`, `openai_client` |
 | Addresses, transactions, contract encoding | `address`, `tx`, `contract`, `codec`, `auth`, `verify` | `address`, `tx`, `contract`, `auth`, `verify` |
 
+For a browser app, start with [Explorer](../reference/explorer-api.md) to read indexed blocks, addresses, orders and contracts. Use [NodeRpc](../reference/node-rpc.md) for direct reads and subscriptions, [Wallet](../reference/wallet-api.md) to check a balance and request signatures, or [BatchClient](../developers/inference.md) to list models and collect inference results. Run authenticated clients in a local script or on a trusted server.
+
 Amounts are always whole numbers of atoms (`bigint` in TypeScript, `int` in Python), never floating point. 1 BOMX = 100,000,000 atoms. `formatBomx` and `format_bomx` turn atoms into BOMX text.
 
 ### Your keys stay in the wallet
 
-The standard client modules keep private keys in the wallet. The browser extension uses the separate `@bombyx/sdk/signing` entry inside its wallet context. The standard clients ask the [browser wallet](wallet.md#browser-wallet) to sign. Before approving, the SDK decodes the signed transaction itself and checks the recipient, amount, change, and fee against what the wallet reported. If anything differs, it refuses and raises `BombyxError`. Set `maxFee` / `max_fee` to cap fees in automated code.
+The `Wallet` client requests signatures from the [local wallet service](wallet.md#open-a-local-wallet-in-a-browser). The browser extension uses the separate `@bombyx/sdk/signing` entry inside the extension. Before confirming a payment, the SDK decodes the signed transaction and checks the recipient, amount, change and fee. A mismatch raises `BombyxError`. Use `maxFee` in TypeScript or `max_fee` in Python to cap the fee.
 
 ## Install
 
-The SDKs are installed from the repository.
+Follow the [TypeScript](../developers/typescript.md) or [Python](../developers/python.md) instructions to install from source and read your first block. Node.js helpers for reading files such as the RPC cookie are in `@bombyx/sdk/node`.
 
-TypeScript:
-
-```bash
-cd sdk/ts && npm ci && npm run build
-```
-
-Then add it to your project's `package.json`:
-
-```json
-{ "dependencies": { "@bombyx/sdk": "file:<path to bombyx>/sdk/ts" } }
-```
-
-Helpers that read files, such as a node cookie, are in `@bombyx/sdk/node`.
-
-Python:
+For Python’s optional OpenAI integration, activate the virtual environment and run the following command from the directory containing the `sdk` checkout.
 
 ```bash
-pip install -e sdk/python
-pip install -e 'sdk/python[openai]'     # also installs the openai package
+python -m pip install -e 'sdk/python[openai]'
 ```
 
 ## Send a payment
 
-Start the wallet with `bombyxd wallet serve`. Set `WALLET_URL` to the link it prints and `RECIPIENT` to your recipient’s address. A local run produced the address `dbx1q25a7yhvsdef4hq49hu6rp05wmktxj73wa7a5nzwlnclxr888n7lswdv3t2`.
+[Connect to your wallet](../reference/wallet-api.md#connect) and unlock it. Set `WALLET_URL` privately to its full session link and `RECIPIENT` to the destination address. Choose one example. Each run sends 1.5 BOMX with a fee cap of 100,000 atoms.
 
 ```ts
 import { Wallet } from "@bombyx/sdk";
@@ -55,6 +42,7 @@ const { WALLET_URL, RECIPIENT } = process.env;
 if (!WALLET_URL || !RECIPIENT) throw new Error("Set WALLET_URL and RECIPIENT");
 const w = Wallet.fromUrl(WALLET_URL);
 const { txid } = await w.send({ to: RECIPIENT, amount: 150_000_000n }, { maxFee: 100_000n });
+console.log(txid);
 ```
 
 ```python
@@ -74,31 +62,44 @@ To generate typed helpers for a contract, run `bombyxd contract gen`; see the [c
 
 ## Run AI batches
 
-Start the customer bridge and create an API key as in [AI service customers](ai-service-customer.md).
+Start the [customer bridge](ai-service-customer.md) and save a [batch input](ai-service-customer.md#run-a-batch) as `requests.jsonl`. Set `BOMBYX_API_KEY` in your environment. Each example submits a batch with a spending cap of 5 BOMX. Choose one language and a unique key per job.
 
 ```ts
+import { readFile } from "node:fs/promises";
 import { BatchClient } from "@bombyx/sdk";
 
-const c = new BatchClient({ url: "http://127.0.0.1:8090", apiKey: "bx-…" });
-const file = await c.uploadFile(jsonl);
-const created = await c.createBatch({ inputFileId: file.id, idempotencyKey: "run-42" });
+const apiKey = process.env.BOMBYX_API_KEY;
+if (!apiKey) throw new Error("Set BOMBYX_API_KEY");
+const c = new BatchClient({ url: "http://127.0.0.1:8090", apiKey });
+const file = await c.uploadFile(await readFile("requests.jsonl"));
+const created = await c.createBatch({
+  inputFileId: file.id, maxPrice: 500_000_000n, idempotencyKey: "run-42"
+});
 const batch = await c.waitBatch(created.id);
 const { output, errors } = await c.results(batch);
+console.log(output, errors);
 ```
 
 ```python
-c = b.BatchClient("http://127.0.0.1:8090", api_key="bx-…")
+import os
+import bombyx as b
+
+c = b.BatchClient("http://127.0.0.1:8090", api_key=os.environ["BOMBYX_API_KEY"])
 f = c.upload_file("requests.jsonl")
-batch = c.wait_batch(c.create_batch(f["id"], max_price_atoms=500_000_000, idempotency_key="run-42")["id"])
+created = c.create_batch(f["id"], max_price_atoms=500_000_000, idempotency_key="run-42")
+batch = c.wait_batch(created["id"])
 output, errors = c.results(batch)
+print(output, errors)
 ```
 
 - Use the bridge address without `/v1`.
-- `idempotencyKey` makes retries safe: the same key with the same request returns the original batch.
-- If the bridge runs with `--manual-accept`, review and accept each result with `c.acceptBatch(id, await c.review(id))`, or `disputeBatch`. In Python: `c.accept_batch(id, c.review(id))`.
+- To retry creation, reuse the same file ID, settings and idempotency key. Uploading the file again changes the request.
+- With `--manual-accept`, review the result before waiting for completion. Pass the reviewed response to `acceptBatch(id, seen)` or `disputeBatch(id, seen)`. In Python use `accept_batch(id, seen)` or `dispute_batch(id, seen)`. Both clients obtain `seen` with `review(id)`.
 - `b.openai_client(url, api_key=…)` returns a configured `openai.OpenAI` client.
 
 ## Query a node
+
+Use your [local node](../reference/node-rpc.md#start-your-own-node) and run from the directory containing `node.cookie`. These subscriptions wait for new blocks. Press Ctrl-C to stop.
 
 ```ts
 import { rpcFromCookie } from "@bombyx/sdk/node";
@@ -110,23 +111,19 @@ for await (const tip of await ws.subscribeTips()) console.log(tip.height);
 ```
 
 ```python
+import bombyx as b
+
 rpc = b.NodeRpc("http://127.0.0.1:18911", cookie_file="node.cookie")
 print(rpc.getinfo()["height"])
 for ev in rpc.subscribe("newtip"):
     print(ev["height"])
 ```
 
-Never expose node RPC to a web page: anyone who can reach it with the password controls the node. Browsers cannot send the authentication header on WebSockets, so put a same-origin proxy in front and pass your own connection with `rpc.socket({ connect })`.
+Use a WebSocket implementation that supports authorization headers. If the runtime has no suitable global `WebSocket`, pass a connection factory to `rpc.socket({ connect })`. Keep credentials off web pages. Use a same-origin proxy for browser clients.
 
 ## Examples
 
-| Example | What it shows |
-|---|---|
-| `sdk/examples/token-dapp` | Deploy a token, mint, transfer, and approve between two wallets (TypeScript) |
-| `sdk/examples/label-batch` | Label the sentiment of a CSV file with AI batches, then check the results and the bill (Python) |
-| `sdk/ts/examples/devnet-e2e.mjs`, `sdk/python/examples/devnet_e2e.py` | Payments, a token, and an AI batch signed through the wallet |
-
-`token-dapp` and `label-batch` each include a `run-devnet.sh` that starts a local network, runs the example, and stops everything.
+[Client examples](../developers/examples.md) links to the token app, batch labeling workflow and SDK scripts. The token and labeling examples include a `run-devnet.sh` script that starts a local network, runs the example and stops the services.
 
 ## Troubleshooting
 

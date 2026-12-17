@@ -22,12 +22,12 @@
 | 官网 | <https://bombyx.network> |
 | 文档 | <https://docs.bombyx.network> |
 | 区块浏览器 | <https://explorer.devnet.bombyx.network> |
-| [索引器 API](../reference/explorer-api.md) | <https://explorer-api.devnet.bombyx.network> |
+| [索引器 API](../reference/explorer-api.md) | [https://explorer-api.devnet.bombyx.network](https://explorer-api.devnet.bombyx.network/api/health) |
 | 钱包 | <https://wallet.devnet.bombyx.network> |
 | 水龙头 | <https://faucet.devnet.bombyx.network> |
 | AI 控制台 | <https://console.devnet.bombyx.network> |
 | 服务商面板 | <https://provider.devnet.bombyx.network> |
-| [JSON-RPC](../reference/node-rpc.md) | <https://rpc.devnet.bombyx.network/> |
+| [JSON-RPC](../reference/node-rpc.md) | `https://rpc.devnet.bombyx.network/` |
 | [矿池统计](../specs/pool-api.md) | <https://pool.devnet.bombyx.network/v1/stats> |
 | 网关模型目录 | <https://gateway.devnet.bombyx.network/v1/info> |
 | 客户和服务商使用的加密网关 | `gateway.devnet.bombyx.network:18470` |

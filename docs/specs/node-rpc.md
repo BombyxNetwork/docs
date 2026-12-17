@@ -1,5 +1,7 @@
 # 节点 RPC v2（JSON-RPC 2.0）
 
+本规范定义传输、限额和方法约定。连接步骤和调用示例见[节点 RPC 参考](../reference/node-rpc.md)。
+
 ## 1. 传输
 
 | 项 | 规定 |
@@ -62,7 +64,7 @@ HTTP 层：204（整个请求都是通知时，无正文）、400（请求正文
 | `getblockhash` | `height` | 最佳链该高度的区块 ID 或 `null` |
 | `getseat` | `mining_height` | 最佳链该挖矿高度的挖矿块 `{mblock_id, mining_height, status:"pending"\|"paid"\|"burned"}` 或 `null`；`status` 在 500 个挖矿块后奖励结算时确定 |
 | `getsettlement` | `block` | 主链账本块结算的席位（该块跨过的每个挖矿高度 m，对应 m − 500 处的挖矿块），按挖矿高度升序：`[{mining_height, mblock_id, status:"paid"\|"burned", reward, fees, outputs:[{txid, index, amount, txout_hex}]}]`；`reward` 为挖矿块 coinbase 额，`fees` 为该席位作组长所得手续费，`outputs` 为本块生成的输出（销毁时为空；奖励沿用 coinbase txid，手续费输出 txid 为 `seat_fees_txid`）。块不在主链上为 `null` |
-| `getblock` | `block`, `verbosity`=1 | 0：区块编码十六进制；1：`{id, height, mining_height, active, final, size, header:{…}, mined:[{id, height, coinbase}], aux:{votes, evidence, final_proof}, txids:[…]}`，`header` 字段同 `getblockheader`，`mined` 为本块收录的挖矿块（`coinbase` 为其 txid），`txids` 先列这些 coinbase、再列交易；2：同 1，但 `txs:[{txid, hex}]` 代替 `txids`。不存在为 `null` |
+| `getblock` | `block`, `verbosity`=1 | 账本块不存在时返回 `null`。`0` 返回区块编码的十六进制。`1` 返回 `{id, height, mining_height, active, final, size, header:{…}, mined:[{id, height, coinbase, cert_bytes}], aux:{votes, evidence, final_proof}, txids:[…]}`。`header` 字段同 `getblockheader`。`mined` 列出本块收录的挖矿块。`coinbase` 为奖励交易 ID。`cert_bytes` 为证书 `proof` 的字节数，含公开数据，不含版本号和长度前缀。旧节点或证书不可用时省略该字段。`txids` 先列这些 coinbase，再列交易。`2` 同 `1`，但用 `txs:[{txid, hex}]` 代替 `txids` |
 | `getblockheader` | `block` | `{id, height, mining_height, active, final, version, chain_id, slot, time, parent, mined_root, tx_root, state_root, leader_key, final_epochs, aux_root, hex}` 或 `null`；`time` = 创世时间 + 时隙 × 时隙秒数 |
 | `gettx` | `txid` | `{hex, height, mining_height, block, index, final}`（最佳链，交易索引）或 `null`；`index` 为块内序号（先挖矿块 coinbase，后交易）；交易池中的用 `getmempooltx` |
 | `txstatus` | `txid`, `hex`? | `{status:"mempool"}` / `{status:"confirmed", height, final, block}` / `{status:"missing"}` / `{status:"conflicted"}`。不给 `hex` 时只能区分前两者与 `"unknown"`；给出时按输入是否仍未花费区分 missing 与 conflicted |

@@ -7,6 +7,8 @@ Source of [docs.bombyx.network](https://docs.bombyx.network).
 | [docs/en](docs/en/) | English guides, tutorials, references and specifications |
 | [docs](docs/) | Chinese translations, served under `/zh` |
 | [docs-site](docs-site/) | Next.js site that renders both languages |
+| [docs-kit](docs-kit/) | Shared navigation, search and Markdown rendering |
+| [docs/pages.json](docs/pages.json) | Page ownership, navigation order and redirects |
 | `bombyx` | Submodule: the [bombyx](https://github.com/BombyxNetwork/bombyx) repository, used by tutorial code |
 
 ```sh

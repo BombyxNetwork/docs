@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { readRepositoryDocuments } from '../lib/repository-docs.ts';
-import { siteUrl, documentAlternates, documentMetadata } from '../lib/seo.ts';
+import { readRepositoryDocuments } from '../kit/lib/repository-docs.ts';
+import { siteUrl, documentAlternates, documentMetadata } from '../kit/lib/seo.ts';
 const documents = readRepositoryDocuments();
 
 test('document canonical and social URLs belong to the independent docs site', () => {
-  const metadata = documentMetadata('en', ['guides', 'contract-quickstart']);
+  const metadata = documentMetadata('en', ['guides', 'quickstart']);
   assert.equal(siteUrl.origin, 'https://docs.bombyx.network');
-  assert.equal(new URL(metadata.alternates.canonical, siteUrl).href, 'https://docs.bombyx.network/guides/contract-quickstart');
+  assert.equal(new URL(metadata.alternates.canonical, siteUrl).href, 'https://docs.bombyx.network/guides/quickstart');
   assert.equal(metadata.openGraph.url, metadata.alternates.canonical);
   assert.match(metadata.title.absolute, /Bombyx Docs$/);
   assert.equal(metadata.twitter.title, metadata.title.absolute);

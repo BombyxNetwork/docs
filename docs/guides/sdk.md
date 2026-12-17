@@ -6,47 +6,34 @@
 
 | | TypeScript（`@bombyx/sdk`） | Python（`bombyx`） |
 |---|---|---|
-| 运行环境 | Node 20 或更高版本，或浏览器 | Python 3.10 或更高版本，仅依赖标准库 |
+| 运行环境 | Node.js 20.19 或更高版本，或浏览器 | Python 3.10 或更高版本，仅依赖标准库 |
 | 节点查询与实时更新 | `NodeRpc` | `NodeRpc` |
 | 区块浏览器 | `Explorer` | `Explorer` |
 | 通过钱包付款和调用合约 | `Wallet` | `Wallet` |
 | AI 批次 | `BatchClient` | `BatchClient`、`openai_client` |
 | 地址、交易、合约编码 | `address`、`tx`、`contract`、`codec`、`auth`、`verify` | `address`、`tx`、`contract`、`auth`、`verify` |
 
+网页应用可用 [Explorer](../reference/explorer-api.md) 读取已索引的区块、地址、订单和合约。需要直接查询或订阅节点时用 [NodeRpc](../reference/node-rpc.md)，查询余额和请求签名时用 [Wallet](../reference/wallet-api.md)，列出模型和收集推理结果时用 [BatchClient](../developers/inference.md)。需要凭据的客户端应在本地脚本或可信服务器上运行。
+
 金额始终是以 atom 为单位的整数（TypeScript 中为 `bigint`，Python 中为 `int`），绝不使用浮点数。1 BOMX = 100,000,000 atom。`formatBomx` 和 `format_bomx` 可将 atom 转换为 BOMX 文本。
 
 ### 你的密钥留在钱包中
 
-常规客户端模块将私钥留在钱包中。浏览器插件仅在钱包内部调用独立的 `@bombyx/sdk/signing` 入口。常规客户端请求[浏览器钱包](wallet.md#浏览器钱包)进行签名。在批准之前，SDK 会自行解码已签名的交易，并将收款方、金额、找零和手续费与钱包报告的内容进行核对。只要有任何不一致，它就会拒绝并抛出 `BombyxError`。在自动化代码中，可设置 `maxFee` / `max_fee` 来限制手续费上限。
+`Wallet` 客户端向[本地钱包服务](wallet.md#在浏览器中打开本地钱包)请求签名。浏览器扩展在内部使用独立的 `@bombyx/sdk/signing` 入口。确认付款前，SDK 解码已签名的交易并核对收款方、金额、找零和手续费。只要有一项不匹配，就会抛出 `BombyxError`。用 TypeScript 的 `maxFee` 或 Python 的 `max_fee` 限制手续费。
 
 ## 安装
 
-SDK 从仓库安装。
+按 [TypeScript](../developers/typescript.md) 或 [Python](../developers/python.md) 指南从源码安装，读取第一个区块。读取节点 RPC cookie 等文件的 Node.js 辅助函数位于 `@bombyx/sdk/node`。
 
-TypeScript：
-
-```bash
-cd sdk/ts && npm ci && npm run build
-```
-
-然后将其添加到你项目的 `package.json` 中：
-
-```json
-{ "dependencies": { "@bombyx/sdk": "file:<path to bombyx>/sdk/ts" } }
-```
-
-读取文件（例如节点 cookie）的辅助函数位于 `@bombyx/sdk/node`。
-
-Python：
+如果要在 Python 中集成 OpenAI 客户端，请激活虚拟环境，在包含 `sdk` 源码目录的位置执行以下命令。
 
 ```bash
-pip install -e sdk/python
-pip install -e 'sdk/python[openai]'     # also installs the openai package
+python -m pip install -e 'sdk/python[openai]'
 ```
 
 ## 发送付款
 
-用 `bombyxd wallet serve` 启动钱包。将链接保存到环境变量 `WALLET_URL`，并将收款地址保存到 `RECIPIENT`。本地运行中生成的地址示例为 `dbx1q25a7yhvsdef4hq49hu6rp05wmktxj73wa7a5nzwlnclxr888n7lswdv3t2`。
+[连接钱包](../reference/wallet-api.md#连接)并解锁。将完整的会话链接保存在本地私有环境变量 `WALLET_URL` 中，收款地址保存在 `RECIPIENT` 中。任选一个示例，每次运行会发送 1.5 BOMX，手续费上限为 100,000 atom。
 
 ```ts
 import { Wallet } from "@bombyx/sdk";
@@ -55,6 +42,7 @@ const { WALLET_URL, RECIPIENT } = process.env;
 if (!WALLET_URL || !RECIPIENT) throw new Error("Set WALLET_URL and RECIPIENT");
 const w = Wallet.fromUrl(WALLET_URL);
 const { txid } = await w.send({ to: RECIPIENT, amount: 150_000_000n }, { maxFee: 100_000n });
+console.log(txid);
 ```
 
 ```python
@@ -74,31 +62,44 @@ print(r.txid)
 
 ## 运行 AI 批次
 
-按照 [AI 服务客户](ai-service-customer.md)中的说明启动客户桥接并创建 API 密钥。
+启动[客户桥接程序](ai-service-customer.md)，将[批次输入](ai-service-customer.md#运行批次)保存为 `requests.jsonl`。在环境中设置 `BOMBYX_API_KEY`。每个示例都会提交一个支出上限为 5 BOMX 的批次。任选一种语言，每个任务使用独立的幂等键。
 
 ```ts
+import { readFile } from "node:fs/promises";
 import { BatchClient } from "@bombyx/sdk";
 
-const c = new BatchClient({ url: "http://127.0.0.1:8090", apiKey: "bx-…" });
-const file = await c.uploadFile(jsonl);
-const created = await c.createBatch({ inputFileId: file.id, idempotencyKey: "run-42" });
+const apiKey = process.env.BOMBYX_API_KEY;
+if (!apiKey) throw new Error("Set BOMBYX_API_KEY");
+const c = new BatchClient({ url: "http://127.0.0.1:8090", apiKey });
+const file = await c.uploadFile(await readFile("requests.jsonl"));
+const created = await c.createBatch({
+  inputFileId: file.id, maxPrice: 500_000_000n, idempotencyKey: "run-42"
+});
 const batch = await c.waitBatch(created.id);
 const { output, errors } = await c.results(batch);
+console.log(output, errors);
 ```
 
 ```python
-c = b.BatchClient("http://127.0.0.1:8090", api_key="bx-…")
+import os
+import bombyx as b
+
+c = b.BatchClient("http://127.0.0.1:8090", api_key=os.environ["BOMBYX_API_KEY"])
 f = c.upload_file("requests.jsonl")
-batch = c.wait_batch(c.create_batch(f["id"], max_price_atoms=500_000_000, idempotency_key="run-42")["id"])
+created = c.create_batch(f["id"], max_price_atoms=500_000_000, idempotency_key="run-42")
+batch = c.wait_batch(created["id"])
 output, errors = c.results(batch)
+print(output, errors)
 ```
 
-- 使用不带 `/v1` 的桥接地址。
-- `idempotencyKey` 使重试变得安全：以相同的键发送相同的请求，会返回原来的批次。
-- 如果桥接以 `--manual-accept` 运行，请用 `c.acceptBatch(id, await c.review(id))` 审核并接受每个结果，或使用 `disputeBatch`。Python 中为 `c.accept_batch(id, c.review(id))`。
-- `b.openai_client(url, api_key=…)` 返回一个已配置好的 `openai.OpenAI` 客户端。
+- 桥接地址不带 `/v1`。
+- 重试创建请求时，请复用相同的文件 ID、设置和幂等键。重新上传文件会改变请求。
+- 使用 `--manual-accept` 时，先审核结果，再等待批次完成。将核对过的响应交给 `acceptBatch(id, seen)` 或 `disputeBatch(id, seen)`。Python 对应的方法是 `accept_batch(id, seen)` 和 `dispute_batch(id, seen)`。两种客户端都用 `review(id)` 获取 `seen`。
+- `b.openai_client(url, api_key=…)` 返回已配置好的 `openai.OpenAI` 客户端。
 
 ## 查询节点
+
+启动[本地节点](../reference/node-rpc.md#启动自建节点)，在包含 `node.cookie` 的目录中运行以下示例。订阅会等待新区块，按 Ctrl-C 停止。
 
 ```ts
 import { rpcFromCookie } from "@bombyx/sdk/node";
@@ -110,23 +111,19 @@ for await (const tip of await ws.subscribeTips()) console.log(tip.height);
 ```
 
 ```python
+import bombyx as b
+
 rpc = b.NodeRpc("http://127.0.0.1:18911", cookie_file="node.cookie")
 print(rpc.getinfo()["height"])
 for ev in rpc.subscribe("newtip"):
     print(ev["height"])
 ```
 
-切勿将节点 RPC 暴露给网页：任何能够带着密码访问它的人都能控制该节点。浏览器无法在 WebSocket 上发送认证头，因此请在前面放置一个同源代理，并通过 `rpc.socket({ connect })` 传入你自己的连接。
+使用能设置认证头的 WebSocket 实现。如果运行环境没有合适的全局 `WebSocket`，用 `rpc.socket({ connect })` 传入连接工厂。不要在网页上暴露节点凭据，浏览器客户端可通过同源代理访问。
 
 ## 示例
 
-| 示例 | 演示内容 |
-|---|---|
-| `sdk/examples/token-dapp` | 在两个钱包之间部署代币、铸币、转账和授权（TypeScript） |
-| `sdk/examples/label-batch` | 用 AI 批次为 CSV 文件标注情感，然后核对结果和账单（Python） |
-| `sdk/ts/examples/devnet-e2e.mjs`、`sdk/python/examples/devnet_e2e.py` | 通过钱包签名的付款、代币和 AI 批次 |
-
-`token-dapp` 和 `label-batch` 各自包含一个 `run-devnet.sh`，它会启动本地网络、运行示例，然后停止所有进程。
+[客户端示例](../developers/examples.md)提供代币应用、批量标注和 SDK 脚本的链接。代币与标注示例中的 `run-devnet.sh` 会启动本地网络，运行示例，然后停止服务。
 
 ## 故障排查
 

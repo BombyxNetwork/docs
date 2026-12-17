@@ -1,5 +1,7 @@
 # 本地钱包 API
 
+本规范定义会话规则、权限和请求格式。连接步骤和调用示例见[钱包 API 参考](../reference/wallet-api.md)。
+
 `bombyxd wallet serve` 是本地网页钱包的后端，也为 `bombyx-client --wallet` 签名。本文所有金额字段（除特别说明）为 **atom 十进制字符串**；`{atoms, bomx}` 形式的金额对象只用于展示。
 
 ## 1. 安全模型
@@ -39,7 +41,7 @@
 - `POST /api/contract/deploy/prepare`：`{code_hex, fee_atoms?, from_index?}` → 摘要、程序 ID、押金。
 - `from_index`（可选，地址索引）：只花该地址的币，找零回**同一地址**（不分配新地址），签名者与失败退款地址固定为它——供合约里的固定身份（铸造权、持有人、被授权人、多签成员）连续签名。未给时用全部币，签名者为全部资助输入的地址（去重保序，第一个为失败退款地址，见返回的 `signers`），找零去新地址。索引须是已分配地址，否则 400；该地址无可花费币 400 `no spendable coins at from_index`。摘要回显 `from_index`（未给为 `null`）。
 - `POST /api/contract/{call,deploy}/confirm`：`{id}` → `{txid}`。
-- `GET /api/contract/idl/{program}`：从节点读取程序的 IDL：元数据账户中有登记（`contract-idl.md` §8）就用登记的，否则用部署代码中的 `bombyx.idl` 段，供网页以**链上** IDL 编码与展示调用（本地导入的 IDL 只作后备）。只读，上锁与观察模式下也可用（仍需会话令牌）。字段约定同浏览器 `/api/program`：有效 → `{program, authority, idl, idl_source}`，`idl_source` 为 `"registry"` 或 `"chain"`；没有 IDL → `{program, authority, idl:null}`；段格式错、非 UTF-8、不合 IDL 规范或超长 → `{program, authority, idl:null, idl_error}`。`authority` 是可以修改登记 IDL 的地址，权限已放弃时为 null。不是程序（不存在、非可执行或所有者不是加载器）→ 404；`program` 不是 96 位十六进制 → 400；节点出错 → 502。
+- `GET /api/contract/idl/{program}`：从节点读取程序的 IDL：元数据账户中有登记（`contract-idl.md` §8）就用登记的，否则用部署代码中的 `bombyx.idl` 段，供网页以**链上** IDL 编码与展示调用（本地导入的 IDL 只作后备）。只读，上锁与观察模式下也可用（仍需会话令牌）。字段约定同浏览器 `/api/program`：有效 → `{program, authority, idl, idl_source}`，`idl_source` 为 `"registry"` 或 `"chain"`；没有 IDL → `{program, authority, idl:null}`；段格式错、非 UTF-8、不合 IDL 规范或超长 → `{program, authority, idl:null, idl_error}`。`authority` 是可以修改登记 IDL 的地址，权限已放弃时为 null。不是程序（不存在、非可执行或所有者不是加载器）→ 404；`program` 不是 64 位十六进制 → 400；节点出错 → 502。
 
 ## 5. 桥配对（借签）
 

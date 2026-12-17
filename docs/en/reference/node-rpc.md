@@ -2,6 +2,8 @@
 
 The node RPC lets wallets, miners, explorers, and other services read the chain, submit transactions, and receive live notifications from a Bombyx node. It is a JSON-RPC 2.0 API over HTTP and WebSocket.
 
+Use this guide to make requests and interpret results. See the [Node RPC specification](../specs/node-rpc.md) for transport, limits and method contracts.
+
 ## Connect
 
 ### Public RPC
@@ -12,6 +14,14 @@ Send one JSON-RPC request per HTTPS POST to `https://rpc.devnet.bombyx.network/`
 curl -fsS -H 'Content-Type: application/json' \
   -d '{"jsonrpc":"2.0","id":1,"method":"getinfo","params":[]}' https://rpc.devnet.bombyx.network/
 ```
+
+Match the response `id` to your request and check for `error` even on HTTP 200. For `-32601`, check the method name. For `-32602`, check the parameter types and lengths. The public endpoint returns HTTP 403 for unavailable methods. On HTTP 429, wait before retrying.
+
+In [`getinfo`](#getinfo), `height` and `tip` identify the latest ledger block. `final_height` marks the last final ledger block. Rewards and deadlines use `mining_height`.
+
+- Pass a ledger height to [`getblockhash`](#getblockhash), then pass the resulting block ID to [`getreceipts`](#getreceipts) to check contract execution.
+- Pass a 96-digit hexadecimal transaction ID to [`txstatus`](#txstatus) to check inclusion.
+- Pass a 64-digit hexadecimal account ID to [`getaccount`](#getaccount) to inspect contract state.
 
 ### Start your own node
 
@@ -2028,7 +2038,6 @@ The node can close the connection with one of these codes:
 
 ## See also
 
-- [Node RPC specification](../specs/node-rpc.md)
 - [Node operations](../guides/node-operations.md)
 - [Mining](../guides/mining.md)
 - [TypeScript and Python SDKs](../guides/sdk.md)

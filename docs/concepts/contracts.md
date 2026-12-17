@@ -83,6 +83,10 @@ Bombyx 合约用 Rust 编写并编译为 WebAssembly。如果你了解 Solana，
 
 ## 工具
 
+阅读 [Reel 计数器项目](../guides/contract-quickstart.md)时，从 `src/lib.rs` 开始。合约编译为 WebAssembly 时使用 `no_std`，在宿主机上运行的测试可以使用标准库。[`instructions!` 宏](../developers/syntax.md)生成入口函数，把每条指令分发给同名处理函数，并为客户端生成接口描述。
+
+客户端为每次调用提供所需的[账户](../developers/accounts.md)。在 `reel.toml` 中查看签名者和派生地址的种子，在 [`tests/sandbox.rs`](../developers/testing.md) 中测试成功与被拒绝的调用，用 [`deploy.toml`](../guides/reel.md#部署脚本) 在另一条链上重复部署。
+
 | 工具 | 用途 |
 |---|---|
 | `bombyx-contract` | 合约 SDK（Rust 库）：入口点、账户、指令、事件和 IDL 生成 |
@@ -90,10 +94,14 @@ Bombyx 合约用 Rust 编写并编译为 WebAssembly。如果你了解 Solana，
 | `bombyxd contract` | 创建、构建、部署、调用、模拟、读取日志和生成客户端代码 |
 | `@bombyx/sdk`、`bombyx` | 从 TypeScript 或 Python 调用合约 |
 
-提供三个标准合约：BRC-1 代币、多签金库和托管兑换。
+根据应用需求选择[标准合约](../specs/standard-contracts.md)。
+
+- BRC-1 用于创建铸币账户与持有人账户、发行代币和管理授权额度。
+- 托管兑换合约调用 BRC-1，在交易双方之间交换代币。
+- 多签合约在从共享金库支出前收集多方批准。
 
 ## 下一步
 
 - [合约快速开始](../guides/contract-quickstart.md)：编写、测试并部署你的第一个合约
-- [教程](../en/tutorials/index.md)：代币、测试、事件、跨程序调用、多签
+- [教程](../tutorials/index.md)：代币、测试、事件、跨程序调用、多签
 - [合约 IDL](../specs/contract-idl.md) 和[标准合约](../specs/standard-contracts.md)

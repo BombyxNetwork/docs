@@ -2,6 +2,8 @@
 
 节点 RPC 让钱包、矿工、区块浏览器和其他服务能够读取链上数据、提交交易，并接收 Bombyx 节点的实时通知。它是通过 HTTP 和 WebSocket 提供的 JSON-RPC 2.0 API。
 
+本页介绍如何发送请求和解读响应。传输、限额和方法约定见[节点 RPC规范](../specs/node-rpc.md)。
+
 ## 连接
 
 ### 公共 RPC
@@ -12,6 +14,14 @@
 curl -fsS -H 'Content-Type: application/json' \
   -d '{"jsonrpc":"2.0","id":1,"method":"getinfo","params":[]}' https://rpc.devnet.bombyx.network/
 ```
+
+核对响应中的 `id` 与请求是否一致，即使 HTTP 返回 200 也要检查 `error`。遇到 `-32601` 时检查方法名，遇到 `-32602` 时检查参数类型和长度。公共端点对不开放的方法返回 HTTP 403。遇到 HTTP 429 时请等待后再重试。
+
+在 [`getinfo`](#getinfo) 的结果中，`height` 和 `tip` 标识最新账本块，`final_height` 是最近一个最终账本块的高度。奖励和截止时间使用挖矿高度 `mining_height`。
+
+- 将账本高度传给 [`getblockhash`](#getblockhash)，再用返回的区块 ID 调用 [`getreceipts`](#getreceipts)，核对合约执行结果。
+- 将 96 位十六进制交易 ID 传给 [`txstatus`](#txstatus)，检查交易是否入块。
+- 将 64 位十六进制账户 ID 传给 [`getaccount`](#getaccount)，查看合约状态。
 
 ### 启动自建节点
 
@@ -2028,7 +2038,6 @@ boolean：订阅原先存在时为 `true`。
 
 ## 另请参阅
 
-- [节点 RPC 规范](../specs/node-rpc.md)
 - [节点运维](../guides/node-operations.md)
 - [挖矿](../guides/mining.md)
 - [TypeScript 和 Python SDK](../guides/sdk.md)

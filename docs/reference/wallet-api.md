@@ -2,6 +2,8 @@
 
 钱包 API 是一个本地 HTTP API，用于查询余额、发送 BOMX、签署 AI 服务订单和调用合约。网页钱包、SDK 和 `bombyx-client --wallet` 都使用此 API。私钥始终保留在钱包进程中，API 永远不会返回私钥。
 
+本页介绍如何发送请求和解读响应。会话规则、权限和请求格式见[钱包 API规范](../specs/wallet-api.md)。
+
 ## 连接
 
 在运行节点的同一台机器上启动钱包：
@@ -37,6 +39,29 @@ curl http://127.0.0.1:8091/api/status \
   "watch_only": false
 }
 ```
+
+### 用 SDK 查询余额
+
+在本地私有环境变量 `WALLET_URL` 中设置完整的会话链接，保留 `#` 及其后面的内容。不要将其写入日志、版本库或浏览器代码包。用 [`/api/status`](#get-apistatus) 检查状态，解锁后再查询[余额](#get-apibalance)。
+
+```ts
+import { Wallet } from "@bombyx/sdk";
+
+const url = process.env.WALLET_URL;
+if (!url) throw new Error("Set WALLET_URL");
+const wallet = Wallet.fromUrl(url);
+console.log(await wallet.balance());
+```
+
+```python
+import os
+from bombyx import Wallet
+
+wallet = Wallet.from_url(os.environ["WALLET_URL"])
+print(wallet.balance())
+```
+
+重启后若收到 HTTP 401，请换用新的会话链接。HTTP 423 表示钱包已上锁。用 SDK [付款](../guides/sdk.md#发送付款)时以整数 atom 传入金额，用 `maxFee` 或 `max_fee` 限制手续费，并在确认前核对收款方、金额、找零和手续费。若未收到确认响应，再次付款前请用准备阶段返回的交易 ID 调用 [`txstatus`](node-rpc.md#txstatus) 查询状态。
 
 ### 启动选项
 
@@ -1558,7 +1583,6 @@ curl http://127.0.0.1:8091/api/bridge/result/<pending_id> \
 
 ## 另请参阅
 
-- [本地钱包 API 规范](../specs/wallet-api.md)
 - [钱包指南](../guides/wallet.md)
 - [SDK 指南](../guides/sdk.md)
 - [AI 服务客户](../guides/ai-service-customer.md)

@@ -1,187 +1,170 @@
 # 合约快速上手
 
-用 Rust 编写智能合约，测试它，将其部署到本地网络，并调用它。
-
-Bombyx 合约编译为 WebAssembly。与 Solana 程序类似，合约本身不保存数据：它读写调用方传入的账户。
+用 [Reel](reel.md) 构建一个 Rust 计数器，运行沙箱测试，再部署到本地链。调用两次后，你会看到 `bumped` 事件，计数值为 `5`。
 
 ## 环境准备
 
-按照[快速上手](quickstart.md)构建 `bombyxd`，然后添加 WebAssembly 编译目标：
+按[安装指南](../developers/installation.md)安装 Reel、Git、Rust 和 WebAssembly 编译目标。创建项目前，先检查 Reel 版本。
 
 ```bash
-rustup target add wasm32v1-none
+reel --version
 ```
 
-## 创建项目
+## 创建并测试项目
+
+在还没有 `counter` 子目录的地方打开 Bash，执行以下命令。
 
 ```bash
-bombyxd contract new counter
+reel init counter
+cd counter
+reel test
 ```
 
-该命令会创建一个计数器合约：
+首次构建会从 Git 拉取与 Reel 版本对应标签的 SDK。如果本地源码还没有对应的标签，创建项目时可用 `--sdk-path` 指向源码中的 `chain` 目录。将生成的 `Cargo.lock` 提交到项目仓库，不要提交 `.reel/`、`target/` 或钱包文件。
 
-| 文件 | 内容 |
+| 文件 | 作用 |
 |---|---|
-| `src/lib.rs` | 合约本身：`init` 指令为某个所有者创建计数器，`bump` 指令为其累加并发出 `bumped` 事件 |
-| `tests/sandbox.rs` | 在本地沙箱中运行合约的测试 |
-| `Cargo.toml` | 项目设置，已针对较小的代码体积进行优化 |
+| `src/lib.rs` | `init` 为所有者创建计数器。`bump` 检查所有者签名，再累加数值并发出事件。 |
+| `tests/sandbox.rs` | 一项测试验证初始化和累加，另一项验证只有所有者能累加。 |
+| `reel.toml` | 配置本地 RPC 地址、签名者和派生计数器账户的种子。 |
+| `deploy.toml` | 示例部署脚本。 |
 
-该项目依赖你的 Bombyx 检出目录中的 SDK。如果你把 `bombyxd` 移到了别处，请传入 `--chain-dir <path to bombyx>/chain`。
-
-## 测试
-
-```bash
-bombyxd contract test --dir counter
-```
-
-该命令会构建合约，检查链是否会接受它，并运行 `cargo test`。沙箱运行与节点相同的执行代码，但没有手续费和签名，因此测试速度很快。
-
-测试示例如下：
-
-```rust
-use bombyx_contract_test::*;
-
-let mut sb = Sandbox::new();
-let program = sb.deploy(&wasm!()).unwrap();
-let rep = sb.call(&call(program, vec![w(counter)], Ix::op(1).u64(5).0, None), &[user(1)]);
-assert!(rep.ok(), "{:?}", rep.failure);
-```
-
-| 辅助函数 | 作用 |
-|---|---|
-| `Sandbox::new()`、`deploy`、`call`、`account` | 在内存中部署、调用和查看账户 |
-| `wasm!()` | 构建当前项目并返回其代码 |
-| `call(program, accounts, data, deposit)` | 描述一次调用 |
-| `w(id)`、`r(id)` | 以可写或只读方式传入账户 |
-| `Ix::op(n).u64(…).id(…)` | 编码指令数据 |
-| `user(i)` | 一个测试签名者 |
-| `pda_of(program, seeds)` | 程序派生账户的地址 |
-| `events(&report, "name")` | 以某个名称发出的事件 |
-| `min_balance(len)` | `len` 字节的账户所需的押金 |
-
-[教程](../tutorials/index.md)深入介绍了 SDK 和测试。
+Reel 会将合约编译成 WebAssembly，检查部署限制，然后在内存中运行测试。等两项沙箱测试都通过后再启动节点。
 
 ## 启动本地网络
 
-合约示例使用端口 `18912`，可以与公共开发网节点同时运行。
+在第二个终端运行以下命令，并保持节点运行。
 
 ```bash
-bombyxd keygen --out miner
-bombyxd keygen --out alice
-bombyxd wallet vote-key --random --out vote.json
-bombyxd --data dev.redb mine --key miner --blocks 1000 --vote-keystore vote.json
-bombyxd --data dev.redb run --json-rpc 127.0.0.1:18912 \
-  --vote-keystore vote.json --mine-key miner --mine-interval-ms 200
+reel node
 ```
 
-`wallet vote-key` 会让你为投票密钥设置密码，后两条命令会要求输入该密码。挖矿奖励在挣得后第 500 个挖矿区块才能花费，所以先在启动节点前离线挖出前 1,000 个区块。
-
-在第二个终端中，给 alice 转一些 BOMX：
-
-```bash
-RPC=(--rpc 127.0.0.1:18912 --rpc-cookie dev.cookie)
-bombyxd node-send "${RPC[@]}" --key miner --to "$(bombyxd address --key alice)" --amount 10
-```
+等到终端显示账户地址表。首次启动会预挖 1,000 个块，给十个公开测试账户分配余额。后续启动会复用缓存的快照。Reel 自动读取 `http://127.0.0.1:18545` 使用的鉴权 cookie。
 
 ## 部署
 
+回到第一个终端，在 `counter/` 目录运行以下命令。
+
 ```bash
-bombyxd contract build --dir counter
-DEPLOY=$(bombyxd contract deploy "${RPC[@]}" --key alice --wasm counter/target/wasm32v1-none/release/counter.wasm)
+reel accounts
+reel deploy
+```
+
+每个新测试账户有 100 BOMX，分成十笔可花费的输出。只在本地链上使用这些公开的测试密钥。Reel 用 `dev:0` 部署程序并登记[接口定义（IDL）](../specs/contract-idl.md)，分别打印两笔交易的 ID，并将程序 ID 记入 `.reel/local/`，之后就可以按名称调用程序。
+
+## 调用计数器
+
+```bash
+reel call counter init owner='$signer' --deposit counter:min:56
+reel call counter bump by=5
+```
+
+保留 `$signer` 两侧的单引号，让 Reel 把它替换成签名者地址。第一个 `counter` 是程序名，`--deposit` 中的 `counter` 是可写账户名。账户地址由程序、文本 `counter` 和签名者地址派生。押金按 56 字节计算。模板实际使用 40 字节，其中所有者地址占 32 字节，计数值占 8 字节。
+
+Reel 先模拟调用再发送交易，交易入块后还会检查回执。第二次调用应发出 `bumped` 事件，事件中的计数值为 `5`。
+
+## 查看日志
+
+查询 `reel logs <txid>` 时，在下面的提示处粘贴 **bump** 调用返回的交易 ID。
+
+```bash
+read -r -p 'Bump transaction ID: ' TX
+reel logs "$TX"
+reel show '$counter'
+```
+
+确认回执中的 `ok` 为 `true`，并核对解码后的 `bumped` 事件中的账户 ID 是否与 `show` 显示的一致。带单引号的 `'$counter'` 指定的是账户别名。即使合约执行失败，交易仍可能入块并收取手续费。
+
+按 Ctrl-C 停止节点并移除临时链。如果希望重启后保留链状态，首次启动就用 `--data` 选择数据目录。恢复部署或在新链上重新开始的方法见[部署指南](../developers/deployment.md)。
+
+## 生成客户端代码
+
+在 `counter/` 目录生成 TypeScript 或 Python 辅助代码，用于编码指令、解码事件和错误。
+
+```bash
+reel gen --lang ts --out counter.ts
+reel gen --lang py --out counter.py
+```
+
+输出格式与 `bombyxd contract gen` 一致。在应用中发送交易的方法见 [SDK 指南](sdk.md)。
+
+## 部署到公网 devnet
+
+按[公网部署步骤](../developers/deployment.md#部署到公网-devnet)选择 `devnet` 配置，该配置使用 `devnet-pouw` 签名域。在[公共开发网](public-devnet.md)上为[命令行钱包](wallet.md)的 0 号地址转入 BOMX。公网配置默认使用 `wallet.json:0`。公开测试密钥 `dev:0` 至 `dev:9` 仅能用于本机回环 RPC 和 `devnet` 签名域。
+
+## 使用底层 `bombyxd contract` 命令
+
+这组可选示例使用独立项目和[节点快速上手](quickstart.md#运行本地网络)中已有余额的钱包。完成其中第 1 至 6 步，第 6 步将本地 RPC 端口改为 `18912`。保持该节点运行，在新的 Bash 终端进入同一个 `bombyx/chain` 目录，其中应有 `wallet.json` 和 `node.cookie`。
+
+```bash
+export PATH="$PWD/target/release:$PATH"
+RPC=(--rpc 127.0.0.1:18912 --rpc-cookie node.cookie)
+bombyxd contract new raw_counter --chain-dir "$PWD"
+bombyxd contract test --dir raw_counter
+bombyxd contract build --dir raw_counter
+WASM=raw_counter/target/wasm32v1-none/release/raw_counter.wasm
+bombyxd contract idl --wasm "$WASM" > raw-counter.idl.json
+```
+
+部署 Wasm 模块。命令会打印程序 ID 和交易 ID。后续步骤在同一个 Bash 终端中执行。
+
+```bash
+DEPLOY=$(bombyxd contract deploy "${RPC[@]}" --key wallet.json:0 --wasm "$WASM")
 printf '%s\n' "$DEPLOY"
 PROG=$(printf '%s\n' "$DEPLOY" | awk '/^program /{print $2}')
 ```
 
-```
-idl stripped 501 bytes (--keep-idl to deploy it)
-txid ac3d9c74ba88a348e6ee5d8a8e9ebd7b20ff43c0c3f407845091fb2153869eb1362bad32b090616ee34fe42a56ba1319
-program bae1527a2efae8ef54eb62d2faa3c3c4fc0b073ee9629e500d7fb71a7eea1585
-fee 407330
-```
-
-命令将本次部署的程序 ID 保存到 `PROG`。等待部署交易入块后再继续。部署时会移除内嵌的 IDL 以节省手续费。将它发布到链上，钱包和浏览器就能解码你的合约：
+**每次**部署、登记 IDL 或调用后，都在下方提示处粘贴这笔交易的 ID。只重复最后一行，直到状态变为 `confirmed`，再发送下一笔交易。
 
 ```bash
-bombyxd contract idl-set "${RPC[@]}" --key alice --program $PROG \
-  --idl counter/target/wasm32v1-none/release/counter.wasm
+read -r -p 'Transaction ID: ' TX
+bombyxd rpc "${RPC[@]}" txstatus "[\"$TX\"]"
 ```
 
-和部署后一样，等 `idl-set` 交易入块后再调用合约。将 `<txid>` 换成 `idl-set` 返回的交易 ID，查询 `txstatus`，看到 `"status":"confirmed"` 后再继续。否则 alice 可能还不能花费找零。
+部署默认移除内嵌的 IDL。用部署者的密钥从原始模块登记 IDL。
 
 ```bash
-bombyxd rpc "${RPC[@]}" txstatus '["<txid>"]'
+bombyxd contract idl-set "${RPC[@]}" --key wallet.json:0 --program "$PROG" --idl "$WASM"
 ```
 
-只有部署者可以发布 IDL。再次运行可替换 IDL；使用 `bombyxd contract authority` 可将此权利转给其他地址或放弃。
-
-## 调用
-
-合约通过内嵌在代码中的 IDL 描述其指令。将其提取出来以编码调用：
+派生可写账户，编码并模拟 `init`。`:w` 后缀赋予写权限。押金付给第一个传入的账户，编号为 0。
 
 ```bash
-bombyxd contract idl --wasm counter/target/wasm32v1-none/release/counter.wasm > counter.idl.json
+ALICE=$(bombyxd address --key wallet.json:0)
+COUNTER=$(bombyxd contract pda --program "$PROG" --seed text:counter --seed "id:$ALICE")
+INIT=$(bombyxd contract encode --idl raw-counter.idl.json --instruction init --arg "owner=$ALICE")
+bombyxd contract simulate "${RPC[@]}" --program "$PROG" --account "$COUNTER:w" \
+  --ix "$INIT" --deposit 0:min:56 --signer "$ALICE"
 ```
 
-计数器存放在一个由程序和所有者地址派生的账户中。计算它的地址并编码 `init`：
+如果模拟结果为 `"ok": true`，提交调用并检查确认状态。
 
 ```bash
-ALICE=$(bombyxd address --key alice)
-COUNTER=$(bombyxd contract pda --program $PROG --seed text:counter --seed id:$ALICE)
-INIT=$(bombyxd contract encode --idl counter.idl.json --instruction init --arg owner=$ALICE)
+bombyxd contract call "${RPC[@]}" --key wallet.json:0 --program "$PROG" \
+  --account "$COUNTER:w" --ix "$INIT" --deposit 0:min:56
 ```
 
-先试运行这次调用，而不实际发送：
+累加计数值，再用新的交易 ID 执行上面的状态查询。
 
 ```bash
-bombyxd contract simulate "${RPC[@]}" --program $PROG --account $COUNTER:w --ix $INIT \
-  --deposit 0:min:56 --signer $ALICE
+BUMP=$(bombyxd contract encode --idl raw-counter.idl.json --instruction bump --arg by=5)
+bombyxd contract call "${RPC[@]}" --key wallet.json:0 --program "$PROG" \
+  --account "$COUNTER:w" --ix "$BUMP"
 ```
 
-然后发送：
+`TX` 为已确认的 bump 交易 ID 时，检查事件与账户，再生成客户端代码。
 
 ```bash
-bombyxd contract call "${RPC[@]}" --key alice --program $PROG --account $COUNTER:w --ix $INIT --deposit 0:min:56
+bombyxd contract logs "${RPC[@]}" --txid "$TX" --idl raw-counter.idl.json
+bombyxd contract show "${RPC[@]}" --id "$COUNTER"
+bombyxd contract gen --idl raw-counter.idl.json --lang ts --out raw-counter.ts
 ```
-
-- `--account <ID>:w` 传入一个账户；`:w` 表示可写。账户按传入顺序编号。
-- `--deposit 0:min:56` 为 0 号账户支付 56 字节的存储押金。每个新账户都需要押金，在创建它的交易中支付。
-- `call` 会先进行模拟以设定燃料上限，并且不会发送注定失败的调用。
-
-## 查看日志
-
-```bash
-BUMP=$(bombyxd contract encode --idl counter.idl.json --instruction bump --arg by=5)
-TX=$(bombyxd contract call "${RPC[@]}" --key alice --program $PROG --account $COUNTER:w --ix $BUMP | awk '/^txid/{print $2}')
-bombyxd contract logs "${RPC[@]}" --txid $TX --idl counter.idl.json
-```
-
-```
-block 9f8708caa074fd4df23fda1f3154fdacf53bfcc01543038414c347575255d4d1eed5d143e3cf51ff5eb1e13071f937f2 height 1421
-tx 1 ok 1 fuel 333551 appended 0 logs 1
-  event bumped counter=838f7efcd6a540c92e46634bc03e3db66b0e6d3d532f48976b7316ba587b8eb1 value=5
-```
-
-失败的调用仍会被打包进区块：它支付手续费，但不做任何更改。借助 IDL，日志会按名称显示错误：
-
-```
-block bdca9cba9b54e328ddcf48ba0189d51b1fe92bb1cb6701e3ecb60bd0970702929c1b1d9bfa6345be282ef947f3cb926b height 1429
-tx 1 ok 0 fuel 210396 appended 0 logs 0
-  error exit code 100 (NOT_OWNER)
-```
-
-使用 `bombyxd contract show "${RPC[@]}" --id $COUNTER` 查看账户。
-
-<a id="generate-client-code"></a>
-## 生成客户端代码
-
-```bash
-bombyxd contract gen --idl counter.idl.json --lang ts --out counter.ts
-```
-
-使用 `--lang py` 生成 Python 代码。生成的文件负责编码指令、解码事件和错误。使用 [SDK](sdk.md) 或 `bombyxd contract call` 发送调用。
 
 ## 下一步
 
-- [教程](../tutorials/index.md)：代币、测试、事件、跨程序调用和多签金库
+- [合约语法](../developers/syntax.md)
+- [测试计数器](../developers/testing.md)
+- [用生成的客户端解码事件](../developers/idl.md)
+- [智能合约教程](../tutorials/index.md)
 - [合约 IDL 参考](../specs/contract-idl.md)
-- [标准合约](../specs/standard-contracts.md)：代币、多签金库和托管
+- [标准合约](../specs/standard-contracts.md)

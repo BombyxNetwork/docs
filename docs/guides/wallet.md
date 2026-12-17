@@ -4,7 +4,7 @@
 
 ## 钱包扩展
 
-在 [Chrome 网上应用店](https://chromewebstore.google.com/)搜索 **Bombyx Wallet**，点击“添加至 Chrome”。安装完成后，钱包会自动打开设置页面。
+在 Chrome 网上应用店打开 [Bombyx Wallet](https://chromewebstore.google.com/detail/bombyx-wallet/bpaooofancemenbpfpoelajbpoffmgip)，点击“添加至 Chrome”。安装完成后，钱包会自动打开设置页面。
 
 - 选择“创建新钱包”，钱包会生成 24 个助记词。请按顺序抄写并离线保管，再按提示输入指定位置的单词，核对备份。
 - 要恢复已有钱包，请选择“导入钱包”，在设置页面按顺序输入 24 个助记词。

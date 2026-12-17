@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
-import { themeBootstrap } from '../lib/theme.ts';
+import { themeBootstrap } from '../kit/lib/theme.ts';
 function boot(saved, light, blocked = false) {
   const document = { documentElement: { dataset: {} } };
   runInNewContext(themeBootstrap, { document, localStorage: { getItem() { if (blocked) throw new Error('Storage denied'); return saved; } }, matchMedia: () => ({ matches: light }) });

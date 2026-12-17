@@ -56,7 +56,6 @@ Bombyx 是一条面向 AI 推理的区块链，采用有用工作量证明（Pro
 | `bombyx-gw` | 网关服务器和服务商 worker |
 | `bombyx-pool` | 采用 PPLNS 记账与支付的矿池 |
 | `bombyx-prover` | 把区块模板转换为工作证书 |
-| `bombyx-explorer` | 面向区块浏览器的索引器和 HTTP API |
 | `bombyx-miner` | 通过矿池挖矿的 Docker 镜像 |
 | `@bombyx/sdk`、`bombyx`（Python） | 面向应用的客户端 SDK |
 

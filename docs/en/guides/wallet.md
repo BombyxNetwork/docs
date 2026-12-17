@@ -4,7 +4,7 @@ Create a wallet, receive and send BOMX, back it up, and use it from your browser
 
 ## Wallet extension
 
-Search for **Bombyx Wallet** in the [Chrome Web Store](https://chromewebstore.google.com/) and select **Add to Chrome**. The setup page opens after installation.
+Open [Bombyx Wallet](https://chromewebstore.google.com/detail/bombyx-wallet/bpaooofancemenbpfpoelajbpoffmgip) in the Chrome Web Store and select **Add to Chrome**. The setup page opens after installation.
 
 - Select **Create a new wallet** to generate 24 recovery words. Write them down in order and keep them offline. Enter the requested words to check your backup.
 - Select **Import a wallet** to restore an existing wallet. Enter your 24 recovery words in order on the setup page.

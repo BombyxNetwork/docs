@@ -56,7 +56,6 @@ The provider's inference also produces candidate mining work. A **pool** collect
 | `bombyx-gw` | Gateway server and provider worker |
 | `bombyx-pool` | Mining pool with PPLNS accounting and payouts |
 | `bombyx-prover` | Turns block templates into work certificates |
-| `bombyx-explorer` | Indexer and HTTP API for block explorers |
 | `bombyx-miner` | Docker image that mines through a pool |
 | `@bombyx/sdk`, `bombyx` (Python) | Client SDKs for apps |
 

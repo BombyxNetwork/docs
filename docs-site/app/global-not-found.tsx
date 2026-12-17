@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
-import BrandNotFound from '../components/brand-not-found';
+import { themeBootstrap } from '@/kit/lib/theme';
+import BrandNotFound from '../kit/components/brand-not-found';
 
 export const metadata: Metadata = {
   title: '404 — Bombyx',
@@ -8,5 +9,5 @@ export const metadata: Metadata = {
 };
 
 export default function GlobalNotFound() {
-  return <html lang="en"><body className="b404-document"><BrandNotFound /></body></html>;
+  return <html lang="en" data-theme="light" suppressHydrationWarning><head><script dangerouslySetInnerHTML={{ __html: themeBootstrap }} /></head><body className="b404-document"><BrandNotFound /></body></html>;
 }

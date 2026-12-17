@@ -83,6 +83,10 @@ Contracts can verify ML-DSA signatures with a host function. Contract signatures
 
 ## Tools
 
+In the [Reel counter project](../guides/contract-quickstart.md), start with `src/lib.rs`. The contract uses `no_std` when compiled to WebAssembly. Host tests can use the standard library. The [`instructions!` macro](../developers/syntax.md) generates the entry point, dispatches each instruction to the handler of the same name and describes the interface for clients.
+
+The client supplies the [accounts](../developers/accounts.md) for each call. Check the signer and address seeds in `reel.toml`, exercise both accepted and rejected calls in [`tests/sandbox.rs`](../developers/testing.md) and use [`deploy.toml`](../guides/reel.md#deployment-scripts) to repeat a deployment on another chain.
+
 | Tool | Purpose |
 |---|---|
 | `bombyx-contract` | Contract SDK, a Rust library: entry point, accounts, instructions, events, and IDL generation |
@@ -90,7 +94,11 @@ Contracts can verify ML-DSA signatures with a host function. Contract signatures
 | `bombyxd contract` | Create, build, deploy, call, simulate, read logs, and generate client code |
 | `@bombyx/sdk`, `bombyx` | Call contracts from TypeScript or Python |
 
-Three standard contracts are available: the BRC-1 token, a multisig vault, and an escrow swap.
+Choose a [standard contract](../specs/standard-contracts.md) that matches your application.
+
+- BRC-1 lets you create a mint and holder accounts, issue tokens and manage allowances.
+- Escrow calls BRC-1 to exchange tokens between counterparties.
+- Multisig collects approvals before releasing funds from a shared vault.
 
 ## Next steps
 

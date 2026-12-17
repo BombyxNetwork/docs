@@ -308,13 +308,14 @@ request_digest = H(GATEWAY_REQUEST, chain_id ‖ 矿池地址 ‖ u32 长度 ‖
 - 反向代理后面：对端 IP 是代理的 IP（不读 `X-Forwarded-For`），所有客户端共用一个 IP 桶。加密通道主端点不应放在 HTTP 代理后。
 - 限速状态不落盘，重启清零。
 
-## 5. 存储（redb，schema 4）
+## 5. 存储（redb，schema 5）
 
 ### 5.1 表
 
 | 表 | 键 | 值 |
 |---|---|---|
-| `meta` | `schema` / `next_seq` / `next_payout` / `open_payout` | u64 |
+| `meta` | `schema` / `next_seq` / `next_payout` / `last_claim` | u64 |
+| `open_payouts` | 打款序号 | 空值 |
 | `shares` | 份额序号 | 份额记录，见下 |
 | `seen` | challenge ‖ `statement_commitment`（96 B） | 份额高度（清理用：低于 链尖 − 17 删除） |
 | `miners` | 地址（32 B） | 份额数 u64 LE ‖ 累计工作量 32 B 大端 |
@@ -335,12 +336,12 @@ committed(a) = Σ 未作废、未放弃的打款中付给 a 的金额
 owed(a)      = matured(a) − committed(a) ≥ 0
 ```
 
-建打款记录的事务内逐项检查 `committed ≤ matured`，违反即整体回滚。同时至多一笔未了结打款。
+建打款记录的事务内逐项检查 `committed ≤ matured`，违反即整体回滚。多笔打款可同时在途，各自占用不同输入，在途交易的输出待最终确认后才可使用。重启按交易 ID 对账，缺失时原样重播，仅在确认另一笔最终交易花掉同一输入后才恢复相应欠款。水龙头把最新领取记录与限额一起持久化，根据最后入账 ID 幂等重放。
 
 ### 5.3 存储版本
 
-- 新建的库写入 `meta.schema = 4`。
-- 其他版本的库一律拒绝打开，不做迁移：请换用新的数据目录。
+- 新建的库写入 `meta.schema = 5`。
+- 打开版本 4 时将 `open_payout` 的在途序号原子迁移到 `open_payouts`。拒绝其余版本。
 
 ## 6. 客户端
 
