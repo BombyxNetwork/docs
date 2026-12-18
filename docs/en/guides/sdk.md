@@ -23,12 +23,12 @@ The `Wallet` client requests signatures from the [local wallet service](wallet.m
 
 ## Install
 
-Follow the [TypeScript](../developers/typescript.md) or [Python](../developers/python.md) instructions to install from source and read your first block. Node.js helpers for reading files such as the RPC cookie are in `@bombyx/sdk/node`.
+Follow the [TypeScript](../developers/typescript.md) or [Python](../developers/python.md) instructions to install from npm or PyPI and read your first block. Node.js helpers for reading files such as the RPC cookie are in `@bombyx/sdk/node`.
 
-For Python’s optional OpenAI integration, activate the virtual environment and run the following command from the directory containing the `sdk` checkout.
+For Python’s optional OpenAI integration, install the `openai` extra in your virtual environment.
 
 ```bash
-python -m pip install -e 'sdk/python[openai]'
+python -m pip install 'bombyx[openai]'
 ```
 
 ## Send a payment
@@ -132,4 +132,4 @@ Use a WebSocket implementation that supports authorization headers. If the runti
 | `BombyxError` with `mismatch` or `fee` | The wallet's summary did not match the signed transaction, or the fee was above your cap. Nothing was sent |
 | Wallet returns 401 or 423 | The session token changed after a restart, or the wallet is locked |
 | Bridge returns 409 | You reused an idempotency key with a different request, or a result changed before you accepted it |
-| `@bombyx/sdk` cannot be found | Run `npm run build` in `sdk/ts` |
+| `@bombyx/sdk` cannot be found | Run `npm install @bombyx/sdk` in your application directory |

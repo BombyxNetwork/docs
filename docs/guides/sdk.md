@@ -23,12 +23,12 @@
 
 ## 安装
 
-按 [TypeScript](../developers/typescript.md) 或 [Python](../developers/python.md) 指南从源码安装，读取第一个区块。读取节点 RPC cookie 等文件的 Node.js 辅助函数位于 `@bombyx/sdk/node`。
+按 [TypeScript](../developers/typescript.md) 或 [Python](../developers/python.md) 指南从 npm 或 PyPI 安装，读取第一个区块。读取节点 RPC cookie 等文件的 Node.js 辅助函数位于 `@bombyx/sdk/node`。
 
-如果要在 Python 中集成 OpenAI 客户端，请激活虚拟环境，在包含 `sdk` 源码目录的位置执行以下命令。
+如果要在 Python 中集成 OpenAI 客户端，请在虚拟环境中安装 `openai` 扩展。
 
 ```bash
-python -m pip install -e 'sdk/python[openai]'
+python -m pip install 'bombyx[openai]'
 ```
 
 ## 发送付款
@@ -132,4 +132,4 @@ for ev in rpc.subscribe("newtip"):
 | `BombyxError` 中含有 `mismatch` 或 `fee` | 钱包给出的摘要与已签名交易不一致，或手续费超过了你设置的上限。没有发送任何交易 |
 | 钱包返回 401 或 423 | 重启后会话令牌已变化，或钱包已锁定 |
 | 桥接返回 409 | 你用同一个幂等键发送了不同的请求，或某个结果在你接受之前发生了变化 |
-| 找不到 `@bombyx/sdk` | 在 `sdk/ts` 中运行 `npm run build` |
+| 找不到 `@bombyx/sdk` | 在应用目录中运行 `npm install @bombyx/sdk` |

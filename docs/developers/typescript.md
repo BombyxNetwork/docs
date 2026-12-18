@@ -2,15 +2,14 @@
 
 使用 `@bombyx/sdk` 按高度读取区块，并显示 BOMX 金额。查询公共区块浏览器无需钱包或 API 密钥。
 
-## 从源码安装
+## 安装
 
-准备好 Git、Node.js 20.19 或更高版本和 npm，在空目录中先构建 [TypeScript 包](https://github.com/BombyxNetwork/sdk/tree/main/ts)，再将它安装到独立的应用目录。
+使用 Node.js 20.19 或更高版本。新建应用目录，从 npm 安装 [`@bombyx/sdk`](https://www.npmjs.com/package/@bombyx/sdk)。
 
 ```bash
-git clone https://github.com/BombyxNetwork/sdk.git
-(cd sdk/ts && npm ci && npm run build)
 mkdir reader && cd reader
-npm install ../sdk/ts
+npm init -y
+npm install @bombyx/sdk
 ```
 
 ## 读取最新已索引区块

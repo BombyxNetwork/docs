@@ -2,15 +2,14 @@
 
 Read a block by height and display a BOMX amount with `@bombyx/sdk`. The public explorer accepts read-only queries without a wallet or an API key.
 
-## Install from source
+## Install
 
-Open an empty directory with Git, Node.js 20.19 or later and npm available. Build the [TypeScript package](https://github.com/BombyxNetwork/sdk/tree/main/ts) before installing it in a separate application directory.
+Use Node.js 20.19 or later. Create an application directory and install [`@bombyx/sdk`](https://www.npmjs.com/package/@bombyx/sdk) from npm.
 
 ```bash
-git clone https://github.com/BombyxNetwork/sdk.git
-(cd sdk/ts && npm ci && npm run build)
 mkdir reader && cd reader
-npm install ../sdk/ts
+npm init -y
+npm install @bombyx/sdk
 ```
 
 ## Read the latest indexed block

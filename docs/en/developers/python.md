@@ -2,20 +2,19 @@
 
 Read a block from a script or notebook and turn an integer number of atoms into a BOMX amount. The Python SDK uses the standard library for these operations.
 
-## Install from source
+## Install
 
-Start in an empty directory with Git and Python 3.10 or later. In Bash, create a virtual environment and install the [Python package](https://github.com/BombyxNetwork/sdk/tree/main/python) in editable mode.
+Use Python 3.10 or later. In Bash, create a virtual environment and install [`bombyx`](https://pypi.org/project/bombyx/) from PyPI.
 
 ```bash
-git clone https://github.com/BombyxNetwork/sdk.git
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install -e sdk/python
+python -m pip install bombyx
 ```
 
 ## Read the latest indexed block
 
-Save the example as `latest.py` beside the `sdk` directory. The public explorer needs no credentials. For a local indexer, set `EXPLORER_URL` to its base URL without `/api`.
+Save the example as `latest.py`. The public explorer needs no credentials. For a local indexer, set `EXPLORER_URL` to its base URL without `/api`.
 
 ```python
 import os
