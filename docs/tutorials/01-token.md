@@ -5,7 +5,7 @@
 
 ## 准备工作
 
-- 按[安装指南](../developers/installation.md)安装 v0.1.0 的 Reel 和 bombyxd，准备好 Git、Rust 和 `wasm32v1-none`。
+- 按[安装指南](../developers/installation.md)安装 v0.1.1 的 Reel 和 bombyxd，准备好 Git、Rust 和 `wasm32v1-none`。
 - 在空目录打开一个新的 Bash 会话，准备好 curl 和 jq，确保节点和钱包使用的本机端口 18545 和 18575 空闲。第 3 篇还需 Node.js 20.19 或更新版本及 npm。
 - 五篇教程依次在同一窗口运行。只使用本地测试资金，测试账户的密钥是公开的。
 
@@ -31,11 +31,11 @@ test stale_allowance_returns_one_hundred_one ... ok
 test failed_transfer_from_rolls_back_the_allowance_write ... ok
 ```
 
-`reel test` 先构建 Wasm，再运行宿主机上的沙箱测试。`reel build` 列出产物和押金。测试顺序可能不同。项目依赖与 `reel init` 一样固定到 Git 标签 `v0.1.0`。
+`reel test` 先构建 Wasm，再运行宿主机上的沙箱测试。`reel build` 列出产物和押金。测试顺序可能不同。项目与 `reel init` 一样从 crates.io 引用 0.1.1 版的合约 SDK。
 
 铸造和转账都会修改两个账户的记录，因此两个账户都声明为可写。
 
-[BRC-1 源码](https://github.com/BombyxNetwork/bombyx/blob/v0.1.0/chain/contracts/standards/brc1/src/lib.rs)
+[BRC-1 源码](https://github.com/BombyxNetwork/bombyx/blob/v0.1.1/chain/contracts/standards/brc1/src/lib.rs)
 
 ```rust
 instructions! {
@@ -187,7 +187,7 @@ done
 
 创建处理函数在认领 PDA 前会检查铸币权限人的签名。
 
-[BRC-1 源码](https://github.com/BombyxNetwork/bombyx/blob/v0.1.0/chain/contracts/standards/brc1/src/lib.rs)
+[BRC-1 源码](https://github.com/BombyxNetwork/bombyx/blob/v0.1.1/chain/contracts/standards/brc1/src/lib.rs)
 
 ```rust
 fn init_mint(ctx: &Ctx, mint: Acc, tag: &[u8], authority: Id, decimals: u8) -> Result {
@@ -229,7 +229,7 @@ transfer amount=400
 
 转账处理函数会验证来源记录中保存的持有人。
 
-[BRC-1 源码](https://github.com/BombyxNetwork/bombyx/blob/v0.1.0/chain/contracts/standards/brc1/src/lib.rs)
+[BRC-1 源码](https://github.com/BombyxNetwork/bombyx/blob/v0.1.1/chain/contracts/standards/brc1/src/lib.rs)
 
 ```rust
 fn transfer(ctx: &Ctx, from: Acc, to: Acc, amount: u64) -> Result {

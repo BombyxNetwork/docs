@@ -219,6 +219,11 @@
           "oldRoute": null
         },
         {
+          "source": "developers/rust.md",
+          "route": "/rust",
+          "oldRoute": null
+        },
+        {
           "source": "reference/sdk-typescript.md",
           "route": "/reference/sdk-typescript",
           "oldRoute": "/reference/sdk-typescript"

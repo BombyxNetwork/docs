@@ -4,7 +4,7 @@ Install Reel and the Rust WebAssembly target to build and test Bombyx contracts.
 
 ## Install Reel
 
-On an Apple silicon Mac or x86-64 or ARM64 Linux with glibc, choose a [release](https://github.com/BombyxNetwork/bombyx/releases) that includes Reel for your platform. Download its `install.sh`. Open Bash in the download directory and enter the release tag when prompted, for example `v0.1.0`.
+On an Apple silicon Mac or x86-64 or ARM64 Linux with glibc, choose a [release](https://github.com/BombyxNetwork/bombyx/releases) that includes Reel for your platform. Download its `install.sh`. Open Bash in the download directory and enter the release tag when prompted, for example `v0.1.1`.
 
 ```bash
 read -r -p 'Release tag: ' VERSION
@@ -15,6 +15,12 @@ reel --version
 
 Check the printed version. Add the `export` line to your shell profile to make Reel available in new terminals.
 
+On other platforms, or to build from source, install Reel and bombyxd from crates.io with Cargo after preparing Rust below.
+
+```bash
+cargo install bombyx-reel bombyxd
+```
+
 ## Prepare Rust
 
 Install Git and a stable Rust toolchain with [rustup](https://rustup.rs/). Add the target to the toolchain you will use for the project.
@@ -23,7 +29,7 @@ Install Git and a stable Rust toolchain with [rustup](https://rustup.rs/). Add t
 rustup target add wasm32v1-none
 ```
 
-The [contract quickstart](../guides/contract-quickstart.md) uses the SDK from the Git tag matching the installed Reel version. Pick a release with a matching tag before creating the project.
+Projects created with `reel init` depend on [`bombyx-contract`](https://crates.io/crates/bombyx-contract) and [`bombyx-contract-test`](https://crates.io/crates/bombyx-contract-test) from crates.io, at the version of the installed Reel.
 
 ## Use a local contract SDK
 

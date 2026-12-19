@@ -105,7 +105,7 @@ check 'seq/approvals' "$(u64_at "$VAULT" 3)/$(hex_at "$PROP" 81 1)" 1/01
 
 创建提案时，程序先更新金库序号，再写入提案。
 
-[查看 GitHub 源码](https://github.com/BombyxNetwork/bombyx/blob/v0.1.0/chain/contracts/standards/multisig/src/lib.rs)
+[查看 GitHub 源码](https://github.com/BombyxNetwork/bombyx/blob/v0.1.1/chain/contracts/standards/multisig/src/lib.rs)
 
 ```rust
     let seq = vault.read_u64(V_SEQ);
@@ -149,7 +149,7 @@ check 'early vault unchanged' "$(balance_of "$VAULT")" $((VMIN + 500000000))
 
 执行处理函数会在提款前检查截止高度和批准数。
 
-[查看 GitHub 源码](https://github.com/BombyxNetwork/bombyx/blob/v0.1.0/chain/contracts/standards/multisig/src/lib.rs)
+[查看 GitHub 源码](https://github.com/BombyxNetwork/bombyx/blob/v0.1.1/chain/contracts/standards/multisig/src/lib.rs)
 
 ```rust
 fn execute(ctx: &Ctx, vault: Acc, proposal: Acc) -> Result {

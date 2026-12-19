@@ -23,7 +23,7 @@ The `Wallet` client requests signatures from the [local wallet service](wallet.m
 
 ## Install
 
-Follow the [TypeScript](../developers/typescript.md) or [Python](../developers/python.md) instructions to install from npm or PyPI and read your first block. Node.js helpers for reading files such as the RPC cookie are in `@bombyx/sdk/node`.
+Follow the [TypeScript](../developers/typescript.md) or [Python](../developers/python.md) instructions to install from npm or PyPI and read your first block. For Rust applications that sign with their own keys, use the [Rust SDK](../developers/rust.md). Node.js helpers for reading files such as the RPC cookie are in `@bombyx/sdk/node`.
 
 For Python’s optional OpenAI integration, install the `openai` extra in your virtual environment.
 

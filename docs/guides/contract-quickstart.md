@@ -20,7 +20,7 @@ cd counter
 reel test
 ```
 
-首次构建会从 Git 拉取与 Reel 版本对应标签的 SDK。如果本地源码还没有对应的标签，创建项目时可用 `--sdk-path` 指向源码中的 `chain` 目录。将生成的 `Cargo.lock` 提交到项目仓库，不要提交 `.reel/`、`target/` 或钱包文件。
+首次构建会从 crates.io 下载与 Reel 版本一致的合约 SDK。如需改用本地源码，创建项目时用 `--sdk-path` 指向源码中的 `chain` 目录。将生成的 `Cargo.lock` 提交到项目仓库，不要提交 `.reel/`、`target/` 或钱包文件。
 
 | 文件 | 作用 |
 |---|---|

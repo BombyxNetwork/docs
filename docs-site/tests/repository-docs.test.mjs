@@ -53,7 +53,7 @@ test('tutorials use standalone Reel projects and the published SDK', () => {
     const dir = path.join(code, project);
     const manifest = readFileSync(path.join(dir, 'Cargo.toml'), 'utf8');
     for (const crate of ['bombyx-contract', 'bombyx-contract-test']) {
-      assert.ok(manifest.includes(crate + ' = { git = "https://github.com/BombyxNetwork/bombyx", tag = "v0.1.0" }'), project);
+      assert.ok(manifest.includes(crate + ' = { version = "0.1.1" }'), project);
     }
     const name = manifest.match(/^name = "([^"]+)"/m)[1];
     assert.ok(readFileSync(path.join(dir, 'reel.toml'), 'utf8').includes('name = "' + name + '"'));
@@ -158,7 +158,7 @@ test('sidebar order and language pairs follow page ownership', () => {
     const groups = navigationGroups(docs, language, site);
     assert.deepEqual(groups.map(g => g.title), catalog[site].map(g => g[language]));
     const all = groups.flatMap(g => g.documents);
-    assert.equal(all.length, site === 'docs' ? 14 : 34);
+    assert.equal(all.length, site === 'docs' ? 14 : 35);
     assert.equal(new Set(all.map(d => d.href)).size, all.length);
     assert.deepEqual(all, docs.filter(d => d.language === language));
     for (const doc of all) assert.ok(docs.some(d => d.language !== language && d.slug === doc.slug && d.group === doc.group));

@@ -5,7 +5,7 @@ Keep the node and shell open for the later tutorials; they use the same mint and
 
 ## Prerequisites
 
-- Follow [Installation](../developers/installation.md) for Reel and bombyxd v0.1.0, Git, Rust and `wasm32v1-none`.
+- Follow [Installation](../developers/installation.md) for Reel and bombyxd v0.1.1, Git, Rust and `wasm32v1-none`.
 - Start a fresh Bash session in an empty directory with curl and jq installed. Leave ports 18545 and 18575 free for the node and wallet. Tutorial 3 also needs Node.js 20.19 or later and npm.
 - Run all five tutorials in order in this shell. Use local test funds only. Reel's test keys are public.
 
@@ -31,11 +31,11 @@ test stale_allowance_returns_one_hundred_one ... ok
 test failed_transfer_from_rolls_back_the_allowance_write ... ok
 ```
 
-`reel test` builds the Wasm before running host sandbox tests. `reel build` lists the artifact and deposit. Test order can vary. The project pins dependencies to the same Git tag as `reel init`, `v0.1.0`.
+`reel test` builds the Wasm before running host sandbox tests. `reel build` lists the artifact and deposit. Test order can vary. Like a `reel init` project, it uses version 0.1.1 of the contract SDK from crates.io.
 
 Minting and transfers each modify two records, so both accounts are writable.
 
-[BRC-1 source](https://github.com/BombyxNetwork/bombyx/blob/v0.1.0/chain/contracts/standards/brc1/src/lib.rs)
+[BRC-1 source](https://github.com/BombyxNetwork/bombyx/blob/v0.1.1/chain/contracts/standards/brc1/src/lib.rs)
 
 ```rust
 instructions! {
@@ -187,7 +187,7 @@ The mint is read-only when creating a holder because its supply does not change.
 
 The creation handler requires the mint authority's signature before claiming its PDA.
 
-[BRC-1 source](https://github.com/BombyxNetwork/bombyx/blob/v0.1.0/chain/contracts/standards/brc1/src/lib.rs)
+[BRC-1 source](https://github.com/BombyxNetwork/bombyx/blob/v0.1.1/chain/contracts/standards/brc1/src/lib.rs)
 
 ```rust
 fn init_mint(ctx: &Ctx, mint: Acc, tag: &[u8], authority: Id, decimals: u8) -> Result {
@@ -229,7 +229,7 @@ The resulting balances are 600 and 400 base units. Decimals affect display, not 
 
 The transfer handler verifies the holder stored in the source record.
 
-[BRC-1 source](https://github.com/BombyxNetwork/bombyx/blob/v0.1.0/chain/contracts/standards/brc1/src/lib.rs)
+[BRC-1 source](https://github.com/BombyxNetwork/bombyx/blob/v0.1.1/chain/contracts/standards/brc1/src/lib.rs)
 
 ```rust
 fn transfer(ctx: &Ctx, from: Acc, to: Acc, amount: u64) -> Result {

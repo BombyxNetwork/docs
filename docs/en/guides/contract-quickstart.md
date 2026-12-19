@@ -20,7 +20,7 @@ cd counter
 reel test
 ```
 
-The first build fetches the SDK from the Git tag matching your Reel version. If you’re building from a checkout without a matching tag, use `--sdk-path` with the checkout’s `chain` directory when creating the project. Commit the resulting `Cargo.lock`. Keep `.reel/`, `target/` and your wallet out of Git.
+The first build downloads the contract SDK from crates.io, at the version matching your Reel. To use a source checkout instead, pass its `chain` directory with `--sdk-path` when creating the project. Commit the resulting `Cargo.lock`. Keep `.reel/`, `target/` and your wallet out of Git.
 
 | File | What to look for |
 |---|---|

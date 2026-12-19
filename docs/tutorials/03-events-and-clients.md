@@ -9,7 +9,7 @@
 
 ## 1. 导出 IDL 并编译生成的客户端
 
-[BRC-1 合约源码](https://github.com/BombyxNetwork/bombyx/blob/v0.1.0/chain/contracts/standards/brc1/src/lib.rs)中的声明决定了指令编码、事件解码和自定义错误名。
+[BRC-1 合约源码](https://github.com/BombyxNetwork/bombyx/blob/v0.1.1/chain/contracts/standards/brc1/src/lib.rs)中的声明决定了指令编码、事件解码和自定义错误名。
 
 ```rust
     events {

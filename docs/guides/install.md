@@ -6,7 +6,7 @@
 
 在[发布页](https://github.com/BombyxNetwork/bombyx/releases)选择包含 `install.sh`、`SHA256SUMS` 和当前平台三份压缩包的版本。三份压缩包分别对应 `reel`、`bombyxd` 和 `bombyx-client`。下载该版本的 `install.sh`。安装旧版时也请使用对应版本附带的脚本。没有 Reel 压缩包的版本不会安装 Reel。
 
-在下载目录打开 Bash。看到提示后，输入版本标签，例如 `v0.1.0`。
+在下载目录打开 Bash。看到提示后，输入版本标签，例如 `v0.1.1`。
 
 ```bash
 read -r -p 'Release tag: ' VERSION

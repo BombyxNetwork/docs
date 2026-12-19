@@ -9,7 +9,7 @@ Generate a TypeScript client from the token's IDL, send 25 token base units thro
 
 ## 1. Export IDL and compile the generated client
 
-The declarations in the [BRC-1 contract](https://github.com/BombyxNetwork/bombyx/blob/v0.1.0/chain/contracts/standards/brc1/src/lib.rs) define how to encode instructions, decode events and name custom errors.
+The declarations in the [BRC-1 contract](https://github.com/BombyxNetwork/bombyx/blob/v0.1.1/chain/contracts/standards/brc1/src/lib.rs) define how to encode instructions, decode events and name custom errors.
 
 ```rust
     events {

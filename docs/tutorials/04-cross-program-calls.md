@@ -52,7 +52,7 @@ HOLDER_MIN=$(min_bal 73)
 
 阅读 CPI 转发辅助函数，了解被调用程序可以获得的权限。
 
-[查看 GitHub 源码](https://github.com/BombyxNetwork/bombyx/blob/v0.1.0/chain/contracts/standards/escrow/src/lib.rs)
+[查看 GitHub 源码](https://github.com/BombyxNetwork/bombyx/blob/v0.1.1/chain/contracts/standards/escrow/src/lib.rs)
 
 ```rust
 fn brc1_transfer(ctx: &Ctx, program: Acc, from: Acc, to: Acc, amount: u64, signer: Option<&[&[u8]]>) -> Result {
@@ -129,7 +129,7 @@ Alice 的余额降到 300，托管持币账户收到 300。
 
 托管程序释放代币时，使用保存的报价方和标签证明报价 PDA 的身份。
 
-[查看 GitHub 源码](https://github.com/BombyxNetwork/bombyx/blob/v0.1.0/chain/contracts/standards/escrow/src/lib.rs)
+[查看 GitHub 源码](https://github.com/BombyxNetwork/bombyx/blob/v0.1.1/chain/contracts/standards/escrow/src/lib.rs)
 
 ```rust
     let seeds: &[&[u8]] = &[b"offer", &maker, &tag[..tl]];

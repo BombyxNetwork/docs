@@ -105,7 +105,7 @@ The proposal occupies 187 bytes and requires 587,000 atom of storage funding.
 
 The proposal creation path consumes the vault sequence before writing the proposal.
 
-[Source on GitHub](https://github.com/BombyxNetwork/bombyx/blob/v0.1.0/chain/contracts/standards/multisig/src/lib.rs)
+[Source on GitHub](https://github.com/BombyxNetwork/bombyx/blob/v0.1.1/chain/contracts/standards/multisig/src/lib.rs)
 
 ```rust
     let seq = vault.read_u64(V_SEQ);
@@ -149,7 +149,7 @@ As in the escrow example, `raw_call` uses `bombyxd contract call` with an explic
 
 The execution handler checks the deadline and approval count before withdrawing.
 
-[Source on GitHub](https://github.com/BombyxNetwork/bombyx/blob/v0.1.0/chain/contracts/standards/multisig/src/lib.rs)
+[Source on GitHub](https://github.com/BombyxNetwork/bombyx/blob/v0.1.1/chain/contracts/standards/multisig/src/lib.rs)
 
 ```rust
 fn execute(ctx: &Ctx, vault: Acc, proposal: Acc) -> Result {

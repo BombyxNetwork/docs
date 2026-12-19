@@ -23,7 +23,7 @@
 
 ## 安装
 
-按 [TypeScript](../developers/typescript.md) 或 [Python](../developers/python.md) 指南从 npm 或 PyPI 安装，读取第一个区块。读取节点 RPC cookie 等文件的 Node.js 辅助函数位于 `@bombyx/sdk/node`。
+按 [TypeScript](../developers/typescript.md) 或 [Python](../developers/python.md) 指南从 npm 或 PyPI 安装，读取第一个区块。需要用自己的密钥签名的 Rust 应用请使用 [Rust SDK](../developers/rust.md)。读取节点 RPC cookie 等文件的 Node.js 辅助函数位于 `@bombyx/sdk/node`。
 
 如果要在 Python 中集成 OpenAI 客户端，请在虚拟环境中安装 `openai` 扩展。
 

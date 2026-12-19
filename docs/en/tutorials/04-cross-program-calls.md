@@ -52,7 +52,7 @@ The two storage deposits total 1,060,000 atom.
 
 Read the CPI forwarding helper to see which permissions the callee receives.
 
-[Source on GitHub](https://github.com/BombyxNetwork/bombyx/blob/v0.1.0/chain/contracts/standards/escrow/src/lib.rs)
+[Source on GitHub](https://github.com/BombyxNetwork/bombyx/blob/v0.1.1/chain/contracts/standards/escrow/src/lib.rs)
 
 ```rust
 fn brc1_transfer(ctx: &Ctx, program: Acc, from: Acc, to: Acc, amount: u64, signer: Option<&[&[u8]]>) -> Result {
@@ -129,7 +129,7 @@ The holder's authority field equals `$OFFER`, which has no private key.
 
 Use the saved maker and tag to prove the offer's PDA when escrow releases tokens.
 
-[Source on GitHub](https://github.com/BombyxNetwork/bombyx/blob/v0.1.0/chain/contracts/standards/escrow/src/lib.rs)
+[Source on GitHub](https://github.com/BombyxNetwork/bombyx/blob/v0.1.1/chain/contracts/standards/escrow/src/lib.rs)
 
 ```rust
     let seeds: &[&[u8]] = &[b"offer", &maker, &tag[..tl]];

@@ -4,7 +4,7 @@
 
 ## 安装 Reel
 
-在搭载 Apple 芯片的 Mac 或使用 glibc 的 x86-64、ARM64 Linux 上，从[发布页](https://github.com/BombyxNetwork/bombyx/releases)选择包含当前平台 Reel 压缩包的版本。下载该版本的 `install.sh`，在下载目录打开 Bash，按提示输入发布标签，例如 `v0.1.0`。
+在搭载 Apple 芯片的 Mac 或使用 glibc 的 x86-64、ARM64 Linux 上，从[发布页](https://github.com/BombyxNetwork/bombyx/releases)选择包含当前平台 Reel 压缩包的版本。下载该版本的 `install.sh`，在下载目录打开 Bash，按提示输入发布标签，例如 `v0.1.1`。
 
 ```bash
 read -r -p 'Release tag: ' VERSION
@@ -15,6 +15,12 @@ reel --version
 
 核对输出的版本号。将 `export` 这一行加入 shell 启动文件，新终端就能直接使用 Reel。
 
+在其他平台上，或需要从源码构建时，先按下文配置 Rust，再用 Cargo 从 crates.io 安装 Reel 和 bombyxd。
+
+```bash
+cargo install bombyx-reel bombyxd
+```
+
 ## 配置 Rust
 
 安装 Git，并用 [rustup](https://rustup.rs/) 安装稳定版 Rust 工具链。给项目所用的工具链添加编译目标。
@@ -23,7 +29,7 @@ reel --version
 rustup target add wasm32v1-none
 ```
 
-[合约快速上手](../guides/contract-quickstart.md)使用与 Reel 版本对应的 Git 标签获取 SDK。请在创建项目前确认所选版本有匹配的标签。
+用 `reel init` 创建的项目从 crates.io 引用 [`bombyx-contract`](https://crates.io/crates/bombyx-contract) 和 [`bombyx-contract-test`](https://crates.io/crates/bombyx-contract-test)，版本与已安装的 Reel 一致。
 
 ## 使用本地合约 SDK
 
