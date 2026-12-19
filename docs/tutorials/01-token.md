@@ -5,7 +5,7 @@
 
 ## 准备工作
 
-- [安装指南](../developers/installation.md)：v0.2.0 的 Reel 和 bombyxd、Git、Rust 及 `wasm32v1-none`。
+- [安装指南](../developers/installation.md)：v0.3.0 的 Reel 和 bombyxd、Git、Rust 及 `wasm32v1-none`。
 - Bash、curl 和 jq，本机端口 18545 和 18575 空闲。第 3 篇还需 Node.js 20.19 或更新版本及 npm。
 - 五篇教程在同一终端依次运行。
 
@@ -31,7 +31,7 @@ test stale_allowance_returns_one_hundred_one ... ok
 test failed_transfer_from_rolls_back_the_allowance_write ... ok
 ```
 
-[BRC-1](https://github.com/BombyxNetwork/bombyx/blob/v0.2.0/chain/contracts/standards/brc1/src/lib.rs) 是一个 `#[program]` 模块。每个 `pub fn` 是一条指令，按顺序从 0 编号。账户数据是一个 `#[state]` 结构体：
+[BRC-1](https://github.com/BombyxNetwork/bombyx/blob/v0.3.0/chain/contracts/standards/brc1/src/lib.rs) 是一个 `#[program]` 模块。每个 `pub fn` 是一条指令，按顺序从 0 编号。账户数据是一个 `#[state]` 结构体：
 
 ```rust
 #[state(tag = b'A')]
@@ -159,7 +159,7 @@ done
   ok  mint tag/decimals = 4d08
 ```
 
-`4d08` 由铸币标签 `M` 和小数位数 `8` 组成。[`init_mint`](https://github.com/BombyxNetwork/bombyx/blob/v0.2.0/chain/contracts/standards/brc1/src/lib.rs) 要求权限人签名；创建持币账户无需签名，任何人都可代付押金。
+`4d08` 由铸币标签 `M` 和小数位数 `8` 组成。[`init_mint`](https://github.com/BombyxNetwork/bombyx/blob/v0.3.0/chain/contracts/standards/brc1/src/lib.rs) 要求权限人签名；创建持币账户无需签名，任何人都可代付押金。
 
 ```rust
 pub fn init_mint(ctx: &Ctx, accounts: &mut InitMint, tag: Bytes<32>, authority: Id, decimals: u8) -> Result {
@@ -187,7 +187,7 @@ reel --json logs "$TX_XFER" | jq -r '.receipt.logs[0] | "\(.event) amount=\(.fie
 transfer amount=400
 ```
 
-Alice 持有 600、Bob 持有 400 个基本单位；`u64_at "$MINT" 33` 读取供应量。[`transfer`](https://github.com/BombyxNetwork/bombyx/blob/v0.2.0/chain/contracts/standards/brc1/src/lib.rs) 在处理函数运行前检查其账户：
+Alice 持有 600、Bob 持有 400 个基本单位；`u64_at "$MINT" 33` 读取供应量。[`transfer`](https://github.com/BombyxNetwork/bombyx/blob/v0.3.0/chain/contracts/standards/brc1/src/lib.rs) 在处理函数运行前检查其账户：
 
 ```rust
 #[derive(Accounts)]

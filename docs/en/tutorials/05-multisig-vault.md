@@ -83,7 +83,7 @@ check 'seq/approvals' "$(u64_at "$VAULT" 3)/$(hex_at "$PROP" 81 1)" 1/01
   ok  seq/approvals = 1/01
 ```
 
-[Proposal creation](https://github.com/BombyxNetwork/bombyx/blob/v0.2.0/chain/contracts/standards/multisig/src/lib.rs) advances the vault sequence and records the proposer's approval, so the bitmap starts at `01`.
+[Proposal creation](https://github.com/BombyxNetwork/bombyx/blob/v0.3.0/chain/contracts/standards/multisig/src/lib.rs) advances the vault sequence and records the proposer's approval, so the bitmap starts at `01`.
 
 ```rust
 let seq = vault.seq;
@@ -110,7 +110,7 @@ check 'early vault unchanged' "$(balance_of "$VAULT")" $((VMIN + 500000000))
   ok  early vault unchanged = 500540000
 ```
 
-[`execute`](https://github.com/BombyxNetwork/bombyx/blob/v0.2.0/chain/contracts/standards/multisig/src/lib.rs) checks the deadline and approval count before paying out.
+[`execute`](https://github.com/BombyxNetwork/bombyx/blob/v0.3.0/chain/contracts/standards/multisig/src/lib.rs) checks the deadline and approval count before paying out.
 
 ```rust
 pub fn execute(ctx: &Ctx, accounts: &mut Execute) -> Result {

@@ -14,7 +14,7 @@ id = "counter-init"
 call = "counter"
 instruction = "init"
 args = { owner = "$signer" }
-deposit = "counter:min:56"
+deposit = "counter:min:40"
 
 [[step]]
 id = "counter-bump"

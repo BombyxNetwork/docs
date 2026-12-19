@@ -40,7 +40,7 @@ OFFER_MIN=$(min_bal 187)
 HOLDER_MIN=$(min_bal 73)
 ```
 
-[CPI 辅助函数](https://github.com/BombyxNetwork/bombyx/blob/v0.2.0/chain/contracts/standards/escrow/src/lib.rs)只能传递父调用已声明的账户，也不能增加写权限。
+[CPI 辅助函数](https://github.com/BombyxNetwork/bombyx/blob/v0.3.0/chain/contracts/standards/escrow/src/lib.rs)只能传递父调用已声明的账户，也不能增加写权限。
 
 ```rust
 fn brc1_transfer(ctx: &Ctx, program: Acc, from: Acc, to: Acc, amount: u64, signer: Option<&[&[u8]]>) -> Result {
@@ -98,7 +98,7 @@ check 'holder authority is offer' "$(hex_at "$HOLDER" 33 32)" "$OFFER"
 
 ## 4. 以报价 PDA 身份签名并结算
 
-在 [`settle`](https://github.com/BombyxNetwork/bombyx/blob/v0.2.0/chain/contracts/standards/escrow/src/lib.rs) 中传入 `&[seeds]` 即以报价 PDA 身份签名，BRC-1 因此释放代币并关闭持币账户。
+在 [`settle`](https://github.com/BombyxNetwork/bombyx/blob/v0.3.0/chain/contracts/standards/escrow/src/lib.rs) 中传入 `&[seeds]` 即以报价 PDA 身份签名，BRC-1 因此释放代币并关闭持币账户。
 
 ```rust
 let seeds: &[&[u8]] = &[b"offer", &offer.maker, &offer.tag];

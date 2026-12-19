@@ -131,7 +131,7 @@ request_digest = H(GATEWAY_REQUEST, chain_id ‖ 矿池地址 ‖ u32 长度 ‖
 |---|---|---|
 | 0 | 392 | 区块头编码（`HEADER_LEN`） |
 | 392 | 2 | 版本 u16 LE：证书版本，或 `0x8005` = 明文见证份额（§3.3b） |
-| 298 | ≤ 237 568 / ≤ 522 262 | 证书证明字节（`MAX_CERTIFICATE_BYTES` = 232 KiB）或明文见证（`MAX_PLAIN_SHARE_BYTES`），到请求体末尾 |
+| 394 | ≤ 237 568 / ≤ 522 262 | 证书证明字节（`MAX_CERTIFICATE_BYTES` = 232 KiB）或明文见证（`MAX_PLAIN_SHARE_BYTES`），到请求体末尾 |
 
 请求体上限 `MAX_SHARE_BODY` = 392 + 2 + max(237 568, 522 262) = 522 656 字节。
 

@@ -52,4 +52,4 @@ brc1_transfer(ctx, token_program, holder, dst, amount, seeds)?;
 - 调用前检查被调用方的程序 ID，如 `address = offer.program`。调用者可以传入任何程序。
 - 被调用方读取你修改过的 `Account<T>` 前，先调用 `account.save()`。否则修改在处理函数返回时才保存。
 
-参见[托管合约源码](https://github.com/BombyxNetwork/bombyx/blob/v0.2.0/chain/contracts/standards/escrow/src/lib.rs)和[跨程序调用教程](../tutorials/04-cross-program-calls.md)。
+参见[托管合约源码](https://github.com/BombyxNetwork/bombyx/blob/v0.3.0/chain/contracts/standards/escrow/src/lib.rs)和[跨程序调用教程](../tutorials/04-cross-program-calls.md)。

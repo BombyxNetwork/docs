@@ -40,7 +40,7 @@ OFFER_MIN=$(min_bal 187)
 HOLDER_MIN=$(min_bal 73)
 ```
 
-The [CPI helper](https://github.com/BombyxNetwork/bombyx/blob/v0.2.0/chain/contracts/standards/escrow/src/lib.rs) can only pass accounts the parent call declared, with no extra write access.
+The [CPI helper](https://github.com/BombyxNetwork/bombyx/blob/v0.3.0/chain/contracts/standards/escrow/src/lib.rs) can only pass accounts the parent call declared, with no extra write access.
 
 ```rust
 fn brc1_transfer(ctx: &Ctx, program: Acc, from: Acc, to: Acc, amount: u64, signer: Option<&[&[u8]]>) -> Result {
@@ -98,7 +98,7 @@ check 'holder authority is offer' "$(hex_at "$HOLDER" 33 32)" "$OFFER"
 
 ## 4. Sign as the offer PDA and settle
 
-In [`settle`](https://github.com/BombyxNetwork/bombyx/blob/v0.2.0/chain/contracts/standards/escrow/src/lib.rs), passing `&[seeds]` signs as the offer PDA, so BRC-1 releases the tokens and closes the holder.
+In [`settle`](https://github.com/BombyxNetwork/bombyx/blob/v0.3.0/chain/contracts/standards/escrow/src/lib.rs), passing `&[seeds]` signs as the offer PDA, so BRC-1 releases the tokens and closes the holder.
 
 ```rust
 let seeds: &[&[u8]] = &[b"offer", &offer.maker, &offer.tag];

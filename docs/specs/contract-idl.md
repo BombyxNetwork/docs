@@ -52,8 +52,9 @@ fn transfer(ctx: &Ctx, from: Acc, to: Acc, amount: u64) -> Result { … }
 规范形式：键按下表顺序，无空白，整数为十进制 JSON 数字。
 
 ```text
-{"bombyx_idl":1,"name":N,"version":V,"instructions":[I…],"events":[E…],"errors":[R…]}
+{"bombyx_idl":2,"name":N,"version":V,"instructions":[I…],"accounts":[S…],"events":[E…],"errors":[R…]}
 I = {"tag":t,"name":n,"accounts":[{"name":a,"writable":bool,"signer":bool}…],"args":[F…]}
+S = {"name":n,"tag":t|null,"trailing":bool,"fields":[F…]}
 E = {"name":n,"topic":"<16 位十六进制>","fields":[F…]}
 F = {"name":f,"type":T}
 R = {"name":n,"code":c}
@@ -61,9 +62,10 @@ R = {"name":n,"code":c}
 
 | 字段 | 说明 |
 |---|---|
-| `bombyx_idl` | 格式版本，当前 1。读取方遇到未知版本须拒绝 |
+| `bombyx_idl` | 格式版本，当前 2。版本 1 没有 `accounts` 键。读取方接受 1 和 2，拒绝其他版本 |
 | `name` / `version` | 合约 crate 的 `CARGO_PKG_NAME` / `CARGO_PKG_VERSION`（字符集 `[A-Za-z0-9._+-]`） |
 | `instructions` | 按宏中书写顺序；`tag` 为 0–255 |
+| `accounts` | `#[state]` 账户数据布局：先列出各指令 `Account<T>` / `Uninit<T>` 用到的状态，再列 `#[program]` 模块内声明的 `#[state]`，同名只出现一次。`tag` 为类型字节或 `null`；`trailing` 允许字段后有多余字节。`instructions!` 写 `[]` |
 | `topic` | 事件主题 8 字节的十六进制（名字 ASCII 补 0） |
 | `errors.code` | 实际返回码（≥ 100）。SDK 内置错误码 1–10 不列出，见 §6 |
 
@@ -80,6 +82,10 @@ R = {"name":n,"code":c}
 | `id` | 32 字节（账户 / 程序 / 地址 ID） | `Id` | `&Id` |
 | `bytes(N)` | `len:u8 ‖ 字节`，len ≤ N（超出 → `BAD_INSTRUCTION`） | `&[u8]` | 不允许 |
 | `array(N)` | N 字节原样 | `[u8; N]` | `&[u8; N]` |
+
+### 账户数据
+
+账户数据 = `tag:u8`（非 `null` 时）`‖ 字段1 ‖ 字段2 ‖ …`，小端，无长度前缀。`bytes(N)` 固定占 `1 + N` 字节：长度字节加补零的值。长度恰好相等（或 `trailing` 时更长）且首字节等于 `tag` 即匹配。解码方取唯一匹配的带 tag 布局；没有带 tag 的匹配时，须恰好一个无 tag 布局匹配，否则不解码。
 
 ## 5. 事件
 

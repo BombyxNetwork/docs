@@ -5,7 +5,7 @@ Later tutorials reuse this node, mint and accounts.
 
 ## Prerequisites
 
-- [Installation](../developers/installation.md): Reel and bombyxd v0.2.0, Git, Rust and `wasm32v1-none`.
+- [Installation](../developers/installation.md): Reel and bombyxd v0.3.0, Git, Rust and `wasm32v1-none`.
 - Bash with curl and jq, and ports 18545 and 18575 free. Tutorial 3 also needs Node.js 20.19 or later and npm.
 - Run all five tutorials in order in one shell.
 
@@ -31,7 +31,7 @@ test stale_allowance_returns_one_hundred_one ... ok
 test failed_transfer_from_rolls_back_the_allowance_write ... ok
 ```
 
-[BRC-1](https://github.com/BombyxNetwork/bombyx/blob/v0.2.0/chain/contracts/standards/brc1/src/lib.rs) is one `#[program]` module. Each `pub fn` is an instruction, numbered in order from 0. Account data is a `#[state]` struct:
+[BRC-1](https://github.com/BombyxNetwork/bombyx/blob/v0.3.0/chain/contracts/standards/brc1/src/lib.rs) is one `#[program]` module. Each `pub fn` is an instruction, numbered in order from 0. Account data is a `#[state]` struct:
 
 ```rust
 #[state(tag = b'A')]
@@ -159,7 +159,7 @@ done
   ok  mint tag/decimals = 4d08
 ```
 
-`4d08` is the mint tag `M` plus decimals `8`. [`init_mint`](https://github.com/BombyxNetwork/bombyx/blob/v0.2.0/chain/contracts/standards/brc1/src/lib.rs) requires the authority's signature; holder creation does not, so anyone can fund a holder.
+`4d08` is the mint tag `M` plus decimals `8`. [`init_mint`](https://github.com/BombyxNetwork/bombyx/blob/v0.3.0/chain/contracts/standards/brc1/src/lib.rs) requires the authority's signature; holder creation does not, so anyone can fund a holder.
 
 ```rust
 pub fn init_mint(ctx: &Ctx, accounts: &mut InitMint, tag: Bytes<32>, authority: Id, decimals: u8) -> Result {
@@ -187,7 +187,7 @@ reel --json logs "$TX_XFER" | jq -r '.receipt.logs[0] | "\(.event) amount=\(.fie
 transfer amount=400
 ```
 
-Alice holds 600 and Bob 400 base units; `u64_at "$MINT" 33` reads the supply. [`transfer`](https://github.com/BombyxNetwork/bombyx/blob/v0.2.0/chain/contracts/standards/brc1/src/lib.rs) checks its accounts before the handler runs:
+Alice holds 600 and Bob 400 base units; `u64_at "$MINT" 33` reads the supply. [`transfer`](https://github.com/BombyxNetwork/bombyx/blob/v0.3.0/chain/contracts/standards/brc1/src/lib.rs) checks its accounts before the handler runs:
 
 ```rust
 #[derive(Accounts)]

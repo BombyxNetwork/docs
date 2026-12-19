@@ -9,7 +9,7 @@
 
 ## 1. 导出 IDL 并编译生成的客户端
 
-[BRC-1 合约](https://github.com/BombyxNetwork/bombyx/blob/v0.2.0/chain/contracts/standards/brc1/src/lib.rs)在其 `#[program]` 模块中声明 `#[event]` 结构体和一个 `#[error_code]` 枚举。它们作为 JSON IDL 嵌入 Wasm 的 `bombyx.idl` 段。
+[BRC-1 合约](https://github.com/BombyxNetwork/bombyx/blob/v0.3.0/chain/contracts/standards/brc1/src/lib.rs)在其 `#[program]` 模块中声明 `#[event]` 结构体和一个 `#[error_code]` 枚举。它们作为 JSON IDL 嵌入 Wasm 的 `bombyx.idl` 段。
 
 ```rust
 #[event]

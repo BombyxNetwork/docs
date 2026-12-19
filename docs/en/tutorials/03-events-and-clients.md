@@ -9,7 +9,7 @@ Generate a TypeScript client from the token's IDL, send 25 token base units thro
 
 ## 1. Export IDL and compile the generated client
 
-The [BRC-1 contract](https://github.com/BombyxNetwork/bombyx/blob/v0.2.0/chain/contracts/standards/brc1/src/lib.rs) declares `#[event]` structs and a `#[error_code]` enum in its `#[program]` module. They are embedded as JSON IDL in the Wasm section `bombyx.idl`.
+The [BRC-1 contract](https://github.com/BombyxNetwork/bombyx/blob/v0.3.0/chain/contracts/standards/brc1/src/lib.rs) declares `#[event]` structs and a `#[error_code]` enum in its `#[program]` module. They are embedded as JSON IDL in the Wasm section `bombyx.idl`.
 
 ```rust
 #[event]

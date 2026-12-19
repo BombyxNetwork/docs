@@ -83,7 +83,7 @@ check 'seq/approvals' "$(u64_at "$VAULT" 3)/$(hex_at "$PROP" 81 1)" 1/01
   ok  seq/approvals = 1/01
 ```
 
-[创建提案](https://github.com/BombyxNetwork/bombyx/blob/v0.2.0/chain/contracts/standards/multisig/src/lib.rs)会推进金库序号并记录提案人的批准，因此位图初始为 `01`。
+[创建提案](https://github.com/BombyxNetwork/bombyx/blob/v0.3.0/chain/contracts/standards/multisig/src/lib.rs)会推进金库序号并记录提案人的批准，因此位图初始为 `01`。
 
 ```rust
 let seq = vault.seq;
@@ -110,7 +110,7 @@ check 'early vault unchanged' "$(balance_of "$VAULT")" $((VMIN + 500000000))
   ok  early vault unchanged = 500540000
 ```
 
-[`execute`](https://github.com/BombyxNetwork/bombyx/blob/v0.2.0/chain/contracts/standards/multisig/src/lib.rs) 在付款前检查截止高度和批准数。
+[`execute`](https://github.com/BombyxNetwork/bombyx/blob/v0.3.0/chain/contracts/standards/multisig/src/lib.rs) 在付款前检查截止高度和批准数。
 
 ```rust
 pub fn execute(ctx: &Ctx, accounts: &mut Execute) -> Result {
