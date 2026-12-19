@@ -1,7 +1,6 @@
 # Call another program
 
-Exchange 300 token base units for 0.5 BOMX through an escrow contract that calls BRC-1.
-First submit a failing creation to observe rollback, then create and settle the offer.
+Swap 300 token units for 0.5 BOMX through an escrow contract that calls BRC-1, after first watching a failed call roll back.
 
 ## Prerequisites
 
@@ -10,8 +9,7 @@ First submit a failing creation to observe rollback, then create and settle the 
 
 ## 1. Build and deploy the escrow contract
 
-Copy the [escrow project](code/04-cross-program-calls/Cargo.toml): its [contract](code/04-cross-program-calls/src/lib.rs) is the standard escrow swap.
-Stay in the same shell so that the token program and holder IDs are still available.
+Copy the [escrow project](code/04-cross-program-calls/Cargo.toml); its [contract](code/04-cross-program-calls/src/lib.rs) is the standard escrow swap.
 
 ```bash
 cp -R "$D/docs/docs/en/tutorials/code/04-cross-program-calls" "$D/escrow"
@@ -30,12 +28,9 @@ test create_requires_maker_and_refunds_deposit ... ok
 program …
 ```
 
-`reel test` builds the Wasm and checks that the maker must sign. Export its IDL for the low-level call below.
-`reel deploy --no-idl` skips on-chain IDL registration. Reel can still use the IDL in the local Wasm.
-
 ## 2. Derive accounts and test rollback
 
-Derive the offer under the escrow program and the token holder under BRC-1.
+The offer belongs to `$EP`. Its token holder belongs to BRC-1 with the offer PDA, which has no private key, as authority, so escrow must call BRC-1 to move the tokens.
 
 ```bash
 ZERO=$(printf '0%.0s' {1..64})
@@ -45,14 +40,7 @@ OFFER_MIN=$(min_bal 187)
 HOLDER_MIN=$(min_bal 73)
 ```
 
-The offer's owner program is `$EP`, and its data uses 187 bytes.
-The holder's owner program is `$TP`, but its stored token authority is the offer PDA.
-Only BRC-1 can write the holder's data. Escrow must call BRC-1 to move those tokens.
-The two storage deposits total 1,060,000 atom.
-
-Read the CPI forwarding helper to see which permissions the callee receives.
-
-[Source on GitHub](https://github.com/BombyxNetwork/bombyx/blob/v0.1.1/chain/contracts/standards/escrow/src/lib.rs)
+The [CPI helper](https://github.com/BombyxNetwork/bombyx/blob/v0.2.0/chain/contracts/standards/escrow/src/lib.rs) can only pass accounts the parent call declared, with no extra write access.
 
 ```rust
 fn brc1_transfer(ctx: &Ctx, program: Acc, from: Acc, to: Acc, amount: u64, signer: Option<&[&[u8]]>) -> Result {
@@ -65,12 +53,7 @@ fn brc1_transfer(ctx: &Ctx, program: Acc, from: Acc, to: Acc, amount: u64, signe
 }
 ```
 
-`from` and `to` must already be available and writable in the parent call.
-The CPI cannot introduce an undeclared account or turn a read-only account into a writable one.
-During creation, the empty PDA signer list leaves the transaction signers available to BRC-1.
-Alice signs the top-level escrow call, and BRC-1 checks her signature against the source holder.
-
-Ask escrow to move 601 units even though Alice holds 600; the inner BRC-1 transfer will reject it.
+Ask escrow to move 601 units while Alice holds 600. `raw_call` submits without simulating, so the failure lands on chain.
 
 ```bash
 TX_CPI_BAD=$(raw_call "$EP" alice --fuel 10000000 \
@@ -95,17 +78,9 @@ check 'CPI deposit refund' "$(receipt "$TX_CPI_BAD" | jq -r '.appended[0].amount
   ok  CPI deposit refund = 1060000
 ```
 
-Before that transfer, escrow has already created the offer and called BRC-1 to create its holder.
-Code 5 is `INSUFFICIENT`. Both newly created accounts disappear, Alice keeps 600 units, and the deposit is refunded.
-`reel call` always simulates first. Here `raw_call` runs `bombyxd contract call` with a 10,000,000 fuel limit to submit the failing transaction and obtain a receipt.
-The failed transaction still pays its fee.
-
-A CPI failure aborts the whole call; this VM does not provide a catch-and-continue branch.
-State and withdrawals roll back. Diagnostic logs recorded before a failure remain in the report.
+Code 5 is `INSUFFICIENT`. A failed CPI aborts the whole transaction: the new accounts roll back and the deposit is refunded, but the fee is paid.
 
 ## 3. Create a funded offer
-
-Create the same offer again with a quantity Alice can supply.
 
 ```bash
 reel --key "$D/alice" call "$EP" create tag=text:x "maker=$ALICE" give_amount=300 \
@@ -121,34 +96,21 @@ check 'holder authority is offer' "$(hex_at "$HOLDER" 33 32)" "$OFFER"
   ok  holder authority is offer = …
 ```
 
-Alice's balance falls to 300 and the escrow holder receives 300.
-The offer retains 587,000 atom for its own storage; 473,000 atom funds the holder's storage.
-The holder's authority field equals `$OFFER`, which has no private key.
-
 ## 4. Sign as the offer PDA and settle
 
-Use the saved maker and tag to prove the offer's PDA when escrow releases tokens.
-
-[Source on GitHub](https://github.com/BombyxNetwork/bombyx/blob/v0.1.1/chain/contracts/standards/escrow/src/lib.rs)
+In [`settle`](https://github.com/BombyxNetwork/bombyx/blob/v0.2.0/chain/contracts/standards/escrow/src/lib.rs), passing `&[seeds]` signs as the offer PDA, so BRC-1 releases the tokens and closes the holder.
 
 ```rust
-    let seeds: &[&[u8]] = &[b"offer", &maker, &tag[..tl]];
-    if q > 0 {
-        brc1_transfer(ctx, token_program, holder, dst, q, Some(seeds))?;
-    }
-    let mut b = Buf::new(BRC1_CLOSE_ACCOUNT);
-    b.id(&maker);
-    ctx.invoke(token_program, &[(holder, true)], b.bytes(), &[seeds])?;
-    Ok(q)
+let seeds: &[&[u8]] = &[b"offer", &offer.maker, &offer.tag];
+if amount > 0 {
+    brc1_transfer(ctx, token_program, holder, dst, amount, Some(seeds))?;
 }
+let mut b = Buf::new(BRC1_CLOSE_ACCOUNT);
+b.id(&offer.maker);
+ctx.invoke(token_program, &[(holder, true)], b.bytes(), &[seeds])?;
 ```
 
-This excerpt is from `settle`, which reads `maker` and `tag` from the offer record.
-Passing `&[seeds]` adds the escrow program's proved offer PDA to the callee's signer set.
-BRC-1 therefore accepts the holder's authority without an offer private key.
-The settlement uses the holder's entire token balance, then closes it and refunds its storage to the maker.
-
-Pay the requested BOMX into the offer and receive tokens in Bob's holder.
+Bob pays 0.5 BOMX into the offer and receives the tokens.
 
 ```bash
 TX_TAKE=$(reel --json --key "$D/bob" call "$EP" take \
@@ -175,16 +137,7 @@ out 50587000 atom …
   ok  take event = taken amount=300
 ```
 
-The receipt includes three logs: BRC-1 `transfer`, BRC-1 `close`, then escrow `taken`.
-The `log_programs` assertion checks their sources in that order.
-`reel logs` decodes the top-level `taken` event. The first two entries in `$D/take.json` contain raw `data_hex` and label `$TP` as their source in `program`.
-
-The [explorer API](../specs/explorer-api.md) decodes each log using its source program's IDL and includes `event.program`.
-For this deployment, provide the escrow IDL through the explorer's IDL directory to decode `taken`; BRC-1 retained its IDL on chain.
-The CLI output above does not require starting an explorer.
-
-Bob ends with 725 units. Both the offer and its holder are deleted after their balances and data are cleared.
-The holder's storage refund and the offer's remaining balance go to Alice as appended outputs.
+The receipt logs BRC-1 `transfer`, BRC-1 `close`, then escrow `taken`; the [explorer API](../specs/explorer-api.md) decodes each with its source program's IDL. Both accounts close and their remaining balances go to Alice.
 
 ## Next steps
 

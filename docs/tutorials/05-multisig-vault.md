@@ -1,7 +1,6 @@
 # 多签金库
 
-创建一个三人中需要两人批准的金库，存入 5 BOMX，并提议提取 2 BOMX。
-用另一笔交易取得第二份批准，然后执行已保存的提案。
+创建三人中需两人批准的金库，存入 5 BOMX，然后提议、批准并执行一笔 2 BOMX 的提款。
 
 ## 准备工作
 
@@ -10,8 +9,7 @@
 
 ## 1. 构建基于提案的金库
 
-复制[多签项目](../en/tutorials/code/05-multisig-vault/Cargo.toml)，让成员可以异步批准，无需在同一笔交易中收集全部签名。
-其中的[合约](../en/tutorials/code/05-multisig-vault/src/lib.rs)实现了标准多签金库。
+复制[多签项目](../en/tutorials/code/05-multisig-vault/Cargo.toml)，其中的[合约](../en/tutorials/code/05-multisig-vault/src/lib.rs)实现了标准多签金库，成员可在不同交易中分别批准。
 
 ```bash
 cp -R "$D/docs/docs/en/tutorials/code/05-multisig-vault" "$D/multisig"
@@ -30,13 +28,9 @@ test two_of_three_withdrawal ... ok
 program …
 ```
 
-宿主机测试使用同一份 Wasm 验证创建、提案、批准和执行。
-将 IDL 保存在本地，用它来编码提前执行的请求并解码错误。
-下文的节点调用还会验证实际交易签名和追加的付款输出。
-
 ## 2. 选择成员和门槛
 
-依次编码三个 32 字节的成员 ID，再用五个全零槽位补齐固定长度为 256 字节的参数。
+`members` 是固定 256 字节的参数：三个 32 字节 ID 加五个全零槽位。创建者是第一名成员，必须签名。
 
 ```bash
 VAULT=$(pda "$MP" --seed text:msig --seed "id:$ALICE" --seed text:ops)
@@ -51,9 +45,7 @@ check 'vault header' "$(hex_at "$VAULT" 0 3)" 560203
   ok  vault header = 560203
 ```
 
-`560203` 分别表示金库标签 `V`、门槛 2 和成员数 3。
-第一名成员是创建者，必须为创建操作签名。
-金库 PDA 使用 `msig`、创建者 ID 和 `ops` 作为种子，140 字节的存储押金为 540,000 atom。
+`560203` 表示标签 `V`、门槛 2、成员数 3。成员索引即其在批准位图中的位。
 
 | 金库字段 | 字节偏移 | 用途 |
 |---|---|---|
@@ -64,12 +56,7 @@ check 'vault header' "$(hex_at "$VAULT" 0 3)" 560203
 | 标签字段 | 11 | 长度加 32 字节的容量 |
 | 成员 | 44 | 有序的 32 字节 ID |
 
-批准位图为每个成员索引分配一位，因此成员顺序很重要。
-合约会拒绝重复成员，以及有效成员后的非零填充。
-
 ## 3. 存入 BOMX
-
-通过 `deposit` 指令向现有金库存入资金，保留原有存储押金。
 
 ```bash
 reel --key "$D/carol" call "$MP" deposit --account "vault=$VAULT" --deposit vault:500000000 >/dev/null
@@ -80,12 +67,9 @@ check 'funded vault' "$(balance_of "$VAULT")" $((VMIN + 500000000))
   ok  funded vault = 500540000
 ```
 
-此时账户余额为 500,540,000 atom，包含 5 BOMX 和存储押金。
-`deposit` 处理函数负责验证金库，余额在执行前由交易的存款字段增加。
-
 ## 4. 创建提款提案
 
-首个提案使用序号零，操作类型零表示提取原生 BOMX。
+操作类型 0 表示向 `to` 提取原生 BOMX；`expiry` 是账本高度。
 
 ```bash
 PROP=$(pda "$MP" --seed text:prop --seed "id:$VAULT" --seed u64:0)
@@ -99,34 +83,17 @@ check 'seq/approvals' "$(u64_at "$VAULT" 3)/$(hex_at "$PROP" 81 1)" 1/01
   ok  seq/approvals = 1/01
 ```
 
-此时 `program` 和 `from` 都是全零 ID，`to` 是 Dave 的钱包地址。
-`expiry` 表示账本高度。教程明确指定截止高度为 100000，该值没有默认设置。
-提案占用 187 字节，需要 587,000 atom 的存储押金。
-
-创建提案时，程序先更新金库序号，再写入提案。
-
-[查看 GitHub 源码](https://github.com/BombyxNetwork/bombyx/blob/v0.1.1/chain/contracts/standards/multisig/src/lib.rs)
+[创建提案](https://github.com/BombyxNetwork/bombyx/blob/v0.2.0/chain/contracts/standards/multisig/src/lib.rs)会推进金库序号并记录提案人的批准，因此位图初始为 `01`。
 
 ```rust
-    let seq = vault.read_u64(V_SEQ);
-    vault.write_u64(V_SEQ, seq.checked_add(1).ok_or(Error::OVERFLOW)?);
-    let vid = vault.id();
-    proposal.create_pda(&[b"prop", &vid, &seq.to_le_bytes()], PROP_LEN)?;
-    proposal.write_u8(0, b'P');
-    proposal.write(P_VAULT, &vid);
-    proposal.write_u64(P_SEQ, seq);
-    proposal.write(P_PROPOSER, &proposer);
-    proposal.write_u64(P_EXPIRY, expiry);
-    proposal.write_u8(P_BITS, bit);
+let seq = vault.seq;
+vault.seq = seq.checked_add(1).ok_or(Error::OVERFLOW)?;
+let vid = vault.id();
+let data = Proposal { vault: vid, seq, proposer, expiry, bits: bit, action, program, from, to, amount };
+proposal.init(&[b"prop", &vid, &seq.to_le_bytes()], data)?;
 ```
 
-交易具有原子性，因此即使写入序号后失败，也不会消耗序号。
-提案人自动投出第一票。
-Alice 的成员索引为零，因此批准位图为 `01`，金库的下一序号变为 1。
-
 ## 5. 拒绝批准数不足的执行请求
-
-只获得 Alice 的批准时尝试执行，并查看自定义错误。
 
 ```bash
 TX_EARLY=$(raw_call "$MP" carol --account "$VAULT:w" --account "$PROP:w" --ix "$(enc multisig execute)" --fuel 1000000)
@@ -143,31 +110,20 @@ check 'early vault unchanged' "$(balance_of "$VAULT")" $((VMIN + 500000000))
   ok  early vault unchanged = 500540000
 ```
 
-错误码 103 表示 `BELOW_THRESHOLD`。
-提案仍可使用，金库余额保持在 500,540,000 atom。
-和托管示例一样，`raw_call` 用 `bombyxd contract call` 指定燃料预算并提交交易。普通的 `reel call` 会在模拟阶段停止。
-
-执行处理函数会在提款前检查截止高度和批准数。
-
-[查看 GitHub 源码](https://github.com/BombyxNetwork/bombyx/blob/v0.1.1/chain/contracts/standards/multisig/src/lib.rs)
+[`execute`](https://github.com/BombyxNetwork/bombyx/blob/v0.2.0/chain/contracts/standards/multisig/src/lib.rs) 在付款前检查截止高度和批准数。
 
 ```rust
-fn execute(ctx: &Ctx, vault: Acc, proposal: Acc) -> Result {
-    let (vault, n) = load_vault(ctx, vault)?;
-    let prop = load_proposal(ctx, vault, proposal)?;
-    require!(ctx.height() <= prop.read_u64(P_EXPIRY), Error::BAD_TIMING);
-    require!(count(prop.read_u8(P_BITS), n) >= vault.read_u8(V_THRESHOLD), BELOW_THRESHOLD);
-    let (to, amount) = (prop.read_id(P_TO), prop.read_u64(P_AMOUNT));
-    if prop.read_u8(P_ACTION) == ACT_WITHDRAW {
-        vault.withdraw(&to, amount)?;
+pub fn execute(ctx: &Ctx, accounts: &mut Execute) -> Result {
+    let Execute { vault, proposal } = accounts;
+    require!(ctx.height() <= proposal.expiry, Error::BAD_TIMING);
+    require!(count(proposal.bits, vault.n) >= vault.threshold, MultisigError::BelowThreshold);
+    if proposal.action == ACT_WITHDRAW {
+        vault.acc().withdraw(&proposal.to, proposal.amount)?;
 ```
-
-节选到代币操作分支之前为止。编译合约时请使用完整源码。
-提取原生币会创建追加的付款输出，无需修改 Dave 的合约账户。
 
 ## 6. 批准、执行并检查付款
 
-让 Bob 记录第二份批准，再由 Carol 提交执行请求。
+Bob 批准后，任何付费人（这里是 Carol）都可以执行。
 
 ```bash
 reel --key "$D/bob" call "$MP" approve "member=$BOB" \
@@ -199,14 +155,7 @@ out 587000 atom …
   ok  token supply conserved = 1025
 ```
 
-位图变为 `03`，表示成员的第零位和第一位均已置位。
-最终回执向 Dave 支付 200,000,000 atom，并把提案的 587,000 atom 押金退给 Alice。
-金库保留包含存储押金在内的 300,540,000 atom，提案会被删除。
-
-批准时金库只读、提案可写，执行时两者都必须可写，以便付款和关闭提案。
-批准数达到金库记录的门槛后，提交执行请求的付费人无需再投一票。
-
-停止本地节点和钱包服务。项目和回执保留在 `$D` 中。
+Dave 以追加输出收到 2 BOMX，提案关闭，押金退还给 Alice。
 
 ```bash
 stop_tutorial

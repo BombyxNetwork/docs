@@ -1,107 +1,89 @@
-# 合约
+# 程序结构
 
-Bombyx 合约用 Rust 编写并编译为 WebAssembly。如果你了解 Solana，会觉得这套账户模型很熟悉：程序是无状态的代码，状态保存在由程序拥有的独立账户中。
+Bombyx 程序是编译为 WebAssembly 的 Rust crate。程序本身不保存状态，而是读写[账户](../developers/accounts.md)。下面是 `reel init` 生成的完整 `src/lib.rs`：
 
-支付和 AI 订单不使用合约。它们仍保留在未花费输出中，遵循固定的共识规则。合约是与之并列的第二种状态，BOMX 通过存入和提取在两者之间转移。
+```rust
+#![cfg_attr(target_arch = "wasm32", no_std)]
+
+use bombyx_contract::prelude::*;
+
+#[program]
+pub mod counter {
+    use super::*;
+
+    pub fn init(_ctx: &Ctx, accounts: &mut Init, owner: Id) -> Result {
+        accounts.counter.init(&[b"counter", &owner], Counter { owner, value: 0 })?;
+        Ok(())
+    }
+
+    pub fn bump(ctx: &Ctx, accounts: &mut Bump, by: u64) -> Result {
+        let counter = &mut accounts.counter;
+        counter.value = counter.value.checked_add(by).ok_or(Error::OVERFLOW)?;
+        emit!(ctx, BumpedEvent { counter: counter.id(), value: counter.value })
+    }
+
+    #[state]
+    pub struct Counter {
+        pub owner: Id,
+        pub value: u64,
+    }
+
+    #[derive(Accounts)]
+    pub struct Init {
+        pub counter: Uninit<Counter>,
+    }
+
+    #[derive(Accounts)]
+    pub struct Bump {
+        #[account(mut, constraint = ctx.is_signer(&counter.owner) @ CounterError::NotOwner)]
+        pub counter: Account<Counter>,
+    }
+
+    #[event]
+    pub struct BumpedEvent {
+        pub counter: Id,
+        pub value: u64,
+    }
+
+    #[error_code]
+    pub enum CounterError {
+        NotOwner,
+    }
+}
+```
+
+## 指令
+
+`#[program]` 模块中的每个 `pub fn` 都是一条指令，按顺序从 0 编号。其他函数是私有辅助函数。
+
+处理函数依次接收 `ctx: &Ctx`、指令的账户，然后是参数。返回 `Err` 即失败。失败的调用不改变任何状态。
 
 ## 账户
 
-每个账户都有：
+`#[derive(Accounts)]` 按顺序列出指令需要的账户。这些账户在处理函数运行前完成检查。
 
-| 字段 | 含义 |
+| 字段类型 | 含义 |
 |---|---|
-| ID | 32 字节地址 |
-| 所有者 | 允许修改该账户的程序 |
-| 余额 | 账户持有的 BOMX，以 atom 计 |
-| 数据 | 字节，最多 64 KiB |
-| 可执行 | 该账户是否为程序 |
+| `Account<T>` | 归本程序所有、保存 `T` 的账户 |
+| `Uninit<T>` | 由处理函数通过 `.init(seeds, value)` 创建的账户 |
+| `Acc` | 任意账户，不做检查 |
 
-只有所有者程序可以修改账户的数据或从中取走 BOMX。任何程序都可以向其中添加 BOMX。
+对 `Account<T>` 的修改在处理函数返回时保存。`#[account(...)]` 约束见[宏与类型](../developers/syntax.md)。
 
-### 程序
+## 状态、事件与错误
 
-部署代码会创建一个保存代码的**程序账户**，代码最大 512 KiB。程序的 ID 来自部署交易，因此把同一份代码部署两次会得到两个不同的程序。
+- `#[state]` 把结构体变为账户数据。字段按顺序存储，没有填充。
+- `#[event]` 结构体通过 `emit!` 发出。`BumpedEvent` 即事件 `bumped`。
+- `#[error_code]` 变体返回 `100 + n`，所以 `NotOwner` 的退出码是 `100`。
 
-程序**不可升级**：部署之后，任何东西都无法修改程序的代码。如果你的应用需要演进，请在第一个版本中就设计好退出机制，例如一条允许用户或管理员把资金转出的指令，以便新程序接手。
+## 规则
 
-每个程序还有一个**元数据账户**，保存其接口描述（IDL）。部署者可以更新 IDL，也可以放弃这项权利，放弃之后 IDL 即被冻结。
-
-### 程序派生账户
-
-程序派生账户（PDA）的地址由程序 ID 和最多 16 个种子（每个最多 32 字节）计算得出。它没有私钥，只有其所属程序可以创建它或代表它签名。程序使用 PDA 实现金库、代币余额，以及任何需要根据已知输入再次找到的状态。
-
-### 存储押金
-
-每个账户都必须为其占用的空间持有一个最低余额：
-
-> 最低余额 = (400 + 数据长度字节数) × 1,000 atom
-
-| 账户 | 押金 |
-|---|---|
-| 空账户 | 0.004 BOMX |
-| 100 字节，例如一个代币余额 | 0.005 BOMX |
-| 64 KiB | 约 0.66 BOMX |
-| 512 KiB 程序 | 约 5.25 BOMX |
-
-押金不是手续费。账户被删除时押金会退还给你；当一次调用使账户既无数据也无余额时，账户即被删除。不存在周期性租金。
-
-新账户在创建它的同一次调用中获得押金：交易把 BOMX 存入新地址，然后程序认领该账户。
-
-## 调用
-
-一次调用指定一个程序、它可以使用的账户（最多 31 个，每个标记为可写或只读）、指令数据（最多 16 KiB），以及可选的、向某个可写账户的一笔存入。
-
-- **签名者**是其密钥签署了交易输入的地址。程序会收到这份经过验证的列表，无需自行检查交易签名。
-- **每次操作都会检查权限。** 程序只能写入它拥有的可写账户。
-- **跨程序调用**最多可以嵌套四层。被调用的程序收到调用者账户的一个子集，并且无法获得调用者没有的写权限。同一个程序不能在调用栈中出现两次，因此不可能发生重入。
-- **提取**把账户余额转回普通输出，每次调用最多 64 个。
-- **全有或全无。** 如果任一层级发生任何失败，所有更改都会被丢弃，任何存入都会退还给发送方，但手续费照常收取。
-
-程序可以输出日志（每次调用最多 256 条，总计 16 KiB），并返回最多 1 KiB 的数据。节点会为每次调用保存一份收据，记录结果、燃料用量和日志，供客户端和浏览器使用；收据不属于共识的一部分。
-
-## 燃料
-
-每条 WebAssembly 指令和每个宿主函数都消耗**燃料（fuel）**。调用会设定燃料上限和燃料价格，并预先支付上限 × 价格。未使用的燃料不予退还，因此请根据模拟结果设定上限：`bombyxd contract call` 会先进行模拟，并为你设定上限。
-
-| 项目 | 值 |
-|---|---|
-| 最低燃料价格 | 每单位燃料 1 atom |
-| 每个区块的燃料 | 1,000,000,000 |
-| 每次调用的线性内存 | 4 MiB |
-
-燃料价格反映真实成本：加载代码、把账户写入存储、哈希和验证签名都按实测定价，使得即使一个区块装满最昂贵的调用，也能在约一秒内处理完。
-
-## 确定性
-
-每个节点对每次调用都必须得到完全相同的结果。因此：
-
-- 浮点运算、SIMD 和线程均不可用，包含浮点指令的代码无法部署。
-- 程序只能导入 Bombyx 宿主函数；除了区块高度和时间戳之外无法获取时间，也没有随机数。
-- 解释器版本和燃料表都是共识的一部分。
-
-合约可以通过宿主函数验证 ML-DSA 签名。合约签名使用独立的域，因此合约永远不会被诱骗接受交易签名。
-
-## 工具
-
-阅读 [Reel 计数器项目](../guides/contract-quickstart.md)时，从 `src/lib.rs` 开始。合约编译为 WebAssembly 时使用 `no_std`，在宿主机上运行的测试可以使用标准库。[`instructions!` 宏](../developers/syntax.md)生成入口函数，把每条指令分发给同名处理函数，并为客户端生成接口描述。
-
-客户端为每次调用提供所需的[账户](../developers/accounts.md)。在 `reel.toml` 中查看签名者和派生地址的种子，在 [`tests/sandbox.rs`](../developers/testing.md) 中测试成功与被拒绝的调用，用 [`deploy.toml`](../guides/reel.md#部署脚本) 在另一条链上重复部署。
-
-| 工具 | 用途 |
-|---|---|
-| `bombyx-contract` | 合约 SDK（Rust 库）：入口点、账户、指令、事件和 IDL 生成 |
-| `Sandbox` | 在测试中使用与节点相同的执行器运行合约 |
-| `bombyxd contract` | 创建、构建、部署、调用、模拟、读取日志和生成客户端代码 |
-| `@bombyx/sdk`、`bombyx` | 从 TypeScript 或 Python 调用合约 |
-
-根据应用需求选择[标准合约](../specs/standard-contracts.md)。
-
-- BRC-1 用于创建铸币账户与持有人账户、发行代币和管理授权额度。
-- 托管兑换合约调用 BRC-1，在交易双方之间交换代币。
-- 多签合约在从共享金库支出前收集多方批准。
+- 程序不能升级。请预留出口，例如把资金转到新程序的指令。
+- 没有浮点、线程和随机数。整数运算用 checked 版本。
+- 每次调用要么全部成功，要么全部回滚，包括[对其他程序的调用](../developers/cross-program-calls.md)。
 
 ## 下一步
 
-- [合约快速开始](../guides/contract-quickstart.md)：编写、测试并部署你的第一个合约
-- [教程](../tutorials/index.md)：代币、测试、事件、跨程序调用、多签
-- [合约 IDL](../specs/contract-idl.md) 和[标准合约](../specs/standard-contracts.md)
+- [账户与 PDA](../developers/accounts.md)
+- [测试](../developers/testing.md)
+- [安全检查清单](../developers/security.md)

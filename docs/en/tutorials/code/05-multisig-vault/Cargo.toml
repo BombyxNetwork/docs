@@ -9,10 +9,10 @@ publish = false
 crate-type = ["cdylib"]
 
 [dependencies]
-bombyx-contract = { version = "0.1.1" }
+bombyx-contract = { version = "0.2.0" }
 
 [dev-dependencies]
-bombyx-contract-test = { version = "0.1.1" }
+bombyx-contract-test = { version = "0.2.0" }
 
 [workspace]
 

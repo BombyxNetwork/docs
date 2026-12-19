@@ -1,17 +1,17 @@
 # 编写代币合约
 
-创建 BRC-1 代币，铸造 1,000 个基本单位，再向第二名持有人转账 400 个单位。
-请保持节点和当前终端会话运行，后续教程将沿用相同的铸币账户和其他账户。
+创建 BRC-1 代币，铸造 1,000 个基本单位，再向第二名持有人转账 400 个。
+后续教程沿用此节点、铸币账户和其他账户。
 
 ## 准备工作
 
-- 按[安装指南](../developers/installation.md)安装 v0.1.1 的 Reel 和 bombyxd，准备好 Git、Rust 和 `wasm32v1-none`。
-- 在空目录打开一个新的 Bash 会话，准备好 curl 和 jq，确保节点和钱包使用的本机端口 18545 和 18575 空闲。第 3 篇还需 Node.js 20.19 或更新版本及 npm。
-- 五篇教程依次在同一窗口运行。只使用本地测试资金，测试账户的密钥是公开的。
+- [安装指南](../developers/installation.md)：v0.2.0 的 Reel 和 bombyxd、Git、Rust 及 `wasm32v1-none`。
+- Bash、curl 和 jq，本机端口 18545 和 18575 空闲。第 3 篇还需 Node.js 20.19 或更新版本及 npm。
+- 五篇教程在同一终端依次运行。
 
 ## 1. 构建代币项目
 
-复制完整的[代币项目](../en/tutorials/code/01-token/Cargo.toml)。其中的[合约](../en/tutorials/code/01-token/src/lib.rs)实现了 BRC-1 代币标准。
+复制[代币项目](../en/tutorials/code/01-token/Cargo.toml)，其中的[合约](../en/tutorials/code/01-token/src/lib.rs)实现了 BRC-1。
 
 ```bash
 D=$(mktemp -d "${TMPDIR:-/tmp}/bombyx.XXXXXXXX")
@@ -31,34 +31,16 @@ test stale_allowance_returns_one_hundred_one ... ok
 test failed_transfer_from_rolls_back_the_allowance_write ... ok
 ```
 
-`reel test` 先构建 Wasm，再运行宿主机上的沙箱测试。`reel build` 列出产物和押金。测试顺序可能不同。项目与 `reel init` 一样从 crates.io 引用 0.1.1 版的合约 SDK。
-
-铸造和转账都会修改两个账户的记录，因此两个账户都声明为可写。
-
-[BRC-1 源码](https://github.com/BombyxNetwork/bombyx/blob/v0.1.1/chain/contracts/standards/brc1/src/lib.rs)
+[BRC-1](https://github.com/BombyxNetwork/bombyx/blob/v0.2.0/chain/contracts/standards/brc1/src/lib.rs) 是一个 `#[program]` 模块。每个 `pub fn` 是一条指令，按顺序从 0 编号。账户数据是一个 `#[state]` 结构体：
 
 ```rust
-instructions! {
-    instructions {
-        0 => init_mint(mint: mut; tag: bytes(32), authority: id, decimals: u8);
-        1 => init_account(mint, account: mut; owner: id);
-        2 => mint_to(mint: mut, to: mut; amount: u64);
-        3 => transfer(from: mut, to: mut; amount: u64);
-        4 => burn(mint: mut, from: mut; amount: u64);
-        5 => set_mint_authority(mint: mut; new_authority: id);
-        6 => init_metadata(mint, meta: mut; name: bytes(32), symbol: bytes(10), uri: bytes(200));
-        7 => update_metadata(meta: mut; name: bytes(32), symbol: bytes(10), uri: bytes(200));
-        8 => set_metadata_authority(meta: mut; new_authority: id);
-        9 => approve(account, allowance: mut; spender: id, expected: u64, amount: u64);
-        10 => revoke(allowance: mut; refund_to: id);
-        11 => transfer_from(allowance: mut, from: mut, to: mut; amount: u64);
-        12 => burn_from(allowance: mut, mint: mut, from: mut; amount: u64);
-        13 => close_account(account: mut; refund_to: id);
-    }
+#[state(tag = b'A')]
+pub struct TokenAccount {
+    pub mint: Id,
+    pub owner: Id,
+    pub amount: u64,
+}
 ```
-
-以上节选到事件声明前为止。继续使用刚才复制的完整项目。
-宏负责检查声明的账户和参数编码。处理函数检查归属、存储的 ID 和操作权限。
 
 | 账户 | PDA 种子 | 数据布局 |
 |---|---|---|
@@ -67,13 +49,11 @@ instructions! {
 | 授权额度 | `allow`、持币账户、获授权人 | `L`、账户:32、所有者:32、获授权人:32、数量:u64，共 105 字节 |
 | 元数据 | `meta`、铸币账户 | `D`、铸币账户:32、权限人:32、三个固定容量的字符串，共 310 字节 |
 
-代币余额存放在持币记录偏移 65 处，以小端 `u64` 编码。
-账户的 BOMX `balance` 用于存储押金，与代币数量分别记账。
-每个 ID 长 32 字节，正好等于一个种子的长度上限。
+代币余额是持币记录偏移 65 处的小端 `u64`。账户的 BOMX `balance` 仅用于存储押金。
 
 ## 2. 启动节点并部署
 
-请一次复制下面的函数。后续教程会用它们检查回执、派生地址和读取二进制字段。`raw_call` 专用于需要在链上观察失败结果的调用。
+所有教程共用的辅助函数：
 
 ```bash
 check() {
@@ -127,7 +107,7 @@ exists() { rpc getaccount "[\"$1\"]" | jq 'if . == null then 0 else 1 end'; }
 min_bal() { echo $(((400 + $1) * 1000)); }
 ```
 
-`dev:0` 是部署者和铸币权限人，也在第 3 篇给钱包转账。`dev:1`、`dev:2`、`dev:3` 分别给 Alice、Bob、Carol 的临时密钥转入 10 BOMX。这样 Reel 和 bombyxd 都能用同一身份签名。Dave 的余额从零开始。
+`dev:0` 负责部署并持有铸币权限；`dev:1`–`dev:3` 分别给 Alice、Bob、Carol 转入 10 BOMX。Dave 余额为零。
 
 ```bash
 export XDG_CACHE_HOME="$D/cache"
@@ -158,11 +138,9 @@ printf 'program %s\n' "$TP"
 program …
 ```
 
-`$TP` 是本次部署的程序 ID。Reel 把 IDL 登记在程序元数据中。节点和 RPC 凭证都放在 `$D` 内。若提前结束，用 `stop_tutorial` 停止本次会话的服务。
+`$TP` 是程序 ID。用 `stop_tutorial` 停止节点。
 
 ## 3. 创建铸币账户和持币账户
-
-根据已部署的程序和合约使用的相同种子派生各个 PDA。
 
 ```bash
 MINT=$(pda "$TP" --seed text:mint --seed "id:$AUTH" --seed text:SILK)
@@ -181,32 +159,18 @@ done
   ok  mint tag/decimals = 4d08
 ```
 
-`4d08` 由铸币标签 `M` 和小数位数 `8` 组成。
-`--deposit mint:min:42` 存入铸币账户的存储押金，`account:min:73` 则为 `init_account` 声明的第二个账户提供押金。
-创建持币账户时供应量不变，因此铸币账户只读。
-
-创建处理函数在认领 PDA 前会检查铸币权限人的签名。
-
-[BRC-1 源码](https://github.com/BombyxNetwork/bombyx/blob/v0.1.1/chain/contracts/standards/brc1/src/lib.rs)
+`4d08` 由铸币标签 `M` 和小数位数 `8` 组成。[`init_mint`](https://github.com/BombyxNetwork/bombyx/blob/v0.2.0/chain/contracts/standards/brc1/src/lib.rs) 要求权限人签名；创建持币账户无需签名，任何人都可代付押金。
 
 ```rust
-fn init_mint(ctx: &Ctx, mint: Acc, tag: &[u8], authority: Id, decimals: u8) -> Result {
+pub fn init_mint(ctx: &Ctx, accounts: &mut InitMint, tag: Bytes<32>, authority: Id, decimals: u8) -> Result {
     require!(decimals <= 18 && authority != NONE, Error::BAD_ARGUMENT);
     ctx.require_signer(&authority)?;
-    mint.create_pda(&[b"mint", &authority, tag], MINT_LEN)?;
-    mint.write_u8(0, b'M');
-    mint.write(M_AUTH, &authority);
-    mint.write_u8(M_DECIMALS, decimals);
+    accounts.mint.init(&[b"mint", &authority, &tag], Mint { authority, supply: 0, decimals })?;
     Ok(())
 }
 ```
 
-宏已经解码标签，处理函数会将该标签与签名的权限人绑定。
-创建持币账户无需持有人签名，因此其他人也可以代付存储押金。
-
 ## 4. 铸造、转账和查询余额
-
-先把新代币铸造到 Alice 的持币账户，再由 Alice 授权向 Bob 转账。
 
 ```bash
 reel call "$TP" mint_to amount=1000 --account "mint=$MINT" --account "to=$HA" >/dev/null
@@ -223,28 +187,23 @@ reel --json logs "$TX_XFER" | jq -r '.receipt.logs[0] | "\(.event) amount=\(.fie
 transfer amount=400
 ```
 
-`reel --json show` 的 `data_hex` 字段是序列化后的持币记录。
-`amt` 读取第 65–72 字节，`u64_at "$MINT" 33` 读取供应量。
-两人的余额分别为 600 和 400 个基本单位。小数位数只影响显示，整数数量保持不变。
-
-转账处理函数会验证来源记录中保存的持有人。
-
-[BRC-1 源码](https://github.com/BombyxNetwork/bombyx/blob/v0.1.1/chain/contracts/standards/brc1/src/lib.rs)
+Alice 持有 600、Bob 持有 400 个基本单位；`u64_at "$MINT" 33` 读取供应量。[`transfer`](https://github.com/BombyxNetwork/bombyx/blob/v0.2.0/chain/contracts/standards/brc1/src/lib.rs) 在处理函数运行前检查其账户：
 
 ```rust
-fn transfer(ctx: &Ctx, from: Acc, to: Acc, amount: u64) -> Result {
-    let src = load_acct(ctx, from)?;
-    ctx.require_signer(&src.read_id(A_OWNER))?;
-    move_tokens(ctx, src, to, amount)
+#[derive(Accounts)]
+pub struct Transfer {
+    #[account(mut, signed_by = owner)]
+    pub from: Account<TokenAccount>,
+    #[account(mut, constraint = to.mint == from.mint)]
+    pub to: Account<TokenAccount>,
 }
 ```
 
-随后在同一铸币账户下的两条记录间转移代币，并发出 `transfer` 事件。
-事件记录两个持币账户的 ID 和转账数量，不含所有者的钱包地址。
+`signed_by = owner` 要求 `from.owner` 已签名。处理函数返回 `Ok` 时，`mut` 账户的修改会被保存。
 
 ## 5. 拒绝签名人错误的转账
 
-Reel 会在提交前拒绝模拟失败的调用。这里用 `bombyxd contract call` 指定燃料预算，让 Bob 的错误签名产生一笔可查回执的链上交易。
+Reel 会拒绝模拟失败的调用，因此用 `bombyxd contract call` 指定燃料，让 Bob 的尝试上链。
 
 ```bash
 TX_BAD=$(raw_call "$TP" bob --account "$HA:w" --account "$HB:w" \
@@ -258,12 +217,7 @@ check 'non-owner rollback' "$(amt "$HA")/$(amt "$HB")" 600/400
   ok  non-owner rollback = 600/400
 ```
 
-退出码 2 表示 `MISSING_SIGNER`，Alice 的持币账户需要 Alice 签名。
-调用失败仍会扣除交易手续费，两人的代币余额保持在 600 和 400。
-
-BRC-1 还声明了错误码 `RENOUNCED`（100）、`ALLOWANCE_CHANGED`（101）和 `NOT_EMPTY`（102）。
-下一节会在沙箱和当前节点中分别触发授权额度错误。
-其他操作包括销毁代币、使用授权额度、设置元数据、更换权限人和关闭空持币账户。
+退出码 2 即 `MISSING_SIGNER`。手续费照扣，余额不变。
 
 ## 下一步
 

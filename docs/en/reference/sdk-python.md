@@ -1,6 +1,6 @@
 # Python SDK reference
 
-The Python SDK uses only the standard library and needs Python 3.10 or later. Import it as `bombyx`. To install it and for a guided introduction, see the [SDK guide](../guides/sdk.md).
+The Python SDK uses only the standard library and needs Python 3.10 or later. Import it as `bombyx`. To install it and for a guided introduction, see the [Python SDK guide](../developers/python.md).
 
 This page is generated from the SDK source. The [TypeScript SDK reference](sdk-typescript.md) has the same sections.
 

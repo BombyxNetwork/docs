@@ -1,10 +1,26 @@
-# 账户与状态
+# 账户与 PDA
 
-为每位用户创建地址可推导的计数器。程序拥有账户，账户中存储的用户 ID 决定谁可以递增数值。
+所有状态都保存在账户中。只有账户的所有者程序能修改其数据或取走其中的 BOMX，任何程序都可以向账户转入 BOMX。
 
-## 推导地址
+| 字段 | 含义 |
+|---|---|
+| ID | 32 字节 |
+| 所有者 | 有权修改该账户的程序 |
+| 余额 | BOMX，以原子单位计 |
+| 数据 | 最多 64 KiB |
+| 可执行 | 是否为程序 |
 
-[计数器项目](../guides/contract-quickstart.md)中的 `reel.toml` 为程序派生地址（PDA）定义了一个别名。程序 ID 和按顺序排列的种子字节共同决定地址。
+## 程序派生账户
+
+PDA 的 ID 由程序 ID 和最多 16 个种子（每个最多 32 字节）推导而来。PDA 没有私钥，只有其程序能创建它或为它签名。
+
+计数器为每个所有者推导一个账户：
+
+```rust
+accounts.counter.init(&[b"counter", &owner], Counter { owner, value: 0 })?;
+```
+
+客户端推导出相同的 ID。在 `reel.toml` 中：
 
 ```toml
 [accounts.counter]
@@ -12,37 +28,51 @@ program = "counter"
 seeds = ["text:counter", "id:$signer"]
 ```
 
-`text:counter` 提供字符串 `counter` 的字节，`id:$signer` 提供付款人的 32 字节 ID。默认部署中，付款人也是计数器所有者。切换付款人后，推导出的地址也会变化。
+在 SDK 中使用 `pda(program, seeds)`。
 
-## 分配存储空间
+## 存储押金
 
-`init` 处理函数用传入的所有者 ID 构造相同的种子。第 0 至 31 字节保存该 ID，第 32 至 39 字节保存无符号计数值。存储押金由调用者提供。
+账户必须按大小保留最低余额：
+
+```text
+(400 + 数据字节数) × 1,000 原子单位
+```
+
+计数器占 40 字节，需要 440,000 原子单位（0.0044 BOMX）。调用者在创建账户的同一次调用中支付：
+
+```bash
+reel call counter init owner='$signer' --deposit counter:min:40
+```
+
+账户关闭时押金退回，没有租金。
+
+## 安全读取不可信账户
+
+账户由客户端选择传入。账户不归本程序所有或数据不是 `T` 时，`Account<T>` 以 `WRONG_ACCOUNT` 失败。其余条件用约束补充：
 
 ```rust
-pub const COUNTER_LEN: usize = 32 + 8;
-const OWNER: usize = 0;
-const VALUE: usize = 32;
-
-fn init(_ctx: &Ctx, counter: Acc, owner: Id) -> Result {
-    counter.create_pda(&[b"counter", &owner], COUNTER_LEN)?;
-    counter.write(OWNER, &owner);
-    Ok(())
+#[derive(Accounts)]
+pub struct Bump {
+    #[account(mut, address = ctx.pda(ctx.program_id(), &[b"counter", &owner.id()])?)]
+    pub counter: Account<Counter>,
+    pub owner: Acc,
 }
 ```
 
-## 授权写入
-
-根据[指令声明](syntax.md)，`bump` 接收一个可写账户。它先检查所属程序和数据长度，再读取账户中保存的所有者 ID。此次调用必须有该所有者的签名。
+使用原始 `Acc` 时自行检查：
 
 ```rust
-fn bump(ctx: &Ctx, counter: Acc, by: u64) -> Result {
-    counter.expect_owned(ctx)?;
-    require!(counter.len() == COUNTER_LEN, Error::WRONG_ACCOUNT);
-    require!(ctx.is_signer(&counter.read_id(OWNER)), NOT_OWNER);
-    let value = counter.read_u64(VALUE).checked_add(by).ok_or(Error::OVERFLOW)?;
-    counter.write_u64(VALUE, value);
-    events::bumped(ctx, &counter.id(), value)
-}
+acc.expect_owned(ctx)?;
+acc.expect_id(&ctx.pda(ctx.program_id(), &[b"counter", &owner])?)?;
 ```
 
-发生溢出时，函数在写入前返回 `Error::OVERFLOW`。调用成功时会发出包含新值的事件。[部署](deployment.md)后，在项目目录执行 `reel show '$counter'` 查看账户。可用[沙箱测试](testing.md)验证被拒绝的调用不会改变计数值。
+## 关闭账户
+
+```rust
+counter.close(destination)?;
+counter.close_withdraw(&owner)?;
+```
+
+`close` 把余额转入另一个账户；`close_withdraw` 把余额支付到一个地址。
+
+关闭后的 ID 可以再次创建。如果逻辑依赖"已关闭"状态，请另行记录。

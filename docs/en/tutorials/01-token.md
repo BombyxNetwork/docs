@@ -1,17 +1,17 @@
 # Write a token contract
 
 Create a BRC-1 token, mint 1,000 base units, and transfer 400 to a second holder.
-Keep the node and shell open for the later tutorials; they use the same mint and accounts.
+Later tutorials reuse this node, mint and accounts.
 
 ## Prerequisites
 
-- Follow [Installation](../developers/installation.md) for Reel and bombyxd v0.1.1, Git, Rust and `wasm32v1-none`.
-- Start a fresh Bash session in an empty directory with curl and jq installed. Leave ports 18545 and 18575 free for the node and wallet. Tutorial 3 also needs Node.js 20.19 or later and npm.
-- Run all five tutorials in order in this shell. Use local test funds only. Reel's test keys are public.
+- [Installation](../developers/installation.md): Reel and bombyxd v0.2.0, Git, Rust and `wasm32v1-none`.
+- Bash with curl and jq, and ports 18545 and 18575 free. Tutorial 3 also needs Node.js 20.19 or later and npm.
+- Run all five tutorials in order in one shell.
 
 ## 1. Build the token project
 
-Copy the complete [token project](code/01-token/Cargo.toml). Its [contract](code/01-token/src/lib.rs) implements the BRC-1 token standard.
+Copy the [token project](code/01-token/Cargo.toml). Its [contract](code/01-token/src/lib.rs) implements BRC-1.
 
 ```bash
 D=$(mktemp -d "${TMPDIR:-/tmp}/bombyx.XXXXXXXX")
@@ -31,34 +31,16 @@ test stale_allowance_returns_one_hundred_one ... ok
 test failed_transfer_from_rolls_back_the_allowance_write ... ok
 ```
 
-`reel test` builds the Wasm before running host sandbox tests. `reel build` lists the artifact and deposit. Test order can vary. Like a `reel init` project, it uses version 0.1.1 of the contract SDK from crates.io.
-
-Minting and transfers each modify two records, so both accounts are writable.
-
-[BRC-1 source](https://github.com/BombyxNetwork/bombyx/blob/v0.1.1/chain/contracts/standards/brc1/src/lib.rs)
+[BRC-1](https://github.com/BombyxNetwork/bombyx/blob/v0.2.0/chain/contracts/standards/brc1/src/lib.rs) is one `#[program]` module. Each `pub fn` is an instruction, numbered in order from 0. Account data is a `#[state]` struct:
 
 ```rust
-instructions! {
-    instructions {
-        0 => init_mint(mint: mut; tag: bytes(32), authority: id, decimals: u8);
-        1 => init_account(mint, account: mut; owner: id);
-        2 => mint_to(mint: mut, to: mut; amount: u64);
-        3 => transfer(from: mut, to: mut; amount: u64);
-        4 => burn(mint: mut, from: mut; amount: u64);
-        5 => set_mint_authority(mint: mut; new_authority: id);
-        6 => init_metadata(mint, meta: mut; name: bytes(32), symbol: bytes(10), uri: bytes(200));
-        7 => update_metadata(meta: mut; name: bytes(32), symbol: bytes(10), uri: bytes(200));
-        8 => set_metadata_authority(meta: mut; new_authority: id);
-        9 => approve(account, allowance: mut; spender: id, expected: u64, amount: u64);
-        10 => revoke(allowance: mut; refund_to: id);
-        11 => transfer_from(allowance: mut, from: mut, to: mut; amount: u64);
-        12 => burn_from(allowance: mut, mint: mut, from: mut; amount: u64);
-        13 => close_account(account: mut; refund_to: id);
-    }
+#[state(tag = b'A')]
+pub struct TokenAccount {
+    pub mint: Id,
+    pub owner: Id,
+    pub amount: u64,
+}
 ```
-
-The excerpt stops before the events block. Keep using the full project you copied above.
-The macro checks declared accounts and argument encoding. Handlers check ownership, stored IDs, and authority.
 
 | Account | PDA seeds | Data layout |
 |---|---|---|
@@ -67,13 +49,11 @@ The macro checks declared accounts and argument encoding. Handlers check ownersh
 | Allowance | `allow`, holder account, spender | `L`, account:32, owner:32, spender:32, amount:u64; 105 bytes |
 | Metadata | `meta`, mint | `D`, mint:32, authority:32, three fixed-capacity strings; 310 bytes |
 
-The token balance is the holder record's little-endian `u64` at offset 65.
-The account's BOMX `balance` pays its storage deposit; it is separate from the token quantity.
-Each ID is 32 bytes, the maximum seed length, so it fits in one seed.
+The token balance is the holder's little-endian `u64` at offset 65. The account's BOMX `balance` only pays its storage deposit.
 
 ## 2. Start a node and deploy
 
-Copy these functions once. Later tutorials use them to check receipts, derive addresses and read binary fields. Reserve `raw_call` for failures you want to observe on chain.
+Helpers used by all tutorials:
 
 ```bash
 check() {
@@ -127,7 +107,7 @@ exists() { rpc getaccount "[\"$1\"]" | jq 'if . == null then 0 else 1 end'; }
 min_bal() { echo $(((400 + $1) * 1000)); }
 ```
 
-`dev:0` deploys the contract, controls the mint and funds the wallet in tutorial 3. `dev:1`, `dev:2` and `dev:3` send 10 BOMX each to disposable keys for Alice, Bob and Carol respectively. Both Reel and bombyxd can sign with these files. Dave starts with zero.
+`dev:0` deploys and controls the mint; `dev:1`–`dev:3` send 10 BOMX each to Alice, Bob and Carol. Dave starts with zero.
 
 ```bash
 export XDG_CACHE_HOME="$D/cache"
@@ -158,11 +138,9 @@ printf 'program %s\n' "$TP"
 program …
 ```
 
-`$TP` is the deployed program ID. Reel registers the IDL in program metadata. The node data and RPC cookie stay under `$D`. Run `stop_tutorial` if you finish early.
+`$TP` is the program ID. Run `stop_tutorial` to stop the node.
 
 ## 3. Create the mint and holder accounts
-
-Derive each PDA from the deployed program and the same seeds used by the contract.
 
 ```bash
 MINT=$(pda "$TP" --seed text:mint --seed "id:$AUTH" --seed text:SILK)
@@ -181,32 +159,18 @@ done
   ok  mint tag/decimals = 4d08
 ```
 
-`4d08` combines the mint tag `M` and decimals `8`.
-`--deposit mint:min:42` funds the mint's storage; `account:min:73` funds the second declared account in `init_account`.
-The mint is read-only when creating a holder because its supply does not change.
-
-The creation handler requires the mint authority's signature before claiming its PDA.
-
-[BRC-1 source](https://github.com/BombyxNetwork/bombyx/blob/v0.1.1/chain/contracts/standards/brc1/src/lib.rs)
+`4d08` is the mint tag `M` plus decimals `8`. [`init_mint`](https://github.com/BombyxNetwork/bombyx/blob/v0.2.0/chain/contracts/standards/brc1/src/lib.rs) requires the authority's signature; holder creation does not, so anyone can fund a holder.
 
 ```rust
-fn init_mint(ctx: &Ctx, mint: Acc, tag: &[u8], authority: Id, decimals: u8) -> Result {
+pub fn init_mint(ctx: &Ctx, accounts: &mut InitMint, tag: Bytes<32>, authority: Id, decimals: u8) -> Result {
     require!(decimals <= 18 && authority != NONE, Error::BAD_ARGUMENT);
     ctx.require_signer(&authority)?;
-    mint.create_pda(&[b"mint", &authority, tag], MINT_LEN)?;
-    mint.write_u8(0, b'M');
-    mint.write(M_AUTH, &authority);
-    mint.write_u8(M_DECIMALS, decimals);
+    accounts.mint.init(&[b"mint", &authority, &tag], Mint { authority, supply: 0, decimals })?;
     Ok(())
 }
 ```
 
-The macro has already decoded the tag. The handler binds that tag to the signing authority.
-Holder creation does not require the holder to sign, which lets another payer fund a holder's storage.
-
 ## 4. Mint, transfer, and read the balance
-
-Mint into Alice's holder, then have Alice authorize the transfer to Bob.
 
 ```bash
 reel call "$TP" mint_to amount=1000 --account "mint=$MINT" --account "to=$HA" >/dev/null
@@ -223,28 +187,23 @@ reel --json logs "$TX_XFER" | jq -r '.receipt.logs[0] | "\(.event) amount=\(.fie
 transfer amount=400
 ```
 
-The `data_hex` field in `reel --json show` is the serialized holder record.
-`amt` reads bytes 65–72; `u64_at "$MINT" 33` reads the supply.
-The resulting balances are 600 and 400 base units. Decimals affect display, not these integer quantities.
-
-The transfer handler verifies the holder stored in the source record.
-
-[BRC-1 source](https://github.com/BombyxNetwork/bombyx/blob/v0.1.1/chain/contracts/standards/brc1/src/lib.rs)
+Alice holds 600 and Bob 400 base units; `u64_at "$MINT" 33` reads the supply. [`transfer`](https://github.com/BombyxNetwork/bombyx/blob/v0.2.0/chain/contracts/standards/brc1/src/lib.rs) checks its accounts before the handler runs:
 
 ```rust
-fn transfer(ctx: &Ctx, from: Acc, to: Acc, amount: u64) -> Result {
-    let src = load_acct(ctx, from)?;
-    ctx.require_signer(&src.read_id(A_OWNER))?;
-    move_tokens(ctx, src, to, amount)
+#[derive(Accounts)]
+pub struct Transfer {
+    #[account(mut, signed_by = owner)]
+    pub from: Account<TokenAccount>,
+    #[account(mut, constraint = to.mint == from.mint)]
+    pub to: Account<TokenAccount>,
 }
 ```
 
-It then moves tokens between records of the same mint and emits `transfer`.
-The event contains the two holder account IDs and the amount, rather than their owners' wallet addresses.
+`signed_by = owner` requires `from.owner` to have signed. Changes to `mut` accounts are saved when the handler returns `Ok`.
 
 ## 5. Reject a transfer from the wrong signer
 
-Reel rejects failed simulations before submission. Use `bombyxd contract call` with an explicit fuel budget to record Bob’s unauthorized attempt on the local chain.
+Reel rejects failing simulations, so use `bombyxd contract call` with explicit fuel to put Bob's attempt on chain.
 
 ```bash
 TX_BAD=$(raw_call "$TP" bob --account "$HA:w" --account "$HB:w" \
@@ -258,12 +217,7 @@ check 'non-owner rollback' "$(amt "$HA")/$(amt "$HB")" 600/400
   ok  non-owner rollback = 600/400
 ```
 
-Exit code 2 is `MISSING_SIGNER`; Alice's holder requires Alice's signature.
-The failed call consumes its transaction fee, while holder balances remain 600 and 400.
-
-BRC-1 also declares `RENOUNCED` as 100, `ALLOWANCE_CHANGED` as 101, and `NOT_EMPTY` as 102.
-The next tutorial exercises the allowance error both in the sandbox and on this node.
-Other declared operations cover burns, allowance spending, metadata, authority changes, and closing empty holders.
+Exit code 2 is `MISSING_SIGNER`. The fee is spent; balances are unchanged.
 
 ## Next steps
 

@@ -1,30 +1,28 @@
-# 编写合约测试
+# 测试
 
-在同一账户上测试成功写入和被拒绝的写入。沙箱在内存中执行已编译的 WebAssembly，无需启动节点就能检查每次调用后的状态。
+`tests/sandbox.rs` 在内存中运行编译好的 Wasm，执行器与节点相同，不需要链。
 
-## 准备计数器
+```bash
+reel test
+```
 
-在新建的[计数器项目](../guides/contract-quickstart.md)中打开 `tests/sandbox.rs`。模板已提供 `counter_of`、`value`、`COUNTER_LEN` 和 `NOT_OWNER`。把下面的测试添加到现有测试之后。
+## 测试被拒绝的调用
+
+检查调用失败的原因正确，并且状态没有改变。把下面的测试加到 `tests/sandbox.rs`。`counter_of`、`value`、`COUNTER_LEN` 和 `NOT_OWNER` 来自模板。
 
 ```rust
 #[test]
-fn rejected_increment_preserves_owner_write() {
+fn rejected_bump_keeps_value() {
     let mut sb = Sandbox::new();
     let program = sb.deploy(&wasm!()).expect("deploy");
     let (alice, mallory) = (user(1), user(2));
     let counter = counter_of(&program, &alice);
-    let init = call(
-        program,
-        vec![w(counter)],
-        Ix::op(0).id(&alice.0).0,
-        Some((0, min_balance(COUNTER_LEN))),
-    );
+
+    let init = call(program, vec![w(counter)], Ix::op(0).id(&alice.0).0, Some((0, min_balance(COUNTER_LEN))));
     assert!(sb.call(&init, &[alice]).ok());
 
     let bump = call(program, vec![w(counter)], Ix::op(1).u64(5).0, None);
-    let written = sb.call(&bump, &[alice]);
-    assert!(written.ok());
-    assert_eq!(value(&sb, &counter), 5);
+    assert!(sb.call(&bump, &[alice]).ok());
 
     let rejected = sb.call(&bump, &[mallory]);
     assert_eq!(rejected.failure, Some(Failure::Exit(NOT_OWNER)));
@@ -32,12 +30,16 @@ fn rejected_increment_preserves_owner_write() {
 }
 ```
 
-## 核对结果
+## 沙箱 API
 
-初始化调用将最低存储余额存入第 0 个账户槽。两次递增的标签都是 `1`，指令字节和可写账户也相同，只有签名者发生变化。核对具体错误码能发现调用因其他原因被拒的情况。核对保存的值能发现调用被拒后状态仍被更改的问题。
+| 调用 | 作用 |
+|---|---|
+| `sb.deploy(&wasm!())` | 部署本 crate 的 Wasm，返回程序 ID |
+| `call(program, accounts, data, deposit)` | 构造调用。`w(id)` 可写，`r(id)` 只读 |
+| `Ix::op(tag).u64(..).id(..)` | 编码指令数据 |
+| `sb.call(&body, &[signers])` | 执行调用并返回报告 |
+| `report.ok()`、`report.failure` | 结果 |
+| `events(&report, "name")` | 按名称取事件数据 |
+| `sb.account(&id)` | 账户状态 |
 
-```bash
-reel test
-```
-
-三项测试都应通过。原有的 `init_and_bump` 还会检查每次成功递增后的 `bumped` 事件。如需练习多个持有者之间的操作，请继续阅读[代币测试教程](../tutorials/02-testing.md)。
+更长的例子见[代币测试教程](../tutorials/02-testing.md)。

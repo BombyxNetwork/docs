@@ -16,6 +16,10 @@ export type RepositoryLink = { href: string; title: string; group: DocGroup; slu
 export type RepositoryDocument = RepositoryLink & { sourcePath: string; markdown: string; titleId: string; headings: { id: string; title: string; depth: number }[]; searchEntries: SearchEntry[] };
 type Node = { type: string; value?: string; url?: string; identifier?: string; depth?: number; alt?: string; children?: Node[]; data?: { hName?: string; hProperties?: Record<string, unknown> } };
 const processor = unified().use(remarkParse).use(remarkGfm);
+export function codeTitle(meta?: unknown) {
+  const match = typeof meta === 'string' ? /(?:^|\s)title=(?:"([^"]*)"|'([^']*)'|([^\s"']+))/.exec(meta) : null;
+  return match ? (match[1] ?? match[2] ?? match[3]).trim() || undefined : undefined;
+}
 export function textOf(node: Node): string { return node.value ?? node.alt ?? node.children?.map(textOf).join('') ?? ''; }
 function plainText(node: Node): string { return ['definition', 'html'].includes(node.type) ? '' : ['heading', 'paragraph', 'tableCell'].includes(node.type) ? textOf(node) : node.children?.map(plainText).join(' ') ?? textOf(node); }
 

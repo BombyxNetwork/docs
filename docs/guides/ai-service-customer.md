@@ -142,7 +142,7 @@ curl -sf -H "$AUTH" $BR/v1/batches/$BID | jq '{status, request_counts, last_erro
 
 批次会经历常见的 OpenAI 状态：订单开立期间为 `validating`，然后是 `in_progress`，最后是 `completed` 或 `failed`。重试期间，可在 `GET /v1/batches/{id}` 返回的 `bombyx.last_error` 中查看桥接最近一次遇到的错误。如果批次失败，`errors.data[0].code` 会说明原因，例如 `provider_timeout` 或 `disputed`。失败之前已完成的结果仍会返回。
 
-[SDK](sdk.md) 在 TypeScript 和 Python 中提供了相同的工作流程。
+[TypeScript](../developers/typescript.md) 和 [Python](../developers/python.md) SDK 提供相同的工作流程。
 
 ### 安全重试
 

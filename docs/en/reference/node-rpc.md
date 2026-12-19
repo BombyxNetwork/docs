@@ -2040,6 +2040,6 @@ The node can close the connection with one of these codes:
 
 - [Node operations](../guides/node-operations.md)
 - [Mining](../guides/mining.md)
-- [TypeScript and Python SDKs](../guides/sdk.md)
+- [TypeScript SDK](../developers/typescript.md) and [Python SDK](../developers/python.md)
 - [AI service orders](../concepts/ai-orders.md)
 - [Contracts](../concepts/contracts.md)

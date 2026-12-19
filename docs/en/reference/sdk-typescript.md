@@ -1,6 +1,6 @@
 # TypeScript SDK reference
 
-The TypeScript SDK runs in browsers and Node.js 20 or later. Import it from `@bombyx/sdk`. Helpers that read files, such as cookie files, are in `@bombyx/sdk/node`. To install it and for a guided introduction, see the [SDK guide](../guides/sdk.md).
+The TypeScript SDK runs in browsers and Node.js 20 or later. Import it from `@bombyx/sdk`. Helpers that read files, such as cookie files, are in `@bombyx/sdk/node`. To install it and for a guided introduction, see the [TypeScript SDK guide](../developers/typescript.md).
 
 This page is generated from the SDK source. The [Python SDK reference](sdk-python.md) has the same sections.
 

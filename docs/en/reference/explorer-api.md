@@ -2181,4 +2181,4 @@ data: {"txid":"7554a957a372d21a7597a5ca385b16e48d82bb3ef64ac77a123109b217091c077
 - [Node RPC](node-rpc.md): submit transactions and query a node directly
 - [Contract IDL](../specs/contract-idl.md): how events and errors are described
 - [AI service orders](../concepts/ai-orders.md): how orders work
-- [SDK guide](../guides/sdk.md): client libraries for this API
+- [TypeScript SDK](../developers/typescript.md) and [Python SDK](../developers/python.md): client libraries for this API

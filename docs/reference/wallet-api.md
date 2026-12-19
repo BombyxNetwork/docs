@@ -61,7 +61,7 @@ wallet = Wallet.from_url(os.environ["WALLET_URL"])
 print(wallet.balance())
 ```
 
-重启后若收到 HTTP 401，请换用新的会话链接。HTTP 423 表示钱包已上锁。用 SDK [付款](../guides/sdk.md#发送付款)时以整数 atom 传入金额，用 `maxFee` 或 `max_fee` 限制手续费，并在确认前核对收款方、金额、找零和手续费。若未收到确认响应，再次付款前请用准备阶段返回的交易 ID 调用 [`txstatus`](node-rpc.md#txstatus) 查询状态。
+重启后若收到 HTTP 401，请换用新的会话链接。HTTP 423 表示钱包已上锁。用 SDK [付款](../developers/typescript.md#发送-bomx)时以整数 atom 传入金额，用 `maxFee` 或 `max_fee` 限制手续费，并在确认前核对收款方、金额、找零和手续费。若未收到确认响应，再次付款前请用准备阶段返回的交易 ID 调用 [`txstatus`](node-rpc.md#txstatus) 查询状态。
 
 ### 启动选项
 
@@ -1584,6 +1584,6 @@ curl http://127.0.0.1:8091/api/bridge/result/<pending_id> \
 ## 另请参阅
 
 - [钱包指南](../guides/wallet.md)
-- [SDK 指南](../guides/sdk.md)
+- [TypeScript SDK](../developers/typescript.md) 和 [Python SDK](../developers/python.md)
 - [AI 服务客户](../guides/ai-service-customer.md)
 - [合约 IDL 规范](../specs/contract-idl.md)

@@ -1,16 +1,14 @@
 # Test contracts in the sandbox
 
-Test the token's state transitions without running a node for each assertion.
-Use the same Wasm and executor as the node, then compare an allowance failure with a confirmed devnet receipt.
+Test the token's state transitions without a node. The sandbox runs the same Wasm and executor as the node.
 
 ## Prerequisites
 
-- Complete [the token tutorial](01-token.md) in the same Bash session.
-- Keep its `$D/token` project and node running.
+- Complete [the token tutorial](01-token.md) in the same Bash session, with its node running.
 
 ## 1. Deploy Wasm into a fresh sandbox
 
-Open [the complete test file](code/01-token/tests/sandbox.rs) and use deterministic users for repeatable signing identities.
+From [the complete test file](code/01-token/tests/sandbox.rs):
 
 ```rust
 struct Token {
@@ -32,12 +30,6 @@ fn value(sb: &Sandbox, id: &Hash32, offset: usize) -> u64 {
 }
 ```
 
-`Sandbox` owns the in-memory accounts. Each test calls `setup` to get separate state.
-`pda_of` takes the same seed list as the contract; each 32-byte ID is one seed.
-The `value` helper reads the contract's fixed-width little-endian fields.
-
-Run the tests with captured assertion failures visible.
-
 ```bash
 reel test
 ```
@@ -49,13 +41,11 @@ test stale_allowance_returns_one_hundred_one ... ok
 test failed_transfer_from_rolls_back_the_allowance_write ... ok
 ```
 
-Four tests check success, signer rejection, stale allowance, and rollback after an earlier write.
-Sandbox execution omits UTXO selection, fee payment, and cryptographic signature verification.
-The signer slice supplies identities directly, so it cannot test wallet signing.
+The sandbox skips UTXO selection, fees and signature verification; signers are passed in directly.
 
 ## 2. Initialize state through contract calls
 
-Build the fixture by calling initialization and mint instructions, instead of inserting fabricated account bytes.
+Build the fixture with real contract calls, not fabricated account bytes.
 
 ```rust
 fn setup() -> Token {
@@ -82,12 +72,7 @@ fn setup() -> Token {
 }
 ```
 
-`wasm!()` builds this package for `wasm32v1-none`; `deploy` validates and loads those bytes.
 `Some((1, min_balance(73)))` deposits into the second declared account before the instruction runs.
-The mint event assertion checks the exact two IDs and the little-endian amount.
-The log's `program` identifies the code that emitted it.
-
-Result from the test run in step 1:
 
 ```text
 test mint_transfer_events_and_fuel ... ok
@@ -95,7 +80,7 @@ test mint_transfer_events_and_fuel ... ok
 
 ## 3. Assert balances, events, and fuel
 
-Check the resulting state and event bytes together so a correct balance cannot conceal an incorrect event.
+Check state and event bytes together, so a correct balance cannot hide a wrong event.
 
 ```rust
 fn success(rep: &Report) {
@@ -121,11 +106,7 @@ fn mint_transfer_events_and_fuel() {
 }
 ```
 
-`Report::ok()` means no execution failure. `fuel_used` measures the actual execution charge.
-The test bounds fuel by the call's limit instead of pinning a compiler-dependent exact value.
-`events` returns payload bytes after the event envelope; it does not check the source program for you.
-
-Result from the test run in step 1:
+Bound fuel by the call's limit, not an exact compiler-dependent value. `events` does not check the source program; compare `logs[i].program` yourself.
 
 ```text
 test mint_transfer_events_and_fuel ... ok
@@ -133,7 +114,7 @@ test mint_transfer_events_and_fuel ... ok
 
 ## 4. Assert rejection and unchanged accounts
 
-Pass Bob as the only signer while trying to spend Alice's holder.
+Bob signs a transfer from Alice's holder.
 
 ```rust
 #[test]
@@ -147,10 +128,7 @@ fn wrong_holder_returns_two_without_changing_accounts() {
 }
 ```
 
-Match `Failure::Exit(2)` directly. A generic failed result would also accept an unrelated execution error.
-Compare the entire saved account records to cover both token data and BOMX balances.
-
-Result from the test run in step 1:
+Match `Failure::Exit(2)` exactly, and compare whole account records to cover BOMX balances too.
 
 ```text
 test wrong_holder_returns_two_without_changing_accounts ... ok
@@ -158,7 +136,7 @@ test wrong_holder_returns_two_without_changing_accounts ... ok
 
 ## 5. Reject stale allowance updates
 
-Create an allowance of 300, then submit an update whose expected old allowance is still zero.
+Approve 300, then send an update that still expects the old allowance to be zero.
 
 ```bash
 ALLOW=$(pda "$TP" --seed text:allow --seed "id:$HA" --seed "id:$BOB")
@@ -177,13 +155,9 @@ check 'allowance unchanged' "$(u64_at "$ALLOW" 97)" 300
   ok  allowance unchanged = 300
 ```
 
-The confirmed receipt names `ALLOWANCE_CHANGED`, code 101, and the allowance remains 300.
-This is the chain counterpart of `stale_allowance_returns_one_hundred_one` in the test file.
-`approve` allows a new amount of zero; its comparison concerns the previous allowance.
-
 ## 6. Roll back a write made before failure
 
-Exercise `transfer_from` with an allowance large enough to pass its first check but a source balance too small for the transfer.
+`transfer_from` writes the allowance first, then fails with `INSUFFICIENT` (code 5) because 1,001 exceeds the balance of 1,000.
 
 ```rust
 #[test]
@@ -199,11 +173,7 @@ fn failed_transfer_from_rolls_back_the_allowance_write() {
 }
 ```
 
-The call requests 1,001 while the source holds 1,000, so it returns `INSUFFICIENT`, code 5.
-The allowance write occurs first, but the final comparison proves that it and the account changes roll back together.
-Execution logs remain diagnostic output; do not use their presence alone as proof that state committed.
-
-Result from the test run in step 1:
+The allowance write rolls back with everything else.
 
 ```text
 test failed_transfer_from_rolls_back_the_allowance_write ... ok

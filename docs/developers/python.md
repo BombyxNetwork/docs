@@ -1,20 +1,16 @@
 # Python SDK
 
-在脚本或笔记本中读取区块，并将整数原子数转换为 BOMX 金额。Python SDK 只需标准库即可完成这些操作。
+[`bombyx`](https://pypi.org/project/bombyx/) 需要 Python 3.10+，只依赖标准库。密钥留在钱包里：SDK 请[钱包服务](../reference/wallet-api.md)签名，再核对签好的交易。
 
 ## 安装
 
-使用 Python 3.10 或更高版本。在 Bash 中创建虚拟环境，从 PyPI 安装 [`bombyx`](https://pypi.org/project/bombyx/)。
-
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
 python -m pip install bombyx
 ```
 
-## 读取最新已索引区块
+## 读取链上数据
 
-将示例保存为 `latest.py`。公共区块浏览器无需凭据。如需连接本地索引器，请把 `EXPLORER_URL` 设为不带 `/api` 的服务根地址。
+公共区块浏览器无需凭据。
 
 ```python
 import os
@@ -30,16 +26,70 @@ print(height, block["id"])
 print(format_bomx(150_000_000))
 ```
 
-在激活虚拟环境的终端运行脚本。
+金额以 atom 为单位，类型为 `int`。1 BOMX = 100,000,000 atom。
 
-```bash
-python latest.py
+## 连接节点
+
+```python
+import bombyx as b
+
+rpc = b.NodeRpc("http://127.0.0.1:18911", cookie_file="node.cookie")
+print(rpc.getinfo()["height"])
+for ev in rpc.subscribe("newtip"):
+    print(ev["height"])
 ```
 
-首行应显示账本高度和区块 ID，下一行显示 `1.5`。计算时以整数原子数保存金额，显示时再转换。1 BOMX 等于 100,000,000 个原子。
+## 发送 BOMX
 
-## 处理缺失数据
+`WALLET_URL` 是[本地钱包](../reference/wallet-api.md#连接)打印的会话链接。
 
-客户端返回解码后的 JSON。索引器尚无区块时，高度为 `None`。查询不存在的区块会抛出 `ApiError`，重试前请用当前索引高度核对请求的高度。
+```python
+import os
+import bombyx as b
 
-方法签名见 [Python 参考](../reference/sdk-python.md)。钱包和批处理操作见 [SDK 指南](../guides/sdk.md)。
+wallet = b.Wallet.from_url(os.environ["WALLET_URL"])
+sent = wallet.send(os.environ["RECIPIENT"], 150_000_000, max_fee=100_000)
+print(sent.txid)
+```
+
+SDK 会解码签好的交易；收款方、金额、找零或手续费与请求不符时抛出 `BombyxError`。
+
+## 调用合约
+
+先用 `reel gen --lang py --out counter.py` 生成编码器：
+
+```python
+import os
+import bombyx as b
+from counter import BUMP_ACCOUNTS, encode_bump
+
+wallet = b.Wallet.from_url(os.environ["WALLET_URL"])
+ids = {"counter": os.environ["COUNTER"]}
+accounts = [{"id": ids[a["name"]], "writable": a["writable"]} for a in BUMP_ACCOUNTS]
+sent = wallet.call_contract(os.environ["PROGRAM"], accounts, encode_bump(by=5).hex(), max_fee=50_000_000)
+```
+
+`from_index` 指定用钱包中的某个地址签名。`wallet.deploy(code_hex)` 部署模块。
+
+## 读取事件
+
+交易进块后：
+
+```python
+from counter import decode_event
+
+tx = rpc.gettx(sent.txid)
+receipt = next(r for r in rpc.getreceipts(tx["block"]) if r["tx"] == tx["index"])
+events = [
+    decode_event(bytes.fromhex(log))
+    for log, program in zip(receipt["logs_hex"], receipt["log_programs"])
+    if program == os.environ["PROGRAM"]
+]
+```
+
+按程序过滤：任何合约都能发出同名事件。
+
+## 下一步
+
+- 用 `BatchClient` 调用 [AI 推理](inference.md)；安装 `pip install 'bombyx[openai]'` 后也可用 `b.openai_client`
+- [Python SDK 参考](../reference/sdk-python.md)

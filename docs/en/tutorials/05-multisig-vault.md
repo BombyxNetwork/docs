@@ -1,7 +1,6 @@
 # A multisig vault
 
-Create a two-of-three vault, deposit 5 BOMX, and propose a 2 BOMX withdrawal.
-Collect a second approval in a separate transaction, then execute the stored proposal.
+Create a two-of-three vault, deposit 5 BOMX, then propose, approve and execute a 2 BOMX withdrawal.
 
 ## Prerequisites
 
@@ -10,8 +9,7 @@ Collect a second approval in a separate transaction, then execute the stored pro
 
 ## 1. Build the proposal-based vault
 
-Copy the [multisig project](code/05-multisig-vault/Cargo.toml) to use asynchronous approvals instead of collecting all signatures in one transaction.
-Its [contract](code/05-multisig-vault/src/lib.rs) is the standard multisig vault.
+Copy the [multisig project](code/05-multisig-vault/Cargo.toml); its [contract](code/05-multisig-vault/src/lib.rs) is the standard multisig vault, where members approve in separate transactions.
 
 ```bash
 cp -R "$D/docs/docs/en/tutorials/code/05-multisig-vault" "$D/multisig"
@@ -30,13 +28,9 @@ test two_of_three_withdrawal ... ok
 program …
 ```
 
-The host test checks creation, proposal, approval, and execution against the same Wasm.
-Keep the IDL locally to encode the early execution attempt and decode its error.
-The node calls below exercise real transaction signing and appended payment outputs.
-
 ## 2. Choose the members and threshold
 
-Encode three 32-byte member IDs, then pad the fixed 256-byte argument with five zero slots.
+`members` is a fixed 256-byte argument: three 32-byte IDs plus five zero slots. The creator is the first member and must sign.
 
 ```bash
 VAULT=$(pda "$MP" --seed text:msig --seed "id:$ALICE" --seed text:ops)
@@ -51,9 +45,7 @@ check 'vault header' "$(hex_at "$VAULT" 0 3)" 560203
   ok  vault header = 560203
 ```
 
-`560203` is the vault tag `V`, threshold 2, and member count 3.
-The first member is the creator and must sign creation.
-The vault PDA uses `msig`, the creator ID, and `ops`; the storage deposit is 540,000 atom for 140 bytes.
+`560203` is tag `V`, threshold 2 and member count 3. A member's index is its bit in the approval bitmap.
 
 | Vault field | Byte offset | Purpose |
 |---|---|---|
@@ -64,12 +56,7 @@ The vault PDA uses `msig`, the creator ID, and `ops`; the storage deposit is 540
 | Tag field | 11 | Length plus 32-byte capacity |
 | Members | 44 | Ordered 32-byte IDs |
 
-The members are ordered because approvals use one bit per member index.
-The contract rejects duplicate members and nonzero padding after the active members.
-
 ## 3. Deposit BOMX
-
-Fund the existing vault through the `deposit` instruction, leaving its storage deposit intact.
 
 ```bash
 reel --key "$D/carol" call "$MP" deposit --account "vault=$VAULT" --deposit vault:500000000 >/dev/null
@@ -80,12 +67,9 @@ check 'funded vault' "$(balance_of "$VAULT")" $((VMIN + 500000000))
   ok  funded vault = 500540000
 ```
 
-The account balance becomes 500,540,000 atom: 5 BOMX plus storage.
-The `deposit` handler validates the vault; the transaction's deposit field performs the balance increase before execution.
-
 ## 4. Create a withdrawal proposal
 
-Use sequence zero for the first proposal and select action zero for a native BOMX withdrawal.
+Action 0 withdraws native BOMX to `to`; `expiry` is a ledger height.
 
 ```bash
 PROP=$(pda "$MP" --seed text:prop --seed "id:$VAULT" --seed u64:0)
@@ -99,34 +83,17 @@ check 'seq/approvals' "$(u64_at "$VAULT" 3)/$(hex_at "$PROP" 81 1)" 1/01
   ok  seq/approvals = 1/01
 ```
 
-For this action, `program` and `from` are zero IDs; `to` is Dave's wallet address.
-`expiry` is a ledger height. The supplied 100000 is the tutorial's explicit deadline, not a default.
-The proposal occupies 187 bytes and requires 587,000 atom of storage funding.
-
-The proposal creation path consumes the vault sequence before writing the proposal.
-
-[Source on GitHub](https://github.com/BombyxNetwork/bombyx/blob/v0.1.1/chain/contracts/standards/multisig/src/lib.rs)
+[Proposal creation](https://github.com/BombyxNetwork/bombyx/blob/v0.2.0/chain/contracts/standards/multisig/src/lib.rs) advances the vault sequence and records the proposer's approval, so the bitmap starts at `01`.
 
 ```rust
-    let seq = vault.read_u64(V_SEQ);
-    vault.write_u64(V_SEQ, seq.checked_add(1).ok_or(Error::OVERFLOW)?);
-    let vid = vault.id();
-    proposal.create_pda(&[b"prop", &vid, &seq.to_le_bytes()], PROP_LEN)?;
-    proposal.write_u8(0, b'P');
-    proposal.write(P_VAULT, &vid);
-    proposal.write_u64(P_SEQ, seq);
-    proposal.write(P_PROPOSER, &proposer);
-    proposal.write_u64(P_EXPIRY, expiry);
-    proposal.write_u8(P_BITS, bit);
+let seq = vault.seq;
+vault.seq = seq.checked_add(1).ok_or(Error::OVERFLOW)?;
+let vid = vault.id();
+let data = Proposal { vault: vid, seq, proposer, expiry, bits: bit, action, program, from, to, amount };
+proposal.init(&[b"prop", &vid, &seq.to_le_bytes()], data)?;
 ```
 
-The transaction is atomic, so a failure after the sequence write does not consume a sequence number.
-The proposer automatically contributes the first approval.
-For Alice at member index zero, the stored bitmap is `01`, and the vault's next sequence becomes 1.
-
 ## 5. Reject execution below threshold
-
-Attempt execution with only Alice's approval and inspect the custom error.
 
 ```bash
 TX_EARLY=$(raw_call "$MP" carol --account "$VAULT:w" --account "$PROP:w" --ix "$(enc multisig execute)" --fuel 1000000)
@@ -143,31 +110,20 @@ check 'early vault unchanged' "$(balance_of "$VAULT")" $((VMIN + 500000000))
   ok  early vault unchanged = 500540000
 ```
 
-Code 103 is `BELOW_THRESHOLD`.
-The proposal remains available and the vault balance stays at 500,540,000 atom.
-As in the escrow example, `raw_call` uses `bombyxd contract call` with an explicit fuel budget. A normal `reel call` would stop at simulation.
-
-The execution handler checks the deadline and approval count before withdrawing.
-
-[Source on GitHub](https://github.com/BombyxNetwork/bombyx/blob/v0.1.1/chain/contracts/standards/multisig/src/lib.rs)
+[`execute`](https://github.com/BombyxNetwork/bombyx/blob/v0.2.0/chain/contracts/standards/multisig/src/lib.rs) checks the deadline and approval count before paying out.
 
 ```rust
-fn execute(ctx: &Ctx, vault: Acc, proposal: Acc) -> Result {
-    let (vault, n) = load_vault(ctx, vault)?;
-    let prop = load_proposal(ctx, vault, proposal)?;
-    require!(ctx.height() <= prop.read_u64(P_EXPIRY), Error::BAD_TIMING);
-    require!(count(prop.read_u8(P_BITS), n) >= vault.read_u8(V_THRESHOLD), BELOW_THRESHOLD);
-    let (to, amount) = (prop.read_id(P_TO), prop.read_u64(P_AMOUNT));
-    if prop.read_u8(P_ACTION) == ACT_WITHDRAW {
-        vault.withdraw(&to, amount)?;
+pub fn execute(ctx: &Ctx, accounts: &mut Execute) -> Result {
+    let Execute { vault, proposal } = accounts;
+    require!(ctx.height() <= proposal.expiry, Error::BAD_TIMING);
+    require!(count(proposal.bits, vault.n) >= vault.threshold, MultisigError::BelowThreshold);
+    if proposal.action == ACT_WITHDRAW {
+        vault.acc().withdraw(&proposal.to, proposal.amount)?;
 ```
-
-This excerpt stops at the token-action branch; use the complete source file for a compilable contract.
-The native withdrawal creates an appended payment output rather than editing Dave's contract account.
 
 ## 6. Approve, execute, and inspect the payment
 
-Have Bob record the second approval, then let Carol submit execution.
+Bob approves, then any payer, here Carol, can execute.
 
 ```bash
 reel --key "$D/bob" call "$MP" approve "member=$BOB" \
@@ -199,14 +155,7 @@ out 587000 atom …
   ok  token supply conserved = 1025
 ```
 
-The bitmap changes to `03`, meaning member bits zero and one are set.
-The final receipt pays Dave 200,000,000 atom and refunds the proposal's 587,000 atom to Alice.
-The vault keeps 300,540,000 atom, including its storage deposit, and the proposal is deleted.
-
-Approval needs a read-only vault and a writable proposal; execution needs both writable to spend and close them.
-Once approvals satisfy the stored threshold, the execution handler does not require another member vote from the submitting payer.
-
-Stop the local node and wallet service. The projects and receipts remain in `$D`.
+Dave receives 2 BOMX as an appended output, the proposal closes and its deposit returns to Alice.
 
 ```bash
 stop_tutorial

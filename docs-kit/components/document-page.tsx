@@ -23,11 +23,15 @@ export function DocumentPage({ language, slug = [], overview }: { language: Lang
     const sdk = sdkReferenceLanguage(document);
     const counterpart = sdk && documents.find(d => d.language === language && sdkReferenceLanguage(d) === (sdk === 'typescript' ? 'python' : 'typescript'));
     const order = groups.flatMap(g => g.documents);
-    const next = order[order.indexOf(document) + 1];
-    return <>
-      <RepositoryArticle document={document} sdkCounterpartSections={counterpart ? contentsHeadings(counterpart) : []} />
-      {next && <Link href={next.href} className="next">{language === 'zh' ? '下一页' : 'Next'} <strong>{next.title}</strong><Icon name="chevron"/></Link>}
-    </>;
+    const position = order.indexOf(document);
+    const previous = order[position - 1];
+    const next = order[position + 1];
+    const t = messages[language];
+    return <RepositoryArticle document={document} sdkCounterpartSections={counterpart ? contentsHeadings(counterpart) : []} footer={(previous || next) &&
+      <nav className="pager" aria-label={t.pager}>
+        {previous && <Link href={previous.href} rel="prev" className="pager-previous"><span><Icon name="chevron" size={15}/>{t.previous}</span><strong>{previous.title}</strong></Link>}
+        {next && <Link href={next.href} rel="next" className="pager-next"><span>{t.next}<Icon name="chevron" size={15}/></span><strong>{next.title}</strong></Link>}
+      </nav>} />;
   }
   const t = messages[language];
   return <div className="reading"><article>

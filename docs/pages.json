@@ -109,6 +109,11 @@
           "source": "guides/contract-quickstart.md",
           "route": "/quickstart",
           "oldRoute": "/guides/contract-quickstart"
+        },
+        {
+          "source": "developers/first-app.md",
+          "route": "/first-app",
+          "oldRoute": null
         }
       ]
     },
@@ -122,13 +127,18 @@
           "oldRoute": "/concepts/contracts"
         },
         {
-          "source": "developers/syntax.md",
-          "route": "/syntax",
+          "source": "developers/accounts.md",
+          "route": "/accounts",
           "oldRoute": null
         },
         {
-          "source": "developers/accounts.md",
-          "route": "/accounts",
+          "source": "developers/idl.md",
+          "route": "/idl",
+          "oldRoute": null
+        },
+        {
+          "source": "developers/cross-program-calls.md",
+          "route": "/cross-program-calls",
           "oldRoute": null
         },
         {
@@ -142,24 +152,9 @@
           "oldRoute": null
         },
         {
-          "source": "guides/reel.md",
-          "route": "/reel",
-          "oldRoute": "/guides/reel"
-        },
-        {
-          "source": "developers/idl.md",
-          "route": "/idl",
+          "source": "developers/security.md",
+          "route": "/security",
           "oldRoute": null
-        },
-        {
-          "source": "specs/contract-idl.md",
-          "route": "/specs/contract-idl",
-          "oldRoute": "/specs/contract-idl"
-        },
-        {
-          "source": "specs/standard-contracts.md",
-          "route": "/specs/standard-contracts",
-          "oldRoute": "/specs/standard-contracts"
         }
       ]
     },
@@ -204,11 +199,6 @@
       "zh": "SDK",
       "pages": [
         {
-          "source": "guides/sdk.md",
-          "route": "/sdks",
-          "oldRoute": "/guides/sdk"
-        },
-        {
           "source": "developers/typescript.md",
           "route": "/typescript",
           "oldRoute": null
@@ -222,23 +212,39 @@
           "source": "developers/rust.md",
           "route": "/rust",
           "oldRoute": null
-        },
-        {
-          "source": "reference/sdk-typescript.md",
-          "route": "/reference/sdk-typescript",
-          "oldRoute": "/reference/sdk-typescript"
-        },
-        {
-          "source": "reference/sdk-python.md",
-          "route": "/reference/sdk-python",
-          "oldRoute": "/reference/sdk-python"
         }
       ]
     },
     {
-      "en": "API reference",
-      "zh": "API 参考",
+      "en": "Reference",
+      "zh": "参考",
+      "index": "/apis",
       "pages": [
+        {
+          "source": "guides/reel.md",
+          "route": "/reel",
+          "oldRoute": "/guides/reel"
+        },
+        {
+          "source": "developers/syntax.md",
+          "route": "/syntax",
+          "oldRoute": null
+        },
+        {
+          "source": "specs/contract-idl.md",
+          "route": "/specs/contract-idl",
+          "oldRoute": "/specs/contract-idl"
+        },
+        {
+          "source": "specs/standard-contracts.md",
+          "route": "/specs/standard-contracts",
+          "oldRoute": "/specs/standard-contracts"
+        },
+        {
+          "source": "developers/limits.md",
+          "route": "/limits",
+          "oldRoute": null
+        },
         {
           "source": "reference/node-rpc.md",
           "route": "/reference/node-rpc",
@@ -255,9 +261,30 @@
           "oldRoute": "/reference/wallet-api"
         },
         {
+          "source": "reference/sdk-typescript.md",
+          "route": "/reference/sdk-typescript",
+          "oldRoute": "/reference/sdk-typescript"
+        },
+        {
+          "source": "reference/sdk-python.md",
+          "route": "/reference/sdk-python",
+          "oldRoute": "/reference/sdk-python"
+        }
+      ]
+    },
+    {
+      "en": "AI inference",
+      "zh": "AI 推理",
+      "pages": [
+        {
           "source": "developers/inference.md",
           "route": "/inference",
           "oldRoute": null
+        },
+        {
+          "source": "specs/client-api.md",
+          "route": "/specs/client-api",
+          "oldRoute": "/specs/client-api"
         },
         {
           "source": "specs/pool-api.md",
@@ -265,12 +292,11 @@
           "oldRoute": "/specs/pool-api"
         },
         {
-          "source": "specs/client-api.md",
-          "route": "/specs/client-api",
-          "oldRoute": "/specs/client-api"
+          "source": "specs/service-pricing.md",
+          "route": "/specs/service-pricing",
+          "oldRoute": "/specs/service-pricing"
         }
-      ],
-      "index": "/apis"
+      ]
     },
     {
       "en": "Protocol specifications",
@@ -290,27 +316,6 @@
           "source": "specs/wallet-api.md",
           "route": "/specs/wallet-api",
           "oldRoute": "/specs/wallet-api"
-        },
-        {
-          "source": "specs/service-pricing.md",
-          "route": "/specs/service-pricing",
-          "oldRoute": "/specs/service-pricing"
-        }
-      ]
-    },
-    {
-      "en": "Resources",
-      "zh": "开发资源",
-      "pages": [
-        {
-          "source": "developers/examples.md",
-          "route": "/examples",
-          "oldRoute": null
-        },
-        {
-          "source": "developers/tools.md",
-          "route": "/tools",
-          "oldRoute": null
         }
       ]
     }
@@ -324,6 +329,12 @@
     "/worker": "/guides/mining",
     "/architecture": "/",
     "/security": "/",
-    "/introduction": "/"
+    "/introduction": "/",
+    "/guides/sdk": "/sdks"
+  },
+  "developerRedirects": {
+    "/sdks": "/typescript",
+    "/examples": "/tutorials",
+    "/tools": "/reel"
   }
 }

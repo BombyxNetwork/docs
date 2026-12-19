@@ -1,16 +1,14 @@
 # 在沙箱中测试合约
 
-在沙箱中测试代币状态变化，无需为每个断言启动节点。
-沙箱使用与节点相同的 Wasm 和执行器，最后再用已确认的开发网回执核对授权额度错误。
+无需节点即可测试代币的状态变化。沙箱使用与节点相同的 Wasm 和执行器。
 
 ## 准备工作
 
-- 在同一个 Bash 会话中完成[代币教程](01-token.md)。
-- 保留 `$D/token` 项目并保持节点运行。
+- 在同一 Bash 会话中完成[代币教程](01-token.md)，并保持节点运行。
 
 ## 1. 在独立沙箱中部署 Wasm
 
-打开[完整测试文件](../en/tutorials/code/01-token/tests/sandbox.rs)，使用确定性生成的用户，让每次测试的签名身份一致。
+摘自[完整测试文件](../en/tutorials/code/01-token/tests/sandbox.rs)：
 
 ```rust
 struct Token {
@@ -32,12 +30,6 @@ fn value(sb: &Sandbox, id: &Hash32, offset: usize) -> u64 {
 }
 ```
 
-`Sandbox` 管理内存中的账户。每项测试都调用 `setup` 获得独立状态。
-`pda_of` 使用和合约相同的种子列表，每个 32 字节的 ID 占一个种子。
-`value` 读取合约中以小端编码的定长字段。
-
-运行测试并显示断言失败时的输出。
-
 ```bash
 reel test
 ```
@@ -49,13 +41,11 @@ test stale_allowance_returns_one_hundred_one ... ok
 test failed_transfer_from_rolls_back_the_allowance_write ... ok
 ```
 
-四项测试分别检查成功路径、拒绝错误签名人、授权额度过期以及写入后的回滚。
-沙箱执行省略 UTXO 选择、手续费支付和密码学验签。
-签名人切片直接提供身份，因此无法测试钱包签名。
+沙箱省略 UTXO 选择、手续费和验签，签名人直接传入。
 
 ## 2. 通过合约调用初始化状态
 
-通过初始化和铸造指令准备测试数据，避免手工拼装账户字节。
+用真实的合约调用准备测试数据，不手工拼装账户字节。
 
 ```rust
 fn setup() -> Token {
@@ -82,12 +72,7 @@ fn setup() -> Token {
 }
 ```
 
-`wasm!()` 为 `wasm32v1-none` 构建当前包，`deploy` 验证并加载生成的字节。
 `Some((1, min_balance(73)))` 在指令执行前向第二个声明的账户存入押金。
-铸造事件的断言会逐字节检查两个 ID 和以小端编码的金额。
-日志中的 `program` 标明发出该日志的程序。
-
-第 1 步中对应的测试结果如下。
 
 ```text
 test mint_transfer_events_and_fuel ... ok
@@ -95,7 +80,7 @@ test mint_transfer_events_and_fuel ... ok
 
 ## 3. 检查余额、事件和燃料
 
-同时核对最终状态和事件字节，避免余额正确时漏掉事件编码错误。
+同时核对状态和事件字节，避免余额正确却掩盖事件错误。
 
 ```rust
 fn success(rep: &Report) {
@@ -121,11 +106,7 @@ fn mint_transfer_events_and_fuel() {
 }
 ```
 
-`Report::ok()` 表示执行成功，`fuel_used` 记录实际消耗的燃料。
-测试按调用上限检查燃料消耗，具体数值会随编译器变化。
-`events` 返回事件封装头之后的数据字节，调用者需要自行检查来源程序。
-
-第 1 步中对应的测试结果如下。
+按调用上限约束燃料，不固定随编译器变化的精确值。`events` 不检查来源程序，需自行比较 `logs[i].program`。
 
 ```text
 test mint_transfer_events_and_fuel ... ok
@@ -133,7 +114,7 @@ test mint_transfer_events_and_fuel ... ok
 
 ## 4. 验证拒绝结果和账户不变
 
-仅传入 Bob 作为签名人，尝试花费 Alice 持币账户中的代币。
+由 Bob 签名，从 Alice 的持币账户转账。
 
 ```rust
 #[test]
@@ -147,10 +128,7 @@ fn wrong_holder_returns_two_without_changing_accounts() {
 }
 ```
 
-直接匹配 `Failure::Exit(2)`。只判断执行失败也会让无关错误通过测试。
-比较完整的账户快照，同时检查代币数据和 BOMX 余额。
-
-第 1 步中对应的测试结果如下。
+精确匹配 `Failure::Exit(2)`，并比较完整账户记录，连同 BOMX 余额一起检查。
 
 ```text
 test wrong_holder_returns_two_without_changing_accounts ... ok
@@ -158,7 +136,7 @@ test wrong_holder_returns_two_without_changing_accounts ... ok
 
 ## 5. 拒绝基于过期额度的更新
 
-先设置 300 的授权额度，再提交一笔仍然预期旧额度为零的更新。
+先授权 300，再提交一笔仍预期旧额度为零的更新。
 
 ```bash
 ALLOW=$(pda "$TP" --seed text:allow --seed "id:$HA" --seed "id:$BOB")
@@ -177,13 +155,9 @@ check 'allowance unchanged' "$(u64_at "$ALLOW" 97)" 300
   ok  allowance unchanged = 300
 ```
 
-已确认的回执显示 `ALLOWANCE_CHANGED`，错误码为 101，授权额度仍为 300。
-这对应测试文件中 `stale_allowance_returns_one_hundred_one` 的链上执行结果。
-`approve` 允许把新额度设为零，比较的是更新前的额度。
-
 ## 6. 回滚失败前的写入
 
-调用 `transfer_from`，使授权额度足以通过首次检查，但来源账户的余额不足以完成转账。
+`transfer_from` 先写入额度，随后因 1,001 超过余额 1,000 而返回 `INSUFFICIENT`（错误码 5）。
 
 ```rust
 #[test]
@@ -199,11 +173,7 @@ fn failed_transfer_from_rolls_back_the_allowance_write() {
 }
 ```
 
-请求转出 1,001 个单位，来源账户只有 1,000 个，因此返回 `INSUFFICIENT`，错误码为 5。
-程序先写入额度，最终比较证明额度和账户变更一起回滚。
-执行日志仅提供诊断信息，不能单凭日志判断状态已提交。
-
-第 1 步中对应的测试结果如下。
+额度写入与其他变更一起回滚。
 
 ```text
 test failed_transfer_from_rolls_back_the_allowance_write ... ok

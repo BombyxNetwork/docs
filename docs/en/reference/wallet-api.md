@@ -61,7 +61,7 @@ wallet = Wallet.from_url(os.environ["WALLET_URL"])
 print(wallet.balance())
 ```
 
-If you receive HTTP 401 after a restart, use the new session link. HTTP 423 means the wallet is locked. For [payments](../guides/sdk.md#send-a-payment), pass whole atoms to the SDK, set `maxFee` or `max_fee` and check the recipient, amount, change and fee before confirmation. If the response is lost, look up the prepared transaction ID with [`txstatus`](node-rpc.md#txstatus) before sending another payment.
+If you receive HTTP 401 after a restart, use the new session link. HTTP 423 means the wallet is locked. For [payments](../developers/typescript.md#send-bomx), pass whole atoms to the SDK, set `maxFee` or `max_fee` and check the recipient, amount, change and fee before confirmation. If the response is lost, look up the prepared transaction ID with [`txstatus`](node-rpc.md#txstatus) before sending another payment.
 
 ### Start options
 
@@ -1584,6 +1584,6 @@ curl http://127.0.0.1:8091/api/bridge/result/<pending_id> \
 ## See also
 
 - [Wallet guide](../guides/wallet.md)
-- [SDK guide](../guides/sdk.md)
+- [TypeScript SDK](../developers/typescript.md) and [Python SDK](../developers/python.md)
 - [AI service customers](../guides/ai-service-customer.md)
 - [Contract IDL specification](../specs/contract-idl.md)

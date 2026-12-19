@@ -2181,4 +2181,4 @@ data: {"txid":"7554a957a372d21a7597a5ca385b16e48d82bb3ef64ac77a123109b217091c077
 - [节点 RPC](node-rpc.md)：提交交易并直接查询节点
 - [合约 IDL](../specs/contract-idl.md)：事件与错误的描述方式
 - [AI 服务订单](../concepts/ai-orders.md)：订单的工作方式
-- [SDK 指南](../guides/sdk.md)：此 API 的客户端库
+- [TypeScript SDK](../developers/typescript.md) 和 [Python SDK](../developers/python.md)：此 API 的客户端库

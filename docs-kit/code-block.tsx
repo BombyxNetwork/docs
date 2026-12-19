@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { messages, type Language as Locale } from './lib/i18n';
-type Sample = { language: string; code: string };
+type Sample = { language: string; code: string; title?: string };
 import { Icon } from './icon';
 
 const tokens = /("(?:\\.|[^"\\])*"|'[^']*'|\b(?:import|from|const|let|export|pub|fn|use|async|await|new|return|throw|if|as|def|for|in|mut|reel|curl|npm|python3|rustup|cd|source)\b|--?[\w-]+|\b(?:\d[\d_]*n?|u8|u16|u32|u64|usize|true|false)\b|\b[A-Z]\w*|\b\w+(?=\s*[!(])|=>)/g;
@@ -20,10 +20,10 @@ function highlight(line: string) {
   });
 }
 
-function Language({ language }: { language: string }) {
+function Language({ language, title }: { language: string; title?: string }) {
   const icon = language === 'TypeScript' ? 'ts' : language === 'Python' ? 'python'
     : language === 'Terminal' || language === 'cURL' ? 'terminal' : 'code';
-  return <><Icon name={icon} size={17}/>{language}</>;
+  return <><Icon name={icon} size={17}/>{title ? <span className="code-title">{title}</span> : language}</>;
 }
 
 const subscribe = () => () => {};
@@ -39,7 +39,7 @@ export function CodeBlock({ samples, locale }: { samples: Sample[]; locale: Loca
   const [selected, setSelected] = useState(0);
   const [wrap, setWrap] = useState(false);
   const [status, setStatus] = useState('');
-  const { code, language } = samples[selected];
+  const { code, language, title } = samples[selected];
 
   useEffect(() => {
     if (!status) return;
@@ -58,7 +58,7 @@ export function CodeBlock({ samples, locale }: { samples: Sample[]; locale: Loca
 
   return <div className="code-block">
     <div className="code-bar">
-      {samples.length === 1 ? <span className="language"><Language language={language}/></span> :
+      {samples.length === 1 ? <span className="language" title={title && language}><Language language={language} title={title}/></span> :
         <div className="languages" role="group" aria-label={locale === "zh" ? "代码语言" : "Code language"}>
           {samples.map(({ language }, i) => <button className="language" key={language} aria-pressed={i === selected} onClick={() => { setSelected(i); setStatus(''); }}>
             <Language language={language}/>

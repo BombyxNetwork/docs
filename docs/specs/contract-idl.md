@@ -1,6 +1,6 @@
 # 合约 IDL
 
-SDK 宏 `bombyx_contract::instructions!` 生成这种格式；`bombyxd contract idl / encode / gen` 读取它。
+SDK 宏 `#[program]` 和 `instructions!` 生成这种格式；`bombyxd contract idl / encode / gen` 读取它。
 
 IDL 只描述**链外**约定（客户端如何编码指令、传哪些账户、如何解码事件与错误码），不属于共识：执行器忽略 wasm 自定义段，改 IDL 不影响任何已部署程序的执行。
 
@@ -11,12 +11,14 @@ IDL 只描述**链外**约定（客户端如何编码指令、传哪些账户、
 | 位置 | wasm 自定义段，段名 `bombyx.idl`；内容为 §3 的 UTF-8 JSON，无 BOM、无结尾换行 |
 | 个数 | 至多 1 个；多于 1 个视为无效 IDL |
 | 长度 | 内容 ≤ 16 KiB |
-| 生成 | `instructions!` 在编译期写入，同时导出 `pub const IDL: &str`（内容相同） |
+| 生成 | `#[program]` 或 `instructions!` 在编译期写入，同时导出 `pub const IDL: &str`（内容相同） |
 | 上链 | `bombyxd contract deploy` 默认**去掉**该段再部署：执行器每次调用按代码总字节收装载费（28 fuel/字节），部署押金也按字节计。`--keep-idl` 保留，使浏览器可直接从程序账户读出 IDL。部署之后也可以登记 IDL（§8） |
 
 去掉自定义段只删除 id = 0 且名字为 `bombyx.idl` 的段，其余字节原样保留。
 
 ## 2. 宏语法
+
+`#[program]` 生成的 IDL 与下面的 `instructions!` 声明相同：每个 `pub fn` 是一条指令，账户取自其 `#[derive(Accounts)]` 结构体（`mut` 和 `signer` 作为标注），参数取自其形参，事件取自 `#[event]` 结构体，错误取自 `#[error_code]` 变体，并以 SCREAMING_SNAKE_CASE 命名。见[宏与类型](../developers/syntax.md)。
 
 ```rust
 bombyx_contract::instructions! {

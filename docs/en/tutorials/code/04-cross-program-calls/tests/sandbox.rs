@@ -4,9 +4,9 @@ use bombyx_contract_test::*;
 fn create_requires_maker_and_refunds_deposit() {
     let mut sb = Sandbox::new();
     let program = sb.deploy(&wasm!()).unwrap();
+    let token_program = sb.deploy(&wasm!()).unwrap();
     let (maker, payer) = (user(1), user(2));
     let offer = pda_of(&program, &[b"offer", maker.0.as_bytes(), b"x"]);
-    let token_program = Hash32([11; 32]);
     let mint = Hash32([12; 32]);
     let holder = Hash32([13; 32]);
     let source = Hash32([14; 32]);
@@ -16,7 +16,7 @@ fn create_requires_maker_and_refunds_deposit() {
     assert_eq!(rep.failure, Some(Failure::Exit(2)));
     assert_eq!(rep.appended, vec![(payer, deposit)]);
     assert!(rep.logs.is_empty());
-    for id in [offer, token_program, mint, holder, source] {
+    for id in [offer, mint, holder, source] {
         assert!(sb.account(&id).is_none());
     }
 }

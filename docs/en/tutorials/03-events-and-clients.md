@@ -4,37 +4,30 @@ Generate a TypeScript client from the token's IDL, send 25 token base units thro
 
 ## Prerequisites
 
-- Complete [token creation](01-token.md) and [sandbox testing](02-testing.md) in the same Bash session. Keep the Reel node running and reuse the mint and Bob's holder account.
-- Install Node.js 20.19 or later and npm. You’ll install the [TypeScript SDK](../developers/typescript.md) in a temporary client project.
+- Complete [token creation](01-token.md) and [sandbox testing](02-testing.md) in the same Bash session, with the node running.
+- Node.js 20.19 or later and npm. The [TypeScript SDK](../developers/typescript.md) is installed in a temporary client project.
 
 ## 1. Export IDL and compile the generated client
 
-The declarations in the [BRC-1 contract](https://github.com/BombyxNetwork/bombyx/blob/v0.1.1/chain/contracts/standards/brc1/src/lib.rs) define how to encode instructions, decode events and name custom errors.
+The [BRC-1 contract](https://github.com/BombyxNetwork/bombyx/blob/v0.2.0/chain/contracts/standards/brc1/src/lib.rs) declares `#[event]` structs and a `#[error_code]` enum in its `#[program]` module. They are embedded as JSON IDL in the Wasm section `bombyx.idl`.
 
 ```rust
-    events {
-        mint(mint: id, to: id, amount: u64);
-        transfer(from: id, to: id, amount: u64);
-        burn(mint: id, from: id, amount: u64);
-        approve(account: id, spender: id, amount: u64);
-        set_auth(target: id, new_authority: id);
-        metadata(mint: id);
-        close(account: id);
-    }
-    errors {
-        RENOUNCED = 0;
-        ALLOWANCE_CHANGED = 1;
-        NOT_EMPTY = 2;
-    }
+#[event]
+pub struct TransferEvent {
+    pub from: Id,
+    pub to: Id,
+    pub amount: u64,
+}
+
+#[error_code]
+pub enum Brc1Error {
+    Renounced,
+    AllowanceChanged,
+    NotEmpty,
 }
 ```
 
-`instructions!` embeds JSON in the Wasm custom section `bombyx.idl`.
-The macro also generates dispatch code and the `events` helpers used by handlers.
-For a token transfer, the helper emits `EVT`, an eight-byte topic, and the declared fields.
-Each receipt log also carries its source program ID outside those event bytes.
-
-From the token project, export the Wasm module’s IDL and list the event names. Save the generated TypeScript module in a separate directory for the client.
+An event is named after its struct without the `Event` suffix, so `TransferEvent` is `transfer`. Errors are `RENOUNCED`, `ALLOWANCE_CHANGED` and `NOT_EMPTY` in the IDL.
 
 ```bash
 cd "$D/token"
@@ -49,7 +42,7 @@ reel gen --idl "$D/token.idl.json" --lang ts --out "$D/client/token.ts" --json |
 …/client/token.ts
 ```
 
-Copy the [JavaScript runner](code/03-events-and-clients/client.mjs) from the docs checkout into the client project. Install the SDK and TypeScript there. The local compiler writes `generated/token.js`, and `package.json` tells Node.js to load it as an ES module. The parentheses return you to the token project.
+Copy the [JavaScript runner](code/03-events-and-clients/client.mjs) into the client project, install the SDK and compile the generated module.
 
 ```bash
 (
@@ -61,13 +54,11 @@ Copy the [JavaScript runner](code/03-events-and-clients/client.mjs) from the doc
 )
 ```
 
-The generation command emits `encodeTransfer`, `TRANSFER_ACCOUNTS`, `decodeEvent`, and `errorName`.
-It does not sign or send transactions. The SDK's `Wallet` supplies that part.
-`u64` fields use `bigint`, while ID fields use `Uint8Array` in the generated module.
+The module exports `encodeTransfer`, `TRANSFER_ACCOUNTS`, `decodeEvent` and `errorName`, with `bigint` for `u64` and `Uint8Array` for IDs. The SDK's `Wallet` signs and sends.
 
 ## 2. Fund a wallet and its token holder
 
-Choose a password for this temporary wallet. The command skips the backup check and keeps only the first address from the output, so use this wallet only for the local exercise. Transfer 10 BOMX from `dev:0` to cover the wallet's transaction fee.
+Create a temporary wallet, send it 10 BOMX for fees, and mint 25 tokens to its holder.
 
 ```bash
 read -rs -p "Temporary wallet password: " TUTORIAL_PASSWORD
@@ -87,13 +78,9 @@ check 'wallet holder funded' "$(amt "$HW")" 25
   ok  wallet holder funded = 25
 ```
 
-The wallet's index 0 owns 25 token base units before the client runs.
-Alice pays for the holder account's storage, and the mint authority signs `mint_to`.
-Those CLI transactions do not spend the wallet's funding output, so index 0 remains the signer for the client call.
-
 ## 3. Start the wallet bridge
 
-Bind the wallet service to loopback and pass its session token to the client through the environment. Keep the token private. The node RPC uses its own authentication cookie.
+Serve the wallet on loopback and pass its session token to the client through the environment.
 
 ```bash
 WL=127.0.0.1:$((P+30))
@@ -114,13 +101,9 @@ export TUTORIAL_PROGRAM="$TP" TUTORIAL_FROM="$HW" TUTORIAL_TO="$HB"
   ok  wallet ready = 1
 ```
 
-`wallet serve` prepares a signed transaction using the encrypted wallet.
-The SDK checks that transaction before asking the wallet to confirm it.
-The token comes from the service’s startup output in the temporary directory.
-
 ## 4. Send, confirm, and decode the event
 
-Inspect the transfer in `client.mjs`. The SDK’s Node.js entry point reads the RPC cookie. The generated module provides the account list, encoder and event decoder.
+`client.mjs` sends the transfer with the generated encoder and account list:
 
 ```javascript
 import assert from "node:assert/strict";
@@ -144,12 +127,9 @@ const result = await wallet.callContract({
 assert.equal(result.prepared.simulation.ok, true);
 ```
 
-`TRANSFER_ACCOUNTS` preserves the IDL's account order and writable flags.
-The instruction amount is `25n`; it never passes through a floating-point conversion.
-`fromIndex: 0` makes the funded holder's owner the funding signer.
-`maxFee` caps the checked transaction fee in atom units.
+`fromIndex: 0` signs with the holder's owner; `maxFee` caps the fee in atoms.
 
-Wait for inclusion before reading the receipt, then filter each log by its source program.
+Wait for inclusion, then decode only logs emitted by the token program:
 
 ```javascript
 let tx;
@@ -179,12 +159,7 @@ console.log(`receipt fuel=${receipt.fuel_used}`);
 console.log("generated event source and accounts verified");
 ```
 
-The generated `decodeEvent` returns an object with named fields.
-A raw ID field needs `toHex` before comparison with the CLI's program and account IDs.
-`logs_hex[i]` and `log_programs[i]` refer to the same log entry.
-This source check matters when a receipt includes CPI logs from another contract.
-
-Run the client and compare balances on the node.
+`logs_hex[i]` and `log_programs[i]` describe the same log; the source check matters when a receipt includes CPI logs from other contracts.
 
 ```bash
 node "$D/client/client.mjs"
@@ -199,12 +174,10 @@ generated event source and accounts verified
   ok  wallet/bob/supply = 0/425/1025
 ```
 
-Bob now holds 425 base units; the wallet's holder holds zero.
-The supply is 1,025 because this tutorial minted 25 additional units before transferring them.
-The client checks the confirmed receipt, decoded amount and IDs, and Bob's stored balance.
+Bob now holds 425; supply is 1,025 after the extra 25 minted in step 2.
 
 ## Next steps
 
 - [Cross-program calls](04-cross-program-calls.md)
 - [Contract IDL reference](../specs/contract-idl.md)
-- [TS SDK guide](../guides/sdk.md)
+- [TypeScript SDK](../developers/typescript.md)

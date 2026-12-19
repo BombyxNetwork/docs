@@ -173,7 +173,7 @@ bombyxd wallet serve --watch watch.json "${RPC[@]}"
 
 只读文件只包含地址，无法签名。
 
-应用程序可以通过 HTTP API 访问本地钱包。参见[钱包 API 参考](../specs/wallet-api.md)和 [SDK 指南](sdk.md)。
+应用程序可以通过 HTTP API 访问本地钱包。参见[钱包 API 参考](../specs/wallet-api.md)以及 [TypeScript](../developers/typescript.md)、[Python](../developers/python.md) SDK。
 
 ## 多签地址
 

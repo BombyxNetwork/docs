@@ -29,7 +29,7 @@ test('only the two content-addressed indexes contain search data', () => {
     const sample = entries.find(entry => !entry.href.includes('#') && entry.text.length > 200);
     return sample.text.slice(0, 160);
   });
-  for (const file of files.filter(file => /\.(html|txt|rsc)$|\/page-[0-9a-f]+\.js$/.test(file))) {
+  for (const file of files.filter(file => /\.(html|txt|rsc)$|\/page-[0-9a-f]+\.js$/.test(file) && !/^llms(-full)?\.txt$/.test(file))) {
     const body = read(file);
     for (const sample of samples) assert.ok(!body.includes(sample), `Search text in ${file}`);
     assert.doesNotMatch(body, /"context":"[^"]*","text":/, file);

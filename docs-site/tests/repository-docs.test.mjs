@@ -6,10 +6,10 @@ import path from 'node:path';
 import { unified } from 'unified';
 import remarkParse from 'remark-parse';
 import remarkGfm from 'remark-gfm';
-import { documentParams, documentRoute, headingIds, readRepositoryDocuments, repositoryMarkdown, repositorySourceUrl, resolveDocumentLink } from '../kit/lib/repository-docs.ts';
+import { codeTitle, documentParams, documentRoute, headingIds, readRepositoryDocuments, repositoryMarkdown, repositorySourceUrl, resolveDocumentLink } from '../kit/lib/repository-docs.ts';
 import { navigationGroups } from '../kit/lib/navigation.ts';
 import { catalog, localized, pages, validateCatalog } from '../kit/lib/catalog.ts';
-import { redirectRules } from '../kit/lib/redirects.ts';
+import { developerRedirectRules, redirectRules } from '../kit/lib/redirects.ts';
 import { crossSearch, searchDocs } from '../kit/lib/search.ts';
 import { contentsHeadings, sdkReferenceHref, sdkReferenceLanguage, sdkSearchTextLimit, sdkSectionId } from '../kit/lib/sdk-reference.ts';
 import { sites } from '../kit/lib/sites.ts';
@@ -53,7 +53,7 @@ test('tutorials use standalone Reel projects and the published SDK', () => {
     const dir = path.join(code, project);
     const manifest = readFileSync(path.join(dir, 'Cargo.toml'), 'utf8');
     for (const crate of ['bombyx-contract', 'bombyx-contract-test']) {
-      assert.ok(manifest.includes(crate + ' = { version = "0.1.1" }'), project);
+      assert.ok(manifest.includes(crate + ' = { version = "0.2.0" }'), project);
     }
     const name = manifest.match(/^name = "([^"]+)"/m)[1];
     assert.ok(readFileSync(path.join(dir, 'reel.toml'), 'utf8').includes('name = "' + name + '"'));
@@ -143,6 +143,10 @@ test('unregistered, repeated, conflicting and incorrect legacy entries are rejec
     data => data.developers[0].pages[0].route = '/quickstart',
     data => data.developers[0].pages[1].oldRoute = '/guides/wallet',
     data => data.developers[0].pages[1].oldRoute = '/guides/mistake',
+    data => data.developerRedirects['/quickstart'] = '/installation',
+    data => data.developerRedirects['/gone'] = '/missing',
+    data => data.developerRedirects['/zh/gone'] = '/installation',
+    data => data.developerRedirects['bad'] = '/installation',
   ]) {
     const changed = structuredClone(catalog);
     mutate(changed);
@@ -158,7 +162,7 @@ test('sidebar order and language pairs follow page ownership', () => {
     const groups = navigationGroups(docs, language, site);
     assert.deepEqual(groups.map(g => g.title), catalog[site].map(g => g[language]));
     const all = groups.flatMap(g => g.documents);
-    assert.equal(all.length, site === 'docs' ? 14 : 35);
+    assert.equal(all.length, site === 'docs' ? 14 : 36);
     assert.equal(new Set(all.map(d => d.href)).size, all.length);
     assert.deepEqual(all, docs.filter(d => d.language === language));
     for (const doc of all) assert.ok(docs.some(d => d.language !== language && d.slug === doc.slug && d.group === doc.group));
@@ -286,21 +290,48 @@ test('homepage descriptions contain the first sentence after H1', () => {
   } finally { rmSync(temporary, { recursive: true, force: true }); }
 });
 test('all legacy routes permanently redirect', async () => {
-  const rules = redirectRules().trim().split('\n').map(line => line.split(/\s+/));
-  assert.equal(rules.length, 55);
+  const parse = text => text.trim().split('\n').map(line => line.split(/\s+/));
+  const rules = parse(redirectRules());
   const targets = new Map(rules.map(([from, to, status]) => {
     assert.equal(status, '301');
     return [from, to];
   }));
-  assert.equal(targets.size, 55);
+  assert.equal(targets.size, rules.length);
+  const removed = Object.values(catalog.redirects).filter(to => to in catalog.developerRedirects).length;
+  assert.equal(rules.length, Object.keys(catalog.redirects).length + removed + 2 * pages.filter(p => p.oldRoute).length);
   for (const [from, to] of Object.entries(catalog.redirects)) {
-    assert.equal(targets.get(from), from === '/explorer-api' ? sites.developers + '/specs/explorer-api' : to);
+    if (to in catalog.developerRedirects) for (const lang of ['en', 'zh']) {
+      assert.equal(targets.get(localized(from, lang)), sites.developers + localized(catalog.developerRedirects[to], lang));
+    } else assert.equal(targets.get(from), from === '/explorer-api' ? sites.developers + '/specs/explorer-api' : to);
   }
   for (const page of pages.filter(p => p.oldRoute)) for (const lang of ['en', 'zh']) {
     const dest = localized(page.route, lang);
     assert.equal(targets.get(localized(page.oldRoute, lang)), sites.developers + dest);
     assert.ok(allDocs.some(d => d.href === dest));
   }
+  const data = structuredClone(catalog);
+  data.redirects['/guides/sdk'] = '/sdks';
+  data.developerRedirects['/sdks'] = '/typescript';
+  const removedPage = new Map(parse(redirectRules(sites.developers, data)).map(([from, to]) => [from, to]));
+  assert.equal(removedPage.get('/guides/sdk'), sites.developers + '/typescript');
+  assert.equal(removedPage.get('/zh/guides/sdk'), sites.developers + '/zh/typescript');
+});
+
+test('developer redirects cover both languages and land on current pages', () => {
+  const rules = developerRedirectRules().trim().split('\n').map(line => line.split(/\s+/));
+  const routes = new Set(catalog.developers.flatMap(g => g.pages.map(p => p.route)));
+  assert.equal(rules.length, 2 * Object.keys(catalog.developerRedirects).length);
+  for (const [from, to] of Object.entries(catalog.developerRedirects)) {
+    assert.ok(routes.has(to) && !routes.has(from));
+    for (const lang of ['en', 'zh']) assert.ok(rules.some(rule => rule.join(' ') === `${localized(from, lang)} ${localized(to, lang)} 301`));
+  }
+});
+
+test('code fence titles come from the info string', () => {
+  assert.equal(codeTitle('title="src/lib.rs"'), 'src/lib.rs');
+  assert.equal(codeTitle("{1} title='a b.ts' showLineNumbers"), 'a b.ts');
+  assert.equal(codeTitle('title=Cargo.toml'), 'Cargo.toml');
+  for (const meta of [undefined, null, '', 'title', 'subtitle="x"', 'title=""']) assert.equal(codeTitle(meta), undefined);
 });
 
 test('concept links, descriptions and search distinguish the site for each language', () => {
@@ -311,7 +342,7 @@ test('concept links, descriptions and search distinguish the site for each langu
   }
   assert.deepEqual(resolveDocumentLink('contracts.md?q=1#accounts', 'docs/en/concepts/overview.md', root), { href: sites.developers + '/contracts?q=1#accounts' });
   assert.deepEqual(resolveDocumentLink('../en/concepts/contracts.md#账户', 'docs/concepts/overview.md', root), { href: sites.developers + '/zh/contracts#账户' });
-  assert.deepEqual(resolveDocumentLink('../guides/wallet.md?demo#钱包', 'docs/developers/tools.md', root), { href: sites.docs + '/zh/guides/wallet?demo#钱包' });
+  assert.deepEqual(resolveDocumentLink('../guides/wallet.md?demo#钱包', 'docs/developers/installation.md', root), { href: sites.docs + '/zh/guides/wallet?demo#钱包' });
 });
 
 test('reference routes coexist with specs and localize links in both directions', () => {

@@ -142,7 +142,7 @@ curl -sf -H "$AUTH" $BR/v1/batches/$BID | jq '{status, request_counts, last_erro
 
 A batch moves through the usual OpenAI states: `validating` while the order opens, then `in_progress`, then `completed` or `failed`. While the bridge retries, `bombyx.last_error` in `GET /v1/batches/{id}` shows the most recent error. If a batch fails, `errors.data[0].code` says why, for example `provider_timeout` or `disputed`. Results that were completed before a failure are still returned.
 
-The [SDK](sdk.md) offers the same workflow in TypeScript and Python.
+The [TypeScript](../developers/typescript.md) and [Python](../developers/python.md) SDKs offer the same workflow in TypeScript and Python.
 
 ### Retry safely
 

@@ -172,7 +172,7 @@ bombyxd wallet serve --watch watch.json "${RPC[@]}"
 
 The watch file contains addresses only and cannot sign.
 
-Applications can access the local wallet through its HTTP API. See the [wallet API reference](../specs/wallet-api.md) and the [SDK guide](sdk.md).
+Applications can access the local wallet through its HTTP API. See the [wallet API reference](../specs/wallet-api.md) and the [TypeScript](../developers/typescript.md) and [Python](../developers/python.md) SDKs.
 
 ## Multisig addresses
 

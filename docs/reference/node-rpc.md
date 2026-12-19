@@ -2040,6 +2040,6 @@ boolean：订阅原先存在时为 `true`。
 
 - [节点运维](../guides/node-operations.md)
 - [挖矿](../guides/mining.md)
-- [TypeScript 和 Python SDK](../guides/sdk.md)
+- [TypeScript SDK](../developers/typescript.md) 和 [Python SDK](../developers/python.md)
 - [AI 服务订单](../concepts/ai-orders.md)
 - [合约](../concepts/contracts.md)

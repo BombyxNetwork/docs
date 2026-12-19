@@ -1,19 +1,14 @@
 # Rust SDK
 
-使用 [`bombyx`](https://crates.io/crates/bombyx) crate 在 Rust 中连接节点、发送 BOMX、调用合约。同一个 crate 也以 `bombyx-sdk` 的名字发布。密钥留在你的程序里，由 SDK 直接签名交易。
+[`bombyx`](https://crates.io/crates/bombyx)（也以 `bombyx-sdk` 发布）自己签名交易，密钥留在你的程序里。
 
 ## 安装
 
-使用稳定版 Rust 工具链。新建应用，从 crates.io 添加依赖。
-
 ```bash
-cargo new reader && cd reader
 cargo add bombyx
 ```
 
 ## 读取链上数据
-
-将 `src/main.rs` 替换为下面的程序。它从公共开发网读取节点高度，并从区块浏览器读取已索引的高度。
 
 ```rust
 use bombyx::{Client, Explorer};
@@ -28,15 +23,20 @@ fn main() -> bombyx::Result<()> {
 }
 ```
 
-```bash
-cargo run
+客户端拒绝连接其他链的节点。
+
+## 连接本地链
+
+```rust
+use bombyx::{Client, Network, keys};
+
+let client = Client::local(bombyx::LOCAL_RPC, cookie, Network::Devnet)?;
+let key = keys::dev(0)?;
 ```
 
-节点高度和浏览器高度通常相同或相差一。每个客户端只为一个网络签名，连接到其他链的节点时会直接拒绝。
+`cookie` 是 [`reel node` 的 cookie 文件](first-app.md#连接本地链)。`keys::dev(n)` 是已注资的测试账户 `dev:n`。
 
 ## 发送 BOMX
-
-`keys::load` 打开 `bombyx-wallet` 写入的钱包文件，并按序号选择地址。`send` 会等到付款进入区块后才返回，因此同一密钥的下一笔交易可以花费找零。
 
 ```rust
 use bombyx::{Client, keys};
@@ -52,11 +52,9 @@ fn main() -> bombyx::Result<()> {
 }
 ```
 
-金额是以原子单位计的整数，类型为 `Amount`。`bomx("1.5")` 解析 BOMX 文本，1 BOMX 等于 100,000,000 原子单位。
+`keys::load` 打开 `bombyx-wallet` 钱包文件。`send` 在付款进块后返回。
 
 ## 调用合约
-
-用程序的 IDL 构建调用，然后发送。每次调用都会先模拟以确定燃料上限。模拟失败时，`call` 返回 `Error::Rejected`，其中包含退出码和 IDL 中的错误名，交易不会发出。
 
 ```rust
 use bombyx::contract::pda;
@@ -78,6 +76,9 @@ fn main() -> bombyx::Result<()> {
 }
 ```
 
-`Client::deploy` 部署 WebAssembly 模块并注册其 IDL。连接 `reel node` 启动的本地链时，用 `Client::local` 和节点的 cookie 文件连接，并用 `keys::dev` 提供的公开测试密钥签名。
+`call` 先模拟以确定燃料上限；模拟失败时返回带 IDL 错误名的 `Error::Rejected`，不发送交易。`Client::deploy` 部署模块并注册 IDL。
 
-每个类型和方法的说明见 [API 文档](https://docs.rs/bombyx)，指令和事件的编码方式见[事件与 IDL](idl.md)。
+## 下一步
+
+- [第一个应用](first-app.md)
+- [API 文档](https://docs.rs/bombyx)

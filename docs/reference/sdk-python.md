@@ -1,6 +1,6 @@
 # Python SDK 参考
 
-Python SDK 使用标准库，需要 Python 3.10 或更高版本，以 `bombyx` 导入。安装方法见 [SDK 指南](../guides/sdk.md)，也可以查看 [TypeScript SDK 参考](sdk-typescript.md)。
+Python SDK 使用标准库，需要 Python 3.10 或更高版本，以 `bombyx` 导入。安装方法见 [Python SDK 指南](../developers/python.md)，也可以查看 [TypeScript SDK 参考](sdk-typescript.md)。
 
 ## 地址
 

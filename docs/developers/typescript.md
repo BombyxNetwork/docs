@@ -1,20 +1,16 @@
 # TypeScript SDK
 
-使用 `@bombyx/sdk` 按高度读取区块，并显示 BOMX 金额。查询公共区块浏览器无需钱包或 API 密钥。
+[`@bombyx/sdk`](https://www.npmjs.com/package/@bombyx/sdk) 可在 Node.js 20.19+ 和浏览器中运行。密钥留在钱包里：SDK 请[钱包服务](../reference/wallet-api.md)签名，再核对签好的交易。
 
 ## 安装
 
-使用 Node.js 20.19 或更高版本。新建应用目录，从 npm 安装 [`@bombyx/sdk`](https://www.npmjs.com/package/@bombyx/sdk)。
-
 ```bash
-mkdir reader && cd reader
-npm init -y
 npm install @bombyx/sdk
 ```
 
-## 读取最新已索引区块
+## 读取链上数据
 
-将下面的 ES 模块保存为 `reader/latest.mjs`。第一次请求读取索引器高度，第二次请求按该高度取回区块。如需连接本地索引器，请把 `EXPLORER_URL` 设为不带 `/api` 的服务根地址。
+公共区块浏览器无需凭据。
 
 ```ts
 import { Explorer, formatBomx } from "@bombyx/sdk";
@@ -30,16 +26,78 @@ console.log(height, block.id);
 console.log(formatBomx(150_000_000n));
 ```
 
-在 `reader/` 目录运行模块。
+金额以 atom 为单位，类型为 `bigint`。1 BOMX = 100,000,000 atom。
 
-```bash
-node latest.mjs
+## 连接节点
+
+```ts
+import { rpcFromCookie } from "@bombyx/sdk/node";
+
+const rpc = rpcFromCookie("http://127.0.0.1:18911/", "node.cookie");
+console.log((await rpc.getInfo()).height);
+const ws = await rpc.socket();
+for await (const tip of await ws.subscribeTips()) console.log(tip.height);
 ```
 
-首行显示账本高度和区块 ID，第二行输出 `1.5`。请以 `bigint` 类型传入按原子计的金额。1 BOMX 等于 100,000,000 个原子。
+`@bombyx/sdk/node` 负责读取 cookie 文件。浏览器应用请经由自己的服务器访问节点。
 
-## 处理缺失数据
+## 发送 BOMX
 
-索引为空时，高度为 `null`。若区块查询返回 `null`，请刷新高度再查询。在浏览器中直接传入公共服务地址，节点和钱包凭据应保存在服务端。
+`WALLET_URL` 是[本地钱包](../reference/wallet-api.md#连接)打印的会话链接。
 
-方法签名见 [TypeScript 参考](../reference/sdk-typescript.md)。支付和合约调用示例见 [SDK 指南](../guides/sdk.md)。
+```ts
+import { Wallet } from "@bombyx/sdk";
+
+const wallet = Wallet.fromUrl(process.env.WALLET_URL!);
+const { txid } = await wallet.send(
+  { to: process.env.RECIPIENT!, amount: 150_000_000n },
+  { maxFee: 100_000n },
+);
+console.log(txid);
+```
+
+SDK 会解码签好的交易；收款方、金额、找零或手续费与请求不符时抛出 `BombyxError`。
+
+## 调用合约
+
+先用 `reel gen --lang ts --out counter.ts` 生成编码器：
+
+```ts
+import { Wallet, toHex } from "@bombyx/sdk";
+import { BUMP_ACCOUNTS, encodeBump } from "./counter.ts";
+
+const wallet = Wallet.fromUrl(process.env.WALLET_URL!);
+const ids = { counter: process.env.COUNTER! };
+const { txid } = await wallet.callContract(
+  {
+    program: process.env.PROGRAM!,
+    accounts: BUMP_ACCOUNTS.map(a => ({ id: ids[a.name], writable: a.writable })),
+    data: toHex(encodeBump({ by: 5n })),
+  },
+  { maxFee: 50_000_000n },
+);
+```
+
+`fromIndex` 指定用钱包中的某个地址签名。`wallet.deploy(codeHex)` 部署模块。
+
+## 读取事件
+
+交易进块后：
+
+```ts
+import { fromHex } from "@bombyx/sdk";
+import { decodeEvent } from "./counter.ts";
+
+const tx = await rpc.getTx(txid);
+const receipt = (await rpc.getReceipts(tx!.block))!.find(r => r.tx === tx!.index)!;
+const events = receipt.logs_hex
+  .filter((_, i) => receipt.log_programs[i] === process.env.PROGRAM)
+  .map(hex => decodeEvent(fromHex(hex)));
+```
+
+按程序过滤：任何合约都能发出同名事件。完整流程见[教程 3](../tutorials/03-events-and-clients.md)。
+
+## 下一步
+
+- 用 `BatchClient` 调用 [AI 推理](inference.md)
+- [TypeScript SDK 参考](../reference/sdk-typescript.md)

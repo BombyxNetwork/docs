@@ -4,37 +4,30 @@
 
 ## 准备工作
 
-- 在同一 Bash 会话中完成[创建代币](01-token.md)和[沙箱测试](02-testing.md)。保持 Reel 节点运行，沿用铸币账户和 Bob 的持币账户。
-- 安装 Node.js 20.19 或更高版本及 npm。下文会在临时客户端项目中安装 [TypeScript SDK](../developers/typescript.md)。
+- 在同一 Bash 会话中完成[创建代币](01-token.md)和[沙箱测试](02-testing.md)，并保持节点运行。
+- Node.js 20.19 或更高版本及 npm。[TypeScript SDK](../developers/typescript.md) 会安装在临时客户端项目中。
 
 ## 1. 导出 IDL 并编译生成的客户端
 
-[BRC-1 合约源码](https://github.com/BombyxNetwork/bombyx/blob/v0.1.1/chain/contracts/standards/brc1/src/lib.rs)中的声明决定了指令编码、事件解码和自定义错误名。
+[BRC-1 合约](https://github.com/BombyxNetwork/bombyx/blob/v0.2.0/chain/contracts/standards/brc1/src/lib.rs)在其 `#[program]` 模块中声明 `#[event]` 结构体和一个 `#[error_code]` 枚举。它们作为 JSON IDL 嵌入 Wasm 的 `bombyx.idl` 段。
 
 ```rust
-    events {
-        mint(mint: id, to: id, amount: u64);
-        transfer(from: id, to: id, amount: u64);
-        burn(mint: id, from: id, amount: u64);
-        approve(account: id, spender: id, amount: u64);
-        set_auth(target: id, new_authority: id);
-        metadata(mint: id);
-        close(account: id);
-    }
-    errors {
-        RENOUNCED = 0;
-        ALLOWANCE_CHANGED = 1;
-        NOT_EMPTY = 2;
-    }
+#[event]
+pub struct TransferEvent {
+    pub from: Id,
+    pub to: Id,
+    pub amount: u64,
+}
+
+#[error_code]
+pub enum Brc1Error {
+    Renounced,
+    AllowanceChanged,
+    NotEmpty,
 }
 ```
 
-`instructions!` 将 JSON 嵌入 Wasm 的 `bombyx.idl` 自定义段。
-该宏还生成分派代码和处理函数使用的 `events` 辅助函数。
-代币转账时，辅助函数依次输出 `EVT`、八字节主题和声明的字段。
-每条回执日志还在事件字节之外单独记录来源程序 ID。
-
-在代币项目中导出 Wasm 模块的 IDL，列出事件名称。把生成的 TypeScript 模块保存到单独的客户端目录。
+事件以结构体名去掉 `Event` 后缀命名，所以 `TransferEvent` 即 `transfer`。错误在 IDL 中为 `RENOUNCED`、`ALLOWANCE_CHANGED` 和 `NOT_EMPTY`。
 
 ```bash
 cd "$D/token"
@@ -49,7 +42,7 @@ reel gen --idl "$D/token.idl.json" --lang ts --out "$D/client/token.ts" --json |
 …/client/token.ts
 ```
 
-从已下载的文档仓库把 [JavaScript 脚本](../en/tutorials/code/03-events-and-clients/client.mjs)复制到客户端项目，并在其中安装 SDK 和 TypeScript。本地编译器输出 `generated/token.js`，`package.json` 指示 Node.js 按 ES 模块加载它。括号内的命令执行完毕后，当前目录仍是代币项目。
+把 [JavaScript 脚本](../en/tutorials/code/03-events-and-clients/client.mjs)复制到客户端项目，安装 SDK 并编译生成的模块。
 
 ```bash
 (
@@ -61,13 +54,11 @@ reel gen --idl "$D/token.idl.json" --lang ts --out "$D/client/token.ts" --json |
 )
 ```
 
-生成命令会输出 `encodeTransfer`、`TRANSFER_ACCOUNTS`、`decodeEvent` 和 `errorName`。
-签名和发送交易由 SDK 的 `Wallet` 完成。
-生成的模块用 `bigint` 表示 `u64`，用 `Uint8Array` 表示 ID 字段。
+模块导出 `encodeTransfer`、`TRANSFER_ACCOUNTS`、`decodeEvent` 和 `errorName`，`u64` 用 `bigint`，ID 用 `Uint8Array`。签名和发送由 SDK 的 `Wallet` 完成。
 
 ## 2. 给钱包和持币账户转入资金
 
-为临时钱包设置密码。下面的命令跳过备份检查，只从输出中保留首个地址，因此这个钱包只用于本地练习。从 `dev:0` 转入 10 BOMX，用于支付钱包交易的手续费。
+创建临时钱包，转入 10 BOMX 作手续费，并向其持币账户铸造 25 个代币。
 
 ```bash
 read -rs -p "Temporary wallet password: " TUTORIAL_PASSWORD
@@ -87,13 +78,9 @@ check 'wallet holder funded' "$(amt "$HW")" 25
   ok  wallet holder funded = 25
 ```
 
-客户端运行前，钱包索引 0 的地址持有 25 个代币基本单位。
-Alice 支付持币账户的存储押金，铸币权限人签署 `mint_to`。
-这些 CLI 交易没有花费钱包收到的资金，因此客户端仍可使用索引 0 的地址签名。
-
 ## 3. 启动钱包桥接服务
 
-让钱包服务只监听本机回环地址，通过环境变量把会话令牌传给客户端。请勿分享令牌。节点 RPC 使用单独的身份验证 cookie。
+钱包服务只监听本机回环地址，会话令牌通过环境变量传给客户端。
 
 ```bash
 WL=127.0.0.1:$((P+30))
@@ -114,13 +101,9 @@ export TUTORIAL_PROGRAM="$TP" TUTORIAL_FROM="$HW" TUTORIAL_TO="$HB"
   ok  wallet ready = 1
 ```
 
-`wallet serve` 使用加密钱包准备已签名的交易。
-SDK 检查该交易后才请求钱包确认。
-会话令牌取自临时目录中的服务启动输出。
-
 ## 4. 发送、确认并解码事件
 
-查看 `client.mjs` 中的转账调用。SDK 的 Node.js 入口负责读取 RPC cookie，生成的模块提供账户列表、指令编码器和事件解码器。
+`client.mjs` 用生成的编码器和账户列表发送转账：
 
 ```javascript
 import assert from "node:assert/strict";
@@ -144,12 +127,9 @@ const result = await wallet.callContract({
 assert.equal(result.prepared.simulation.ok, true);
 ```
 
-`TRANSFER_ACCOUNTS` 保留 IDL 中的账户顺序和可写标志。
-指令金额是 `25n`，全程使用整数运算。
-`fromIndex: 0` 指定由持币账户的所有者出资签名。
-`maxFee` 按 atom 设置交易手续费上限。
+`fromIndex: 0` 由持币账户的所有者签名；`maxFee` 按 atom 限定手续费上限。
 
-等待交易入块后读取回执，再按来源程序筛选日志。
+等待入块后，只解码代币程序发出的日志：
 
 ```javascript
 let tx;
@@ -179,12 +159,7 @@ console.log(`receipt fuel=${receipt.fuel_used}`);
 console.log("generated event source and accounts verified");
 ```
 
-生成的 `decodeEvent` 返回包含具名字段的对象。
-原始 ID 字段需要先用 `toHex` 转换，再与 CLI 返回的程序和账户 ID 比较。
-`logs_hex[i]` 与 `log_programs[i]` 指向同一条日志。
-当回执包含其他合约通过跨程序调用（CPI）发出的日志时，来源检查尤为重要。
-
-运行客户端并核对节点上的余额。
+`logs_hex[i]` 与 `log_programs[i]` 对应同一条日志；回执含其他合约的 CPI 日志时，来源检查尤为重要。
 
 ```bash
 node "$D/client/client.mjs"
@@ -199,12 +174,10 @@ generated event source and accounts verified
   ok  wallet/bob/supply = 0/425/1025
 ```
 
-Bob 现在持有 425 个基本单位，钱包持币账户的余额为零。
-供应量为 1,025，因为转账前额外铸造了 25 个单位。
-客户端检查已确认的回执、解码后的数量与 ID，以及 Bob 账户记录中的余额。
+Bob 现持有 425；第 2 步额外铸造了 25，供应量为 1,025。
 
 ## 下一步
 
 - [跨程序调用](04-cross-program-calls.md)
 - [合约 IDL 参考](../specs/contract-idl.md)
-- [TS SDK 指南](../guides/sdk.md)
+- [TypeScript SDK](../developers/typescript.md)

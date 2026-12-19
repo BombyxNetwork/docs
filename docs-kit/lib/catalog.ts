@@ -5,7 +5,7 @@ import type { Language } from './i18n.ts';
 export type Site = 'docs' | 'developers';
 export type Page = { source: string; route: string; oldRoute: string | null };
 export type Group = { en: string; zh: string; pages: Page[]; index?: string };
-type Catalog = Record<Site, Group[]> & { redirects: Record<string, string> };
+type Catalog = Record<Site, Group[]> & { redirects: Record<string, string>; developerRedirects: Record<string, string> };
 export const catalog: Catalog = JSON.parse(readFileSync(path.resolve('..', 'docs/pages.json'), 'utf8'));
 export const sitesList: Site[] = ['docs', 'developers'];
 export const pages = sitesList.flatMap(site => catalog[site].flatMap(group => group.pages.map(page => ({ ...page, site }))));
@@ -44,6 +44,12 @@ export function validateCatalog(root: string, data = catalog) {
           if (!existsSync(path.join(root, prefix + source))) throw Error(`Missing document: ${prefix}${source}`);
         }
       }
+    }
+  }
+  const developerRoutes = new Set(['/', ...data.developers.flatMap(group => [...(group.index ? [group.index] : []), ...group.pages.map(page => page.route)])]);
+  for (const [from, to] of Object.entries(data.developerRedirects)) {
+    if (!/^\/[a-z0-9-]+(?:\/[a-z0-9-]+)*$/.test(from) || /^\/zh(\/|$)/.test(from) || developerRoutes.has(from) || !developerRoutes.has(to)) {
+      throw Error(`docs/pages.json: invalid developer redirect ${from} -> ${to}`);
     }
   }
   for (const folder of folders) {

@@ -1,6 +1,6 @@
 # TypeScript SDK 参考
 
-TypeScript SDK 可在浏览器和 Node.js 20 及以上版本运行。从 `@bombyx/sdk` 导入主模块，从 `@bombyx/sdk/node` 导入文件读取辅助函数。安装方法见 [SDK 指南](../guides/sdk.md)，也可以查看 [Python SDK 参考](sdk-python.md)。
+TypeScript SDK 可在浏览器和 Node.js 20 及以上版本运行。从 `@bombyx/sdk` 导入主模块，从 `@bombyx/sdk/node` 导入文件读取辅助函数。安装方法见 [TypeScript SDK 指南](../developers/typescript.md)，也可以查看 [Python SDK 参考](sdk-python.md)。
 
 ## 地址
 
