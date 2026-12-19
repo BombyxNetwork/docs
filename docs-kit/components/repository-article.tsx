@@ -6,18 +6,19 @@ import remarkGfm from 'remark-gfm';
 import { Children, isValidElement, type ComponentProps, type ReactNode } from 'react';
 import { repositoryMarkdown, repositorySourceUrl, type RepositoryDocument } from '../lib/repository-docs';
 import { messages, type Language } from '../lib/i18n';
-import { CodeBlock } from '../code-block';
+import { CodeBlock, SdkCodeBlock } from '../code-block';
 import { ReadingTools, TableOfContents } from './reading-tools';
 import { contentsHeadings, sdkReferenceLanguage } from '../lib/sdk-reference';
 import { SdkSwitcher } from './sdk-switcher';
 
-function Pre({ children, language }: { children?: ReactNode; language: Language }) {
+function Pre({ children, language, sdk }: { children?: ReactNode; language: Language; sdk: boolean }) {
   const child = Children.toArray(children)[0];
   if (isValidElement<ComponentProps<'code'>>(child)) {
     const text = String(child.props.children ?? '').replace(/\n$/, '');
     const label = /language-([^\s]+)/.exec(child.props.className ?? '')?.[1] ?? 'text';
     const labels: Record<string, string> = { bash: 'Terminal', sh: 'Terminal', ts: 'TypeScript', typescript: 'TypeScript', py: 'Python', python: 'Python', rust: 'Rust', json: 'JSON', toml: 'TOML' };
-    return <CodeBlock samples={[{ code: text, language: labels[label] || label }]} locale={language} />;
+    const sample = { code: text, language: labels[label] || label };
+    return sdk ? <SdkCodeBlock sample={sample} locale={language} /> : <CodeBlock samples={[sample]} locale={language} />;
   }
   return <pre>{children}</pre>;
 }
@@ -39,7 +40,7 @@ export function RepositoryArticle({ document, sdkCounterpartSections }: { docume
     <details className="mobile-contents"><summary>{t.contents}</summary><TableOfContents language={language} sections={sections}/></details>
     <div className="repository-content"><Markdown remarkPlugins={[remarkGfm, [repositoryMarkdown, { sourcePath: document.sourcePath, language }]]} components={{
       span: ({ node, children }) => typeof node?.properties['data-repository-svg'] === 'string' ? <span className="repository-svg" dangerouslySetInnerHTML={{ __html: node.properties['data-repository-svg'] }} /> : <span>{children}</span>,
-      pre: ({ children }) => <Pre language={language}>{children}</Pre>,
+      pre: ({ children }) => <Pre language={language} sdk={!!sdk}>{children}</Pre>,
       h1: heading('h1'), h2: heading('h2'), h3: heading('h3'), h4: heading('h4'), h5: heading('h5'), h6: heading('h6'),
       table: ({ children }) => <div className="table-wrap" tabIndex={0} aria-label={t.table}><table>{children}</table></div>,
       a: ({ href, children }) => href?.startsWith('/') ? <Link href={href}>{children}</Link> : href?.startsWith(sites[otherSite] + '/') ?

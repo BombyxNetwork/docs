@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { existsSync, mkdtempSync, mkdirSync, readdirSync, symlinkSync, writeFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { unified } from 'unified';
@@ -44,8 +44,24 @@ test('every Markdown file has a language-specific static route, without tutorial
     assert.ok(translation, original.sourcePath);
     assert.deepEqual(codeBlocks(translation), codeBlocks(original), original.slug);
   }
-  assert.equal(documentRoute('docs/en/tutorials/code/README.md'), undefined);
+  assert.equal(documentRoute('docs/en/tutorials/code/01-token/reel.toml'), undefined);
   assert.equal(documentRoute('docs/tutorials/index.md'), '/zh/tutorials');
+});
+test('tutorials use standalone Reel projects and the published SDK', () => {
+  const code = path.join(root, 'docs/en/tutorials/code');
+  for (const project of ['01-token', '04-cross-program-calls', '05-multisig-vault']) {
+    const dir = path.join(code, project);
+    const manifest = readFileSync(path.join(dir, 'Cargo.toml'), 'utf8');
+    for (const crate of ['bombyx-contract', 'bombyx-contract-test']) {
+      assert.ok(manifest.includes(crate + ' = { git = "https://github.com/BombyxNetwork/bombyx", tag = "v0.1.0" }'), project);
+    }
+    const name = manifest.match(/^name = "([^"]+)"/m)[1];
+    assert.ok(readFileSync(path.join(dir, 'reel.toml'), 'utf8').includes('name = "' + name + '"'));
+    for (const file of ['src/lib.rs', 'tests/sandbox.rs']) assert.ok(existsSync(path.join(dir, file)));
+  }
+  const client = readFileSync(path.join(code, '03-events-and-clients/client.mjs'), 'utf8');
+  assert.match(client, /from "@bombyx\/sdk"/);
+  assert.match(client, /from "@bombyx\/sdk\/node"/);
 });
 test('heading IDs handle duplicate names, Chinese, inline code and collisions', () => {
   const tree = parser.parse('# 中文\n\n## `值` 与数字\n\n## 值 与数字\n\n## 值 与数字-1\n\n## 值 与数字');

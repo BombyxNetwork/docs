@@ -83,7 +83,8 @@ body:has(dialog[open]) { overflow: hidden; }
 .results { padding: 10px; max-height: 55dvh; overflow: auto; }
 .results a { padding: 12px; }
 .results a svg:last-child { margin-left: auto; }
-.results p { color: var(--body); padding: 18px; }
+.search-status button { color: var(--accent); text-decoration: underline; }
+.search-status, .results p { color: var(--body); padding: 18px; }
 
 .content { width: 100%; max-width: 1240px; margin: auto; padding: 0 var(--gutter); }
 main { min-height: calc(100dvh - 166px); }
@@ -121,7 +122,9 @@ p { color: var(--body); }
 footer { margin-top: 64px; border-top: 1px solid var(--line); padding: 25px 0 36px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 10px 22px; font-size: .875rem; }
 
 .code-block { border-radius: 12px; border: 1px solid var(--line); background: var(--panel); position: relative; }
-.code-bar { border-bottom: 1px solid var(--line); background: var(--bar); border-radius: 12px 12px 0 0; padding: 0 14px 0 21px; }
+.code-block[data-language]::before { content: attr(data-language); display: block; height: 50px; line-height: 49px; font-size: .875rem; }
+.code-block > pre { padding-left: 21px; }
+.code-block[data-language]::before, .code-bar { border-bottom: 1px solid var(--line); background: var(--bar); border-radius: 12px 12px 0 0; padding: 0 14px 0 21px; }
 .languages { gap: 26px; }
 .language { gap: 9px; font-size: .875rem; height: 49px; white-space: nowrap; color: var(--body); position: relative; }
 .language[aria-pressed=true] { color: var(--ink); }

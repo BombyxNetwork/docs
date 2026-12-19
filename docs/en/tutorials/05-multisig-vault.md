@@ -14,29 +14,24 @@ Copy the [multisig project](code/05-multisig-vault/Cargo.toml) to use asynchrono
 Its [contract](code/05-multisig-vault/src/lib.rs) is the standard multisig vault.
 
 ```bash
-mkdir -p "$D/multisig"
-stage 05-multisig-vault multisig
-"$BIN" contract test --dir "$D/multisig" -- -- --nocapture 2>&1 | tee "$D/multisig-test.log"
-"$BIN" contract build --dir "$D/multisig"
-MW="$D/multisig/target/wasm32v1-none/release/tutorial_multisig.wasm"
-"$BIN" contract idl --wasm "$MW" > "$D/multisig.idl.json"
-"$BIN" contract deploy "${RA[@]}" --key "$D/auth" --wasm "$MW" | tee "$D/deploy-multisig"
-MP=$(awk '/^program/{print $2}' "$D/deploy-multisig")
-settle
+cp -R "$D/docs/docs/en/tutorials/code/05-multisig-vault" "$D/multisig"
+cd "$D/multisig"
+reel --json test 2>&1 | tee "$D/multisig-test.log"
+MW="$PWD/target/wasm32v1-none/release/tutorial_multisig.wasm"
+bombyxd contract idl --wasm "$MW" > "$D/multisig.idl.json"
+MP=$(reel --json deploy --no-idl | jq -er .program)
+echo "program $MP"
 ```
 
 ```text
 test two_of_three_withdrawal ... ok
-
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.37s
 …
-idl stripped 2332 bytes (--keep-idl to deploy it)
-txid 71542c5af1869b2ed0e399a63d805b0d6a4bf7d4062941f24d465e2526361bb2387d6664bcb747e061ab8c2bf0c11d52
-program 3ad05344c3b92bd3acb324739a89c876160827f51e9354ae896665a20a8161fc
-fee 686010
+{"tests":"passed"}
+program …
 ```
 
 The host test checks creation, proposal, approval, and execution against the same Wasm.
+Keep the IDL locally to encode the early execution attempt and decode its error.
 The node calls below exercise real transaction signing and appended payment outputs.
 
 ## 2. Choose the members and threshold
@@ -47,8 +42,8 @@ Encode three 32-byte member IDs, then pad the fixed 256-byte argument with five 
 VAULT=$(pda "$MP" --seed text:msig --seed "id:$ALICE" --seed text:ops)
 VMIN=$(min_bal 140)
 MEMBERS="hex:$(idhex "$ALICE")$(idhex "$BOB")$(idhex "$CAROL")$(printf '0%.0s' {1..320})"
-call "$MP" alice --account "$VAULT:w" \
-  --ix "$(enc multisig create tag=text:ops threshold=2 n=3 "members=$MEMBERS")" --deposit 0:$VMIN >/dev/null
+reel --key "$D/alice" call "$MP" create tag=text:ops threshold=2 n=3 "members=$MEMBERS" \
+  --account "vault=$VAULT" --deposit "vault:$VMIN" >/dev/null
 check 'vault header' "$(hex_at "$VAULT" 0 3)" 560203
 ```
 
@@ -77,7 +72,7 @@ The contract rejects duplicate members and nonzero padding after the active memb
 Fund the existing vault through the `deposit` instruction, leaving its storage deposit intact.
 
 ```bash
-call "$MP" carol --account "$VAULT:w" --ix "$(enc multisig deposit)" --deposit 0:500000000 >/dev/null
+reel --key "$D/carol" call "$MP" deposit --account "vault=$VAULT" --deposit vault:500000000 >/dev/null
 check 'funded vault' "$(balance_of "$VAULT")" $((VMIN + 500000000))
 ```
 
@@ -94,9 +89,9 @@ Use sequence zero for the first proposal and select action zero for a native BOM
 
 ```bash
 PROP=$(pda "$MP" --seed text:prop --seed "id:$VAULT" --seed u64:0)
-TX_PROP=$(call "$MP" alice --account "$VAULT:w" --account "$PROP:w" \
-  --ix "$(enc multisig propose "proposer=$ALICE" action=0 "program=$ZERO" "from=$ZERO" "to=$DAVE" amount=200000000 expiry=100000)" \
-  --deposit 1:min:187)
+reel --key "$D/alice" call "$MP" propose "proposer=$ALICE" action=0 "program=$ZERO" \
+  "from=$ZERO" "to=$DAVE" amount=200000000 expiry=100000 \
+  --account "vault=$VAULT" --account "proposal=$PROP" --deposit proposal:min:187 >/dev/null
 check 'seq/approvals' "$(u64_at "$VAULT" 3)/$(hex_at "$PROP" 81 1)" 1/01
 ```
 
@@ -110,7 +105,7 @@ The proposal occupies 187 bytes and requires 587,000 atom of storage funding.
 
 The proposal creation path consumes the vault sequence before writing the proposal.
 
-Source: `chain/contracts/standards/multisig/src/lib.rs`.
+[Source on GitHub](https://github.com/BombyxNetwork/bombyx/blob/v0.1.0/chain/contracts/standards/multisig/src/lib.rs)
 
 ```rust
     let seq = vault.read_u64(V_SEQ);
@@ -134,16 +129,14 @@ For Alice at member index zero, the stored bitmap is `01`, and the vault's next 
 Attempt execution with only Alice's approval and inspect the custom error.
 
 ```bash
-TX_EARLY=$(call "$MP" carol --account "$VAULT:w" --account "$PROP:w" --ix "$(enc multisig execute)" --fuel 1000000)
-logs "$TX_EARLY" multisig | tee "$D/early-logs"
+TX_EARLY=$(raw_call "$MP" carol --account "$VAULT:w" --account "$PROP:w" --ix "$(enc multisig execute)" --fuel 1000000)
+bombyxd contract logs "${RA[@]}" --txid "$TX_EARLY" --idl "$D/multisig.idl.json"
 check 'early execute code' "$(receipt "$TX_EARLY" | jq -r .exit_code)" 103
 check 'early proposal retained' "$(exists "$PROP")" 1
 check 'early vault unchanged' "$(balance_of "$VAULT")" $((VMIN + 500000000))
 ```
 
 ```text
-block 4cb833de9c40116226b54462014b21eb3f0b3ee4567be13bd4abb2e5d940fe28834be73f422421ae72b9300e2acc4c7b height 1039
-tx 8 ok 0 fuel 417301 appended 0 logs 0
   error exit code 103 (BELOW_THRESHOLD)
   ok  early execute code = 103
   ok  early proposal retained = 1
@@ -152,11 +145,11 @@ tx 8 ok 0 fuel 417301 appended 0 logs 0
 
 Code 103 is `BELOW_THRESHOLD`.
 The proposal remains available and the vault balance stays at 500,540,000 atom.
-An explicit fuel budget sends this failing transaction so its receipt can be inspected.
+As in the escrow example, `raw_call` uses `bombyxd contract call` with an explicit fuel budget. A normal `reel call` would stop at simulation.
 
 The execution handler checks the deadline and approval count before withdrawing.
 
-Source: `chain/contracts/standards/multisig/src/lib.rs`.
+[Source on GitHub](https://github.com/BombyxNetwork/bombyx/blob/v0.1.0/chain/contracts/standards/multisig/src/lib.rs)
 
 ```rust
 fn execute(ctx: &Ctx, vault: Acc, proposal: Acc) -> Result {
@@ -177,26 +170,28 @@ The native withdrawal creates an appended payment output rather than editing Dav
 Have Bob record the second approval, then let Carol submit execution.
 
 ```bash
-TX_VOTE=$(call "$MP" bob --account "$VAULT" --account "$PROP:w" --ix "$(enc multisig approve "member=$BOB")")
+reel --key "$D/bob" call "$MP" approve "member=$BOB" \
+  --account "vault=$VAULT" --account "proposal=$PROP" >/dev/null
 check 'approved bitmap' "$(hex_at "$PROP" 81 1)" 03
-TX_EXEC=$(call "$MP" carol --account "$VAULT:w" --account "$PROP:w" --ix "$(enc multisig execute)")
-logs "$TX_EXEC" multisig | tee "$D/execute-logs"
-check 'execution success' "$(receipt "$TX_EXEC" | jq -r .ok)" true
-check 'dave received' "$(rpc getutxos "[\"$DAVE\"]" | jq -r '[.[].amount | tonumber] | add')" 200000000
+TX_EXEC=$(reel --json --key "$D/carol" call "$MP" execute \
+  --account "vault=$VAULT" --account "proposal=$PROP" | jq -er .txid)
+reel --json logs "$TX_EXEC" | jq '.receipt' > "$D/execute.json"
+jq -r '.outputs[] | "out \(.amount_atoms) atom \(.to)"' "$D/execute.json"
+check 'execution success' "$(jq -r .ok "$D/execute.json")" true
+check 'vault event' "$(jq -r '.logs[0] | "\(.event) seq=\(.fields.seq)"' "$D/execute.json")" 'executed seq=0'
+check 'dave received' "$(reel --json balance "$DAVE" | jq -r .balance_atoms)" 200000000
 check 'proposal closed' "$(exists "$PROP")" 0
 check 'vault remaining' "$(balance_of "$VAULT")" $((VMIN + 300000000))
-check 'proposal deposit refund' "$(receipt "$TX_EXEC" | jq -r '.appended[1].amount')" 587000
+check 'proposal deposit refund' "$(jq -r '.outputs[1].amount_atoms' "$D/execute.json")" 587000
 check 'token supply conserved' "$(u64_at "$MINT" 33)" $(($(amt "$HA") + $(amt "$HB") + $(amt "$HW")))
 ```
 
 ```text
   ok  approved bitmap = 03
-block 118705c8ad4a3082cf9a04a8d1e8ef4885db818ae85b5a00015c8e31925cf57725296d88b83fa3dd36bf52c86b293c53 height 1041
-tx 8 ok 1 fuel 661608 appended 2 logs 1
-  out 2.00000000 BOMX dbx1q0tm2zzn2p8j5dagn4jm6th0xv6hy7y3f6y3et2mc5pgxz4pjdl6qzm4auz
-  out 0.00587000 BOMX dbx1q3vc3wk2ze3t5n3ewh54kr4f8a3ahakn4t8kpu4qhdyxz7509pnhqtpng59
-  event executed vault=f00b97709f14b70f8a6f9fbe4ef190afb719a6bc794314984ce5ada4d068f236 seq=0
+out 200000000 atom …
+out 587000 atom …
   ok  execution success = true
+  ok  vault event = executed seq=0
   ok  dave received = 200000000
   ok  proposal closed = 0
   ok  vault remaining = 300540000
@@ -211,8 +206,11 @@ The vault keeps 300,540,000 atom, including its storage deposit, and the proposa
 Approval needs a read-only vault and a writable proposal; execution needs both writable to spend and close them.
 Once approvals satisfy the stored threshold, the execution handler does not require another member vote from the submitting payer.
 
-The cleanup trap from tutorial 01 stops the processes started by this session when Bash exits.
-The verification script runs the same sequence and ends with `DEVNET-TUTORIALS PASS` after checking token supply conservation.
+Stop the local node and wallet service. The projects and receipts remain in `$D`.
+
+```bash
+stop_tutorial
+```
 
 ## Next steps
 

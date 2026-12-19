@@ -1,10 +1,8 @@
 import assert from "node:assert/strict";
-import { pathToFileURL } from "node:url";
+import { Wallet, fromHex, toHex } from "@bombyx/sdk";
+import { rpcFromCookie } from "@bombyx/sdk/node";
+import { encodeTransfer, TRANSFER_ACCOUNTS, decodeEvent } from "./generated/token.js";
 
-const dir = process.env.TUTORIAL_DIR;
-const { Wallet, fromHex, toHex } = await import(pathToFileURL(`${dir}/sdk-dist/src/index.js`));
-const { rpcFromCookie } = await import(pathToFileURL(`${dir}/sdk-dist/src/node.js`));
-const { encodeTransfer, TRANSFER_ACCOUNTS, decodeEvent } = await import(pathToFileURL(`${dir}/generated/token.js`));
 const rpc = rpcFromCookie(process.env.TUTORIAL_RPC_URL, process.env.TUTORIAL_RPC_COOKIE);
 const wallet = new Wallet({ url: process.env.TUTORIAL_WALLET_URL, token: process.env.TUTORIAL_WALLET_TOKEN });
 const program = process.env.TUTORIAL_PROGRAM;

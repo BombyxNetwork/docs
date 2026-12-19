@@ -1,19 +1,15 @@
 # Events, IDL and generated clients
 
-Generate a TypeScript instruction encoder from your token's IDL and use it with the local TS SDK.
-Send 25 token base units through `wallet serve`, then decode the confirmed transfer event.
+Generate a TypeScript client from the token's IDL, send 25 token base units through a local wallet and decode the confirmed transfer event.
 
 ## Prerequisites
 
-- Complete [token creation](01-token.md) and [sandbox testing](02-testing.md) in the same Bash session.
-- Install Node.js 20 or later and the existing dependencies of `sdk/ts` as described in the [SDK guide](../guides/sdk.md).
-- Keep the devnet, mint, and Bob's holder from those tutorials.
+- Complete [token creation](01-token.md) and [sandbox testing](02-testing.md) in the same Bash session. Keep the Reel node running and reuse the mint and Bob's holder account.
+- Install Node.js 20.19 or later and npm. You’ll install the [TypeScript SDK](../developers/typescript.md) in a temporary client project.
 
 ## 1. Export IDL and compile the generated client
 
-Use the contract's declarations as the source for instruction encoding, event decoding, and custom error names.
-
-Source: `chain/contracts/standards/brc1/src/lib.rs`.
+The declarations in the [BRC-1 contract](https://github.com/BombyxNetwork/bombyx/blob/v0.1.0/chain/contracts/standards/brc1/src/lib.rs) define how to encode instructions, decode events and name custom errors.
 
 ```rust
     events {
@@ -38,29 +34,32 @@ The macro also generates dispatch code and the `events` helpers used by handlers
 For a token transfer, the helper emits `EVT`, an eight-byte topic, and the declared fields.
 Each receipt log also carries its source program ID outside those event bytes.
 
-Export the IDL again and inspect its declared event names before generating a standalone TypeScript module.
+From the token project, export the Wasm module’s IDL and list the event names. Save the generated TypeScript module in a separate directory for the client.
 
 ```bash
-"$BIN" contract idl --wasm "$TW" > "$D/token.idl.json"
+cd "$D/token"
+bombyxd contract idl --wasm "$TW" > "$D/token.idl.json"
 jq -c '[.events[].name]' "$D/token.idl.json"
-```
-
-```bash
-"$BIN" contract gen --idl "$D/token.idl.json" --lang ts --out "$D/token.ts"
-"$ROOT/sdk/ts/node_modules/.bin/tsc" -p "$ROOT/sdk/ts" --outDir "$D/sdk-dist"
-ln -s "$ROOT/sdk/ts/node_modules" "$D/node_modules"
-printf '{"type":"module"}\n' > "$D/package.json"
-"$ROOT/sdk/ts/node_modules/.bin/tsc" "$D/token.ts" --target ES2022 --module ES2022 --skipLibCheck --outDir "$D/generated"
+mkdir "$D/client"
+reel gen --idl "$D/token.idl.json" --lang ts --out "$D/client/token.ts" --json | jq -r '.client'
 ```
 
 ```text
 ["mint","transfer","burn","approve","set_auth","metadata","close"]
-wrote …/token.ts
+…/client/token.ts
 ```
 
-The SDK build goes into `$D/sdk-dist`, and the generated client goes into `$D/generated`.
-The symlink resolves the checkout's installed dependencies; no published package is required.
-The temporary `package.json` selects ES modules for these compiled JavaScript files.
+Copy the [JavaScript runner](code/03-events-and-clients/client.mjs) from the docs checkout into the client project. Install the SDK and TypeScript there. The local compiler writes `generated/token.js`, and `package.json` tells Node.js to load it as an ES module. The parentheses return you to the token project.
+
+```bash
+(
+  cd "$D/client"
+  cp "$D/docs/docs/en/tutorials/code/03-events-and-clients/client.mjs" .
+  printf '{"private":true,"type":"module"}\n' > package.json
+  npm install @bombyx/sdk@0.1.0 typescript
+  ./node_modules/.bin/tsc token.ts --target ES2022 --module ES2022 --skipLibCheck --outDir generated
+)
+```
 
 The generation command emits `encodeTransfer`, `TRANSFER_ACCOUNTS`, `decodeEvent`, and `errorName`.
 It does not sign or send transactions. The SDK's `Wallet` supplies that part.
@@ -68,19 +67,19 @@ It does not sign or send transactions. The SDK's `Wallet` supplies that part.
 
 ## 2. Fund a wallet and its token holder
 
-Create a wallet with one funded address, then have the CLI create and mint into that address's token holder.
+Choose a password for this temporary wallet. The command skips the backup check and keeps only the first address from the output, so use this wallet only for the local exercise. Transfer 10 BOMX from `dev:0` to cover the wallet's transaction fee.
 
 ```bash
-read -rs -p "Temporary wallet password: " BOMBYX_WALLET_PASSWORD
-export BOMBYX_WALLET_PASSWORD
-"$BIN" wallet create --file "$D/wallet.json" --kdf-mem-mib 64 --yes >"$D/wallet-create" 2>"$D/wallet-create.log"
-WA=$(awk '/^address/{print $2}' "$D/wallet-create")
-"$BIN" node-send "${RA[@]}" --key "$D/miner" --to "$WA" --amount 10 >/dev/null
-settle
+read -rs -p "Temporary wallet password: " TUTORIAL_PASSWORD
+printf '\n'
+WA=$(BOMBYX_WALLET_PASSWORD="$TUTORIAL_PASSWORD" bombyxd wallet create \
+  --file "$D/wallet.json" --kdf-mem-mib 64 --yes | awk '/^address /{print $2}')
+reel --key dev:0 send "$WA" 10 >/dev/null
 HW=$(acct "$WA")
-call "$TP" alice --account "$MINT" --account "$HW:w" \
-  --ix "$(enc token init_account "owner=$WA")" --deposit 1:min:73 >/dev/null
-call "$TP" auth --account "$MINT:w" --account "$HW:w" --ix "$(enc token mint_to amount=25)" >/dev/null
+reel --key "$D/alice" call "$TP" init_account "owner=$WA" \
+  --account "mint=$MINT" --account "account=$HW" --deposit account:min:73 >/dev/null
+reel --key dev:0 call "$TP" mint_to amount=25 \
+  --account "mint=$MINT" --account "to=$HW" >/dev/null
 check 'wallet holder funded' "$(amt "$HW")" 25
 ```
 
@@ -94,16 +93,20 @@ Those CLI transactions do not spend the wallet's funding output, so index 0 rema
 
 ## 3. Start the wallet bridge
 
-Expose the wallet on a local port and pass its session token through the environment.
+Bind the wallet service to loopback and pass its session token to the client through the environment. Keep the token private. The node RPC uses its own authentication cookie.
 
 ```bash
 WL=127.0.0.1:$((P+30))
-"$BIN" wallet serve --file "$D/wallet.json" "${RA[@]}" --listen "$WL" --idle-lock-mins 0 >"$D/wallet-serve" 2>"$D/wallet.log" &
+BOMBYX_WALLET_PASSWORD="$TUTORIAL_PASSWORD" bombyxd wallet serve \
+  --file "$D/wallet.json" "${RA[@]}" --listen "$WL" --idle-lock-mins 0 \
+  >"$D/wallet-serve" 2>"$D/wallet.log" &
 PIDS+=("$!")
+unset TUTORIAL_PASSWORD
 wait_for 'wallet listening' 20 grep -q '#token=' "$D/wallet-serve"
 check 'wallet ready' "$(grep -c '#token=' "$D/wallet-serve")" 1
-export TUTORIAL_WALLET_URL="http://$WL" TUTORIAL_WALLET_TOKEN="$(sed -n 's/.*#token=//p' "$D/wallet-serve")"
-export TUTORIAL_RPC_URL="http://$R" TUTORIAL_RPC_COOKIE="$CK" TUTORIAL_DIR="$D"
+export TUTORIAL_WALLET_URL="http://$WL"
+export TUTORIAL_WALLET_TOKEN="$(sed -n 's/.*#token=//p' "$D/wallet-serve")"
+export TUTORIAL_RPC_URL="http://$R" TUTORIAL_RPC_COOKIE="$CK"
 export TUTORIAL_PROGRAM="$TP" TUTORIAL_FROM="$HW" TUTORIAL_TO="$HB"
 ```
 
@@ -113,22 +116,18 @@ export TUTORIAL_PROGRAM="$TP" TUTORIAL_FROM="$HW" TUTORIAL_TO="$HB"
 
 `wallet serve` prepares a signed transaction using the encrypted wallet.
 The SDK checks that transaction before asking the wallet to confirm it.
-Its token is read from the local output file. The tutorial does not print that token.
-The node's RPC cookie is separate from the wallet token.
+The token comes from the service’s startup output in the temporary directory.
 
 ## 4. Send, confirm, and decode the event
 
-Open [client.mjs](code/03-events-and-clients/client.mjs) and inspect the transfer call.
-This JavaScript runner imports the generated TypeScript module after compilation and the checkout's TS SDK after compilation.
+Inspect the transfer in `client.mjs`. The SDK’s Node.js entry point reads the RPC cookie. The generated module provides the account list, encoder and event decoder.
 
 ```javascript
 import assert from "node:assert/strict";
-import { pathToFileURL } from "node:url";
+import { Wallet, fromHex, toHex } from "@bombyx/sdk";
+import { rpcFromCookie } from "@bombyx/sdk/node";
+import { encodeTransfer, TRANSFER_ACCOUNTS, decodeEvent } from "./generated/token.js";
 
-const dir = process.env.TUTORIAL_DIR;
-const { Wallet, fromHex, toHex } = await import(pathToFileURL(`${dir}/sdk-dist/src/index.js`));
-const { rpcFromCookie } = await import(pathToFileURL(`${dir}/sdk-dist/src/node.js`));
-const { encodeTransfer, TRANSFER_ACCOUNTS, decodeEvent } = await import(pathToFileURL(`${dir}/generated/token.js`));
 const rpc = rpcFromCookie(process.env.TUTORIAL_RPC_URL, process.env.TUTORIAL_RPC_COOKIE);
 const wallet = new Wallet({ url: process.env.TUTORIAL_WALLET_URL, token: process.env.TUTORIAL_WALLET_TOKEN });
 const program = process.env.TUTORIAL_PROGRAM;
@@ -188,13 +187,14 @@ This source check matters when a receipt includes CPI logs from another contract
 Run the client and compare balances on the node.
 
 ```bash
-node "$ROOT/docs/en/tutorials/code/03-events-and-clients/client.mjs" | tee "$D/client.log"
+node "$D/client/client.mjs"
+unset TUTORIAL_WALLET_TOKEN
 check 'wallet/bob/supply' "$(amt "$HW")/$(amt "$HB")/$(u64_at "$MINT" 33)" 0/425/1025
 ```
 
 ```text
 generated transfer amount=25
-receipt fuel=802358
+receipt fuel=696366
 generated event source and accounts verified
   ok  wallet/bob/supply = 0/425/1025
 ```

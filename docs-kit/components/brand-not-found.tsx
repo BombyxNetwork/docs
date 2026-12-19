@@ -7,7 +7,7 @@ export default function BrandNotFound({ embedded = false, language = 'en' }: { e
   const body = html.match(/<!--b404-body-->([\s\S]*?)<!--\/b404-body-->/)?.[1];
   if (!css || !body) throw new Error('Invalid 404 page');
   return <div className={`b404-host${embedded ? ' b404-host--embedded' : ''}`} lang={language} role={embedded ? undefined : 'main'}>
-    <style dangerouslySetInnerHTML={{ __html: css }} />
+    <style dangerouslySetInnerHTML={{ __html: css.replace(/data:font\/woff2;base64,[A-Za-z0-9+/=]+/, '/fonts/archivo.woff2') }} />
     <div dangerouslySetInnerHTML={{ __html: body }} />
   </div>;
 }

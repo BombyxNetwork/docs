@@ -12,8 +12,6 @@
 
 打开[完整测试文件](../en/tutorials/code/01-token/tests/sandbox.rs)，使用确定性生成的用户，让每次测试的签名身份一致。
 
-源码位于 `docs/en/tutorials/code/01-token/tests/sandbox.rs`。
-
 ```rust
 struct Token {
     sb: Sandbox,
@@ -41,16 +39,14 @@ fn value(sb: &Sandbox, id: &Hash32, offset: usize) -> u64 {
 运行测试并显示断言失败时的输出。
 
 ```bash
-"$BIN" contract test --dir "$D/token" -- -- --nocapture 2>&1 | tee "$D/sandbox-test.log"
+reel test
 ```
 
 ```text
 test wrong_holder_returns_two_without_changing_accounts ... ok
 test mint_transfer_events_and_fuel ... ok
-test failed_transfer_from_rolls_back_the_allowance_write ... ok
 test stale_allowance_returns_one_hundred_one ... ok
-
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
+test failed_transfer_from_rolls_back_the_allowance_write ... ok
 ```
 
 四项测试分别检查成功路径、拒绝错误签名人、授权额度过期以及写入后的回滚。
@@ -60,8 +56,6 @@ test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 ## 2. 通过合约调用初始化状态
 
 通过初始化和铸造指令准备测试数据，避免手工拼装账户字节。
-
-源码位于 `docs/en/tutorials/code/01-token/tests/sandbox.rs`。
 
 ```rust
 fn setup() -> Token {
@@ -103,16 +97,12 @@ test mint_transfer_events_and_fuel ... ok
 
 同时核对最终状态和事件字节，避免余额正确时漏掉事件编码错误。
 
-源码位于 `docs/en/tutorials/code/01-token/tests/sandbox.rs`。
-
 ```rust
 fn success(rep: &Report) {
     assert!(rep.ok(), "{:?}", rep.failure);
     assert!(rep.fuel_used > 0 && rep.fuel_used <= 10_000_000);
 }
 ```
-源码位于 `docs/en/tutorials/code/01-token/tests/sandbox.rs`。
-
 ```rust
 #[test]
 fn mint_transfer_events_and_fuel() {
@@ -145,8 +135,6 @@ test mint_transfer_events_and_fuel ... ok
 
 仅传入 Bob 作为签名人，尝试花费 Alice 持币账户中的代币。
 
-源码位于 `docs/en/tutorials/code/01-token/tests/sandbox.rs`。
-
 ```rust
 #[test]
 fn wrong_holder_returns_two_without_changing_accounts() {
@@ -174,18 +162,16 @@ test wrong_holder_returns_two_without_changing_accounts ... ok
 
 ```bash
 ALLOW=$(pda "$TP" --seed text:allow --seed "id:$HA" --seed "id:$BOB")
-call "$TP" alice --account "$HA" --account "$ALLOW:w" \
-  --ix "$(enc token approve "spender=$BOB" expected=0 amount=300)" --deposit 1:min:105 >/dev/null
-TX_STALE=$(call "$TP" alice --account "$HA" --account "$ALLOW:w" \
+reel --key "$D/alice" call "$TP" approve "spender=$BOB" expected=0 amount=300 \
+  --account "account=$HA" --account "allowance=$ALLOW" --deposit allowance:min:105 >/dev/null
+TX_STALE=$(raw_call "$TP" alice --account "$HA" --account "$ALLOW:w" \
   --ix "$(enc token approve "spender=$BOB" expected=0 amount=1)" --fuel 1000000)
-logs "$TX_STALE" token | tee "$D/stale-logs"
+bombyxd contract logs "${RA[@]}" --txid "$TX_STALE" --idl "$D/token.idl.json"
 check 'stale allowance code' "$(receipt "$TX_STALE" | jq -r .exit_code)" 101
 check 'allowance unchanged' "$(u64_at "$ALLOW" 97)" 300
 ```
 
 ```text
-block a7f1c9d6754b8bf54fd80f64aebed8f44b7d3aeb12adfff4cb3c2da8bb5326b8040a4018c4d9d8b0724a4ec6d5369180 height 1013
-tx 8 ok 0 fuel 558905 appended 0 logs 0
   error exit code 101 (ALLOWANCE_CHANGED)
   ok  stale allowance code = 101
   ok  allowance unchanged = 300
@@ -198,8 +184,6 @@ tx 8 ok 0 fuel 558905 appended 0 logs 0
 ## 6. 回滚失败前的写入
 
 调用 `transfer_from`，使授权额度足以通过首次检查，但来源账户的余额不足以完成转账。
-
-源码位于 `docs/en/tutorials/code/01-token/tests/sandbox.rs`。
 
 ```rust
 #[test]

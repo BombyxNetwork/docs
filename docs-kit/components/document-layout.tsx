@@ -4,6 +4,7 @@ import { readRepositoryDocuments } from '../lib/repository-docs';
 import { messages, type Language } from '../lib/i18n';
 import { sites } from '../lib/sites';
 import { navigationGroups } from '../lib/navigation';
+import { searchIndexUrl } from '../lib/search-index';
 import { themeBootstrap } from '../lib/theme';
 export const viewport: Viewport = { themeColor: '#ffffff' };
 
@@ -12,14 +13,13 @@ export function DocumentLayout({ children, language }: { children: React.ReactNo
   const groups = navigationGroups(documents, language).map(group => ({
     ...group, documents: group.documents.map(({ href, title }) => ({ href, title })),
   }));
-  const searchIndex = documents.filter(d => d.language === language).flatMap(d => d.searchEntries);
   const t = messages[language];
   return <html lang={language === 'zh' ? 'zh-CN' : 'en'} data-scroll-behavior="smooth" data-theme="light" suppressHydrationWarning>
     <head><script dangerouslySetInnerHTML={{ __html: themeBootstrap }} /><link rel="mask-icon" href="/icons/safari-pinned-tab.svg" color="#000000" /></head>
     <body>
       <a href="#main-content" className="skip">{t.skip}</a>
       <div className="shell">
-        <Navigation language={language} groups={groups} searchIndex={searchIndex}/>
+        <Navigation language={language} groups={groups} indexUrl={searchIndexUrl(language, documents)}/>
         <div className="content">
           <main id="main-content">{children}</main>
           <footer>

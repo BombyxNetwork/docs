@@ -12,8 +12,6 @@ Use the same Wasm and executor as the node, then compare an allowance failure wi
 
 Open [the complete test file](code/01-token/tests/sandbox.rs) and use deterministic users for repeatable signing identities.
 
-Source: `docs/en/tutorials/code/01-token/tests/sandbox.rs`.
-
 ```rust
 struct Token {
     sb: Sandbox,
@@ -41,16 +39,14 @@ The `value` helper reads the contract's fixed-width little-endian fields.
 Run the tests with captured assertion failures visible.
 
 ```bash
-"$BIN" contract test --dir "$D/token" -- -- --nocapture 2>&1 | tee "$D/sandbox-test.log"
+reel test
 ```
 
 ```text
 test wrong_holder_returns_two_without_changing_accounts ... ok
 test mint_transfer_events_and_fuel ... ok
-test failed_transfer_from_rolls_back_the_allowance_write ... ok
 test stale_allowance_returns_one_hundred_one ... ok
-
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
+test failed_transfer_from_rolls_back_the_allowance_write ... ok
 ```
 
 Four tests check success, signer rejection, stale allowance, and rollback after an earlier write.
@@ -60,8 +56,6 @@ The signer slice supplies identities directly, so it cannot test wallet signing.
 ## 2. Initialize state through contract calls
 
 Build the fixture by calling initialization and mint instructions, instead of inserting fabricated account bytes.
-
-Source: `docs/en/tutorials/code/01-token/tests/sandbox.rs`.
 
 ```rust
 fn setup() -> Token {
@@ -103,16 +97,12 @@ test mint_transfer_events_and_fuel ... ok
 
 Check the resulting state and event bytes together so a correct balance cannot conceal an incorrect event.
 
-Source: `docs/en/tutorials/code/01-token/tests/sandbox.rs`.
-
 ```rust
 fn success(rep: &Report) {
     assert!(rep.ok(), "{:?}", rep.failure);
     assert!(rep.fuel_used > 0 && rep.fuel_used <= 10_000_000);
 }
 ```
-Source: `docs/en/tutorials/code/01-token/tests/sandbox.rs`.
-
 ```rust
 #[test]
 fn mint_transfer_events_and_fuel() {
@@ -145,8 +135,6 @@ test mint_transfer_events_and_fuel ... ok
 
 Pass Bob as the only signer while trying to spend Alice's holder.
 
-Source: `docs/en/tutorials/code/01-token/tests/sandbox.rs`.
-
 ```rust
 #[test]
 fn wrong_holder_returns_two_without_changing_accounts() {
@@ -174,18 +162,16 @@ Create an allowance of 300, then submit an update whose expected old allowance i
 
 ```bash
 ALLOW=$(pda "$TP" --seed text:allow --seed "id:$HA" --seed "id:$BOB")
-call "$TP" alice --account "$HA" --account "$ALLOW:w" \
-  --ix "$(enc token approve "spender=$BOB" expected=0 amount=300)" --deposit 1:min:105 >/dev/null
-TX_STALE=$(call "$TP" alice --account "$HA" --account "$ALLOW:w" \
+reel --key "$D/alice" call "$TP" approve "spender=$BOB" expected=0 amount=300 \
+  --account "account=$HA" --account "allowance=$ALLOW" --deposit allowance:min:105 >/dev/null
+TX_STALE=$(raw_call "$TP" alice --account "$HA" --account "$ALLOW:w" \
   --ix "$(enc token approve "spender=$BOB" expected=0 amount=1)" --fuel 1000000)
-logs "$TX_STALE" token | tee "$D/stale-logs"
+bombyxd contract logs "${RA[@]}" --txid "$TX_STALE" --idl "$D/token.idl.json"
 check 'stale allowance code' "$(receipt "$TX_STALE" | jq -r .exit_code)" 101
 check 'allowance unchanged' "$(u64_at "$ALLOW" 97)" 300
 ```
 
 ```text
-block a7f1c9d6754b8bf54fd80f64aebed8f44b7d3aeb12adfff4cb3c2da8bb5326b8040a4018c4d9d8b0724a4ec6d5369180 height 1013
-tx 8 ok 0 fuel 558905 appended 0 logs 0
   error exit code 101 (ALLOWANCE_CHANGED)
   ok  stale allowance code = 101
   ok  allowance unchanged = 300
@@ -198,8 +184,6 @@ This is the chain counterpart of `stale_allowance_returns_one_hundred_one` in th
 ## 6. Roll back a write made before failure
 
 Exercise `transfer_from` with an allowance large enough to pass its first check but a source balance too small for the transfer.
-
-Source: `docs/en/tutorials/code/01-token/tests/sandbox.rs`.
 
 ```rust
 #[test]

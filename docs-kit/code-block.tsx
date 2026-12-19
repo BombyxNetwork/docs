@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { messages, type Language as Locale } from './lib/i18n';
 type Sample = { language: string; code: string };
 import { Icon } from './icon';
@@ -24,6 +24,14 @@ function Language({ language }: { language: string }) {
   const icon = language === 'TypeScript' ? 'ts' : language === 'Python' ? 'python'
     : language === 'Terminal' || language === 'cURL' ? 'terminal' : 'code';
   return <><Icon name={icon} size={17}/>{language}</>;
+}
+
+const subscribe = () => () => {};
+
+export function SdkCodeBlock({ sample, locale }: { sample: Sample; locale: Locale }) {
+  const hydrated = useSyncExternalStore(subscribe, () => true, () => false);
+  return hydrated ? <CodeBlock samples={[sample]} locale={locale} /> :
+    <div className="code-block" data-language={sample.language}><pre><code>{sample.code}</code></pre></div>;
 }
 
 export function CodeBlock({ samples, locale }: { samples: Sample[]; locale: Locale }) {

@@ -5,26 +5,23 @@ Keep the node and shell open for the later tutorials; they use the same mint and
 
 ## Prerequisites
 
-- Complete the [contract quickstart prerequisites](../guides/contract-quickstart.md).
-- Use Bash from the repository root, with `python3` and `jq` available.
-- Keep the repository checkout in place: the projects use its Rust SDK and sandbox framework.
+- Follow [Installation](../developers/installation.md) for Reel and bombyxd v0.1.0, Git, Rust and `wasm32v1-none`.
+- Start a fresh Bash session in an empty directory with curl and jq installed. Leave ports 18545 and 18575 free for the node and wallet. Tutorial 3 also needs Node.js 20.19 or later and npm.
+- Run all five tutorials in order in this shell. Use local test funds only. Reel's test keys are public.
 
-## 1. Replace the counter template
+## 1. Build the token project
 
-Create the CLI template, then replace it with the complete [token project](code/01-token/Cargo.toml).
-Its [contract](code/01-token/src/lib.rs) is the standard BRC-1 token.
+Copy the complete [token project](code/01-token/Cargo.toml). Its [contract](code/01-token/src/lib.rs) implements the BRC-1 token standard.
 
 ```bash
-source docs/en/tutorials/code/session.sh
-```
-```bash
-(cd "$ROOT/chain" && cargo build --release -p bombyxd)
-"$BIN" contract new "$D/token" --chain-dir "$ROOT/chain"
-stage 01-token token
-"$BIN" contract test --dir "$D/token" -- -- --nocapture 2>&1 | tee "$D/token-test.log"
-"$BIN" contract build --dir "$D/token"
+D=$(mktemp -d "${TMPDIR:-/tmp}/bombyx.XXXXXXXX")
+git clone --depth 1 https://github.com/BombyxNetwork/docs "$D/docs"
+cp -R "$D/docs/docs/en/tutorials/code/01-token" "$D/token"
+cd "$D/token"
+reel test
+reel build
 TW="$D/token/target/wasm32v1-none/release/tutorial_token.wasm"
-"$BIN" contract idl --wasm "$TW" > "$D/token.idl.json"
+bombyxd contract idl --wasm "$TW" > "$D/token.idl.json"
 ```
 
 ```text
@@ -32,19 +29,13 @@ test wrong_holder_returns_two_without_changing_accounts ... ok
 test mint_transfer_events_and_fuel ... ok
 test stale_allowance_returns_one_hundred_one ... ok
 test failed_transfer_from_rolls_back_the_allowance_write ... ok
-
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
 ```
 
-The shared [session helper](code/session.sh) creates `$D`, selects local ports, and defines the helpers used below.
-`stage` copies the project and rewrites its repository-relative dependency paths for the temporary directory.
-`contract test` builds and validates Wasm before running host tests.
-The first `--` belongs to the CLI; the second passes `--nocapture` through Cargo to the test runner.
+`reel test` builds the Wasm before running host sandbox tests. `reel build` lists the artifact and deposit. Test order can vary. The project pins dependencies to the same Git tag as `reel init`, `v0.1.0`.
 
-Read the declarations before choosing which accounts to pass to a call.
-Both minting and transfers change two account records, so both declared accounts are writable.
+Minting and transfers each modify two records, so both accounts are writable.
 
-Source: `chain/contracts/standards/brc1/src/lib.rs`.
+[BRC-1 source](https://github.com/BombyxNetwork/bombyx/blob/v0.1.0/chain/contracts/standards/brc1/src/lib.rs)
 
 ```rust
 instructions! {
@@ -66,7 +57,7 @@ instructions! {
     }
 ```
 
-The excerpt stops before the events block; use the complete linked source as the project file.
+The excerpt stops before the events block. Keep using the full project you copied above.
 The macro checks declared accounts and argument encoding. Handlers check ownership, stored IDs, and authority.
 
 | Account | PDA seeds | Data layout |
@@ -82,42 +73,92 @@ Each ID is 32 bytes, the maximum seed length, so it fits in one seed.
 
 ## 2. Start a node and deploy
 
-Create a vote key for the node, mine the first 1,000 blocks offline so the miner has settled rewards to spend, then start the node and fund the four signers used by this series.
+Copy these functions once. Later tutorials use them to check receipts, derive addresses and read binary fields. Reserve `raw_call` for failures you want to observe on chain.
 
 ```bash
-for k in miner auth alice bob carol dave; do "$BIN" keygen --out "$D/$k" >/dev/null; done
-AUTH=$("$BIN" address --key "$D/auth")
-ALICE=$("$BIN" address --key "$D/alice")
-BOB=$("$BIN" address --key "$D/bob")
-CAROL=$("$BIN" address --key "$D/carol")
-DAVE=$("$BIN" address --key "$D/dave")
-printf 'tutorial-vote-password\n' > "$D/vote.pw"
-BOMBYX_WALLET_NEW_PASSWORD=tutorial-vote-password \
-  "$BIN" wallet vote-key --random --out "$D/vote.json" --kdf-mem-mib 64 >/dev/null
-VOTE=(--vote-keystore "$D/vote.json" --vote-password-file "$D/vote.pw")
-"$BIN" --data "$D/n.redb" mine --key "$D/miner" --blocks 1000 "${VOTE[@]}" >/dev/null
-"$BIN" --data "$D/n.redb" run --max-outbound 0 --listen 127.0.0.1:$((P+1)) --json-rpc "$R" \
-  "${VOTE[@]}" --mine-key "$D/miner" --mine-interval-ms 200 2>"$D/n.log" &
-PIDS+=("$!")
-wait_for 'node up' 30 rpc getinfo
-for who in "$AUTH" "$ALICE" "$BOB" "$CAROL"; do
-  "$BIN" node-send "${RA[@]}" --key "$D/miner" --to "$who" --amount 10 >/dev/null
-  settle
-done
-"$BIN" contract deploy "${RA[@]}" --key "$D/auth" --wasm "$TW" --keep-idl | tee "$D/deploy-token"
-TP=$(awk '/^program/{print $2}' "$D/deploy-token")
-settle
+check() {
+  if [ "$2" != "$3" ]; then echo "$1: got $2, expected $3" >&2; return 1; fi
+  echo "  ok  $1 = $2"
+}
+wait_for() {
+  local label=$1 end=$((SECONDS + $2))
+  shift 2
+  until "$@"; do
+    if (( SECONDS >= end )); then echo "Timeout: $label" >&2; return 1; fi
+    sleep 0.25
+  done
+}
+stop_tutorial() {
+  kill "${PIDS[@]}" 2>/dev/null || true
+  wait "${PIDS[@]}" 2>/dev/null || true
+  PIDS=()
+  unset TUTORIAL_PASSWORD TUTORIAL_WALLET_TOKEN
+}
+rpc() { bombyxd rpc "${RA[@]}" "$@"; }
+pda() { local program=$1; shift; bombyxd contract pda --program "$program" "$@"; }
+acct() { pda "$TP" --seed text:acct --seed "id:$MINT" --seed "id:$1"; }
+enc() {
+  local name=$1 instruction=$2
+  shift 2
+  bombyxd contract encode --idl "$D/$name.idl.json" --instruction "$instruction" "${@/#/--arg=}"
+}
+idhex() { enc token init_account "owner=$1" | sed 's/^hex:01//'; }
+included() { rpc txstatus "[\"$1\"]" | jq -e '.block != null' >/dev/null; }
+raw_call() {
+  local program=$1 key=$2 tx
+  shift 2
+  tx=$(bombyxd contract call "${RA[@]}" --program "$program" --key "$D/$key" "$@" | awk '/^txid/{print $2}')
+  [ -n "$tx" ] && wait_for inclusion 60 included "$tx" && echo "$tx"
+}
+receipt() {
+  local tx
+  tx=$(rpc gettx "[\"$1\"]")
+  rpc getreceipts "[\"$(jq -r .block <<<"$tx")\"]" | jq --argjson i "$(jq .index <<<"$tx")" '.[] | select(.tx == $i)'
+}
+hex_at() { reel --json show "$1" | jq -er ".data_hex[$(($2*2)):$((($2+$3)*2))]"; }
+u64_at() {
+  local hex
+  hex=$(hex_at "$1" "$2" 8)
+  [ "${#hex}" = 16 ] && printf '%u\n' "0x$(jq -Rr '[scan("..")] | reverse | join("")' <<<"$hex")"
+}
+amt() { u64_at "$1" 65; }
+balance_of() { reel --json show "$1" | jq -er .balance_atoms; }
+exists() { rpc getaccount "[\"$1\"]" | jq 'if . == null then 0 else 1 end'; }
+min_bal() { echo $(((400 + $1) * 1000)); }
+```
+
+`dev:0` deploys the contract, controls the mint and funds the wallet in tutorial 3. `dev:1`, `dev:2` and `dev:3` send 10 BOMX each to disposable keys for Alice, Bob and Carol respectively. Both Reel and bombyxd can sign with these files. Dave starts with zero.
+
+```bash
+export XDG_CACHE_HOME="$D/cache"
+P=18545
+R=127.0.0.1:$P
+CK="$XDG_CACHE_HOME/bombyx/reel/rpc-$P.cookie"
+RA=(--rpc "$R" --rpc-cookie "$CK")
+reel node --data "$D/node" >"$D/node.log" 2>&1 &
+PIDS=("$!")
+wait_for 'node cookie' 60 test -s "$CK"
+reel --json accounts > "$D/accounts.json"
+check 'funded accounts' "$(jq '[.accounts[] | select(.balance_atoms == "10000000000")] | length' "$D/accounts.json")" 10
+AUTH=$(jq -er '.accounts[] | select(.key == "dev:0") | .address' "$D/accounts.json")
+for key in alice bob carol dave; do bombyxd keygen --out "$D/$key" >/dev/null; done
+ALICE=$(bombyxd address --key "$D/alice")
+BOB=$(bombyxd address --key "$D/bob")
+CAROL=$(bombyxd address --key "$D/carol")
+DAVE=$(bombyxd address --key "$D/dave")
+reel --key dev:1 send "$ALICE" 10 >/dev/null
+reel --key dev:2 send "$BOB" 10 >/dev/null
+reel --key dev:3 send "$CAROL" 10 >/dev/null
+TP=$(reel --json deploy | jq -er .program)
+printf 'program %s\n' "$TP"
 ```
 
 ```text
-txid 0bdd7c53ebdb0ecc1d08847536861d0c9fce03e1ed24fa546dd508cb03a9f37d47a985db34bf1a70e8fe21138ece8b06
-program 912c83334b8fa818ab89ee11e710f0a1f52eaacf040adacc463fc281d4341774
-fee 880330
+  ok  funded accounts = 10
+program …
 ```
 
-`program` identifies this deployment. Save it in `$TP`; deploying identical code again produces a different ID.
-`--keep-idl` retains the IDL in the deployed Wasm so consumers can read it from chain state.
-`settle` waits for the transaction pool to drain before a dependent command runs.
+`$TP` is the deployed program ID. Reel registers the IDL in program metadata. The node data and RPC cookie stay under `$D`. Run `stop_tutorial` if you finish early.
 
 ## 3. Create the mint and holder accounts
 
@@ -127,12 +168,12 @@ Derive each PDA from the deployed program and the same seeds used by the contrac
 MINT=$(pda "$TP" --seed text:mint --seed "id:$AUTH" --seed text:SILK)
 HA=$(acct "$ALICE")
 HB=$(acct "$BOB")
-TX_INIT=$(call "$TP" auth --account "$MINT:w" \
-  --ix "$(enc token init_mint tag=text:SILK "authority=$AUTH" decimals=8)" --deposit 0:min:42)
+reel call "$TP" init_mint tag=text:SILK "authority=$AUTH" decimals=8 \
+  --account "mint=$MINT" --deposit mint:min:42 >/dev/null
 check 'mint tag/decimals' "$(hex_at "$MINT" 0 1)$(hex_at "$MINT" 41 1)" 4d08
 for pair in "$ALICE:$HA" "$BOB:$HB"; do
-  call "$TP" alice --account "$MINT" --account "${pair#*:}:w" \
-    --ix "$(enc token init_account "owner=${pair%%:*}")" --deposit 1:min:73 >/dev/null
+  reel --key "$D/alice" call "$TP" init_account "owner=${pair%%:*}" \
+    --account "mint=$MINT" --account "account=${pair#*:}" --deposit account:min:73 >/dev/null
 done
 ```
 
@@ -141,12 +182,12 @@ done
 ```
 
 `4d08` combines the mint tag `M` and decimals `8`.
-`--deposit 0:min:42` funds the mint's storage; `1:min:73` funds the second declared account in `init_account`.
+`--deposit mint:min:42` funds the mint's storage; `account:min:73` funds the second declared account in `init_account`.
 The mint is read-only when creating a holder because its supply does not change.
 
 The creation handler requires the mint authority's signature before claiming its PDA.
 
-Source: `chain/contracts/standards/brc1/src/lib.rs`.
+[BRC-1 source](https://github.com/BombyxNetwork/bombyx/blob/v0.1.0/chain/contracts/standards/brc1/src/lib.rs)
 
 ```rust
 fn init_mint(ctx: &Ctx, mint: Acc, tag: &[u8], authority: Id, decimals: u8) -> Result {
@@ -168,35 +209,27 @@ Holder creation does not require the holder to sign, which lets another payer fu
 Mint into Alice's holder, then have Alice authorize the transfer to Bob.
 
 ```bash
-TX_MINT=$(call "$TP" auth --account "$MINT:w" --account "$HA:w" --ix "$(enc token mint_to amount=1000)")
-TX_XFER=$(call "$TP" alice --account "$HA:w" --account "$HB:w" --ix "$(enc token transfer amount=400)")
-"$BIN" contract show "${RA[@]}" --id "$HA" | tee "$D/alice-show"
+reel call "$TP" mint_to amount=1000 --account "mint=$MINT" --account "to=$HA" >/dev/null
+TX_XFER=$(reel --json --key "$D/alice" call "$TP" transfer amount=400 \
+  --account "from=$HA" --account "to=$HB" | jq -er .txid)
+reel --json show "$HA" | jq -c '{balance_atoms,data_len}'
 check 'alice/bob/supply' "$(amt "$HA")/$(amt "$HB")/$(u64_at "$MINT" 33)" 600/400/1000
-"$BIN" contract logs "${RA[@]}" --txid "$TX_XFER" --idl "$D/token.idl.json" | tee "$D/transfer-logs"
-check 'transfer event' "$(awk '/^  event/{print $2, $5}' "$D/transfer-logs")" 'transfer amount=400'
+reel --json logs "$TX_XFER" | jq -r '.receipt.logs[0] | "\(.event) amount=\(.fields.amount)"'
 ```
 
 ```text
-id         76687b3cdc284e5cda922569cd4effb0c064e929cdc17cff9ec61d5423bad98d
-owner      912c83334b8fa818ab89ee11e710f0a1f52eaacf040adacc463fc281d4341774
-balance    473000
-executable 0
-data_len   73
-data       41cd4439e285e3ae302e4626028443f1a85dafa314d64d4ff969c8b05553a795f28b31175942cc5749c72ebd2b61d527ec7b7eda7559ec1e5417690c2f51e50cee5802000000000000
+{"balance_atoms":"473000","data_len":73}
   ok  alice/bob/supply = 600/400/1000
-block 4863c0f96eae3d53383ab8da594369b18961df2203b9ec07df5d24f1b7537565b5d59df6a0c0816c1465707589227e29 height 1010
-tx 8 ok 1 fuel 802358 appended 0 logs 1
-  event transfer from=76687b3cdc284e5cda922569cd4effb0c064e929cdc17cff9ec61d5423bad98d to=767e0eeb47d2e9549c40ac8e5eb269d88d43fe03900513313af5515f768d5807 amount=400
-  ok  transfer event = transfer amount=400
+transfer amount=400
 ```
 
-The `data` field in `contract show` is the serialized holder record.
+The `data_hex` field in `reel --json show` is the serialized holder record.
 `amt` reads bytes 65–72; `u64_at "$MINT" 33` reads the supply.
 The resulting balances are 600 and 400 base units. Decimals affect display, not these integer quantities.
 
 The transfer handler verifies the holder stored in the source record.
 
-Source: `chain/contracts/standards/brc1/src/lib.rs`.
+[BRC-1 source](https://github.com/BombyxNetwork/bombyx/blob/v0.1.0/chain/contracts/standards/brc1/src/lib.rs)
 
 ```rust
 fn transfer(ctx: &Ctx, from: Acc, to: Acc, amount: u64) -> Result {
@@ -211,19 +244,16 @@ The event contains the two holder account IDs and the amount, rather than their 
 
 ## 5. Reject a transfer from the wrong signer
 
-Submit Bob's attempt with an explicit fuel budget so the CLI sends the failing call instead of stopping at simulation.
+Reel rejects failed simulations before submission. Use `bombyxd contract call` with an explicit fuel budget to record Bob’s unauthorized attempt on the local chain.
 
 ```bash
-TX_BAD=$(call "$TP" bob --account "$HA:w" --account "$HB:w" --ix "$(enc token transfer amount=1)" --fuel 1000000)
-logs "$TX_BAD" token | tee "$D/not-owner-logs"
+TX_BAD=$(raw_call "$TP" bob --account "$HA:w" --account "$HB:w" \
+  --ix "$(enc token transfer amount=1)" --fuel 1000000)
 check 'non-owner code' "$(receipt "$TX_BAD" | jq -r .exit_code)" 2
 check 'non-owner rollback' "$(amt "$HA")/$(amt "$HB")" 600/400
 ```
 
 ```text
-block 9c1dcb623c159ef2ab79e6a317cc566c00595231ac9fa06771ae4853b617016153d86ebb2625abae4f5123058ff81b57 height 1011
-tx 8 ok 0 fuel 554078 appended 0 logs 0
-  error exit code 2
   ok  non-owner code = 2
   ok  non-owner rollback = 600/400
 ```

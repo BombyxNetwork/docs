@@ -1,6 +1,6 @@
 # Smart contract tutorials
 
-Install a Rust toolchain with the `wasm32v1-none` target and build `bombyxd` from the [bombyx repository](https://github.com/BombyxNetwork/bombyx). Follow the [contract quickstart](../guides/contract-quickstart.md) for those prerequisites.
+Follow [Installation](../developers/installation.md) to set up Reel, bombyxd and Rust. Work through all five tutorials in one Bash session. The first downloads the projects, starts a local node and creates the accounts used throughout.
 
 - [Write a token contract](01-token.md)
 - [Test contracts in the sandbox](02-testing.md)

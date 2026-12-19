@@ -1,19 +1,15 @@
 # 事件、IDL 和生成的客户端
 
-根据代币 IDL 生成 TypeScript 指令编码器，并与本地 TS SDK 配合使用。
-通过 `wallet serve` 发送 25 个代币基本单位，再解码已确认的转账事件。
+根据代币的 IDL 生成 TypeScript 客户端，通过本地钱包发送 25 个代币基本单位，再解码已确认的转账事件。
 
 ## 准备工作
 
-- 在同一 Bash 会话中完成[创建代币](01-token.md)和[沙箱测试](02-testing.md)。
-- 按照 [SDK 指南](../guides/sdk.md)安装 Node.js 20 或更高版本及 `sdk/ts` 的现有依赖。
-- 保留前两节的开发网、铸币账户和 Bob 的持币账户。
+- 在同一 Bash 会话中完成[创建代币](01-token.md)和[沙箱测试](02-testing.md)。保持 Reel 节点运行，沿用铸币账户和 Bob 的持币账户。
+- 安装 Node.js 20.19 或更高版本及 npm。下文会在临时客户端项目中安装 [TypeScript SDK](../developers/typescript.md)。
 
 ## 1. 导出 IDL 并编译生成的客户端
 
-从合约声明获取指令编码、事件解码和自定义错误名。
-
-源码位于 `chain/contracts/standards/brc1/src/lib.rs`。
+[BRC-1 合约源码](https://github.com/BombyxNetwork/bombyx/blob/v0.1.0/chain/contracts/standards/brc1/src/lib.rs)中的声明决定了指令编码、事件解码和自定义错误名。
 
 ```rust
     events {
@@ -38,29 +34,32 @@
 代币转账时，辅助函数依次输出 `EVT`、八字节主题和声明的字段。
 每条回执日志还在事件字节之外单独记录来源程序 ID。
 
-重新导出 IDL 并检查其事件名称，再生成独立的 TypeScript 模块。
+在代币项目中导出 Wasm 模块的 IDL，列出事件名称。把生成的 TypeScript 模块保存到单独的客户端目录。
 
 ```bash
-"$BIN" contract idl --wasm "$TW" > "$D/token.idl.json"
+cd "$D/token"
+bombyxd contract idl --wasm "$TW" > "$D/token.idl.json"
 jq -c '[.events[].name]' "$D/token.idl.json"
-```
-
-```bash
-"$BIN" contract gen --idl "$D/token.idl.json" --lang ts --out "$D/token.ts"
-"$ROOT/sdk/ts/node_modules/.bin/tsc" -p "$ROOT/sdk/ts" --outDir "$D/sdk-dist"
-ln -s "$ROOT/sdk/ts/node_modules" "$D/node_modules"
-printf '{"type":"module"}\n' > "$D/package.json"
-"$ROOT/sdk/ts/node_modules/.bin/tsc" "$D/token.ts" --target ES2022 --module ES2022 --skipLibCheck --outDir "$D/generated"
+mkdir "$D/client"
+reel gen --idl "$D/token.idl.json" --lang ts --out "$D/client/token.ts" --json | jq -r '.client'
 ```
 
 ```text
 ["mint","transfer","burn","approve","set_auth","metadata","close"]
-wrote …/token.ts
+…/client/token.ts
 ```
 
-SDK 构建产物写入 `$D/sdk-dist`，生成的客户端写入 `$D/generated`。
-符号链接用于解析仓库中已安装的依赖，无需发布包。
-临时 `package.json` 指定以 ES 模块方式加载编译出的 JavaScript 文件。
+从已下载的文档仓库把 [JavaScript 脚本](../en/tutorials/code/03-events-and-clients/client.mjs)复制到客户端项目，并在其中安装 SDK 和 TypeScript。本地编译器输出 `generated/token.js`，`package.json` 指示 Node.js 按 ES 模块加载它。括号内的命令执行完毕后，当前目录仍是代币项目。
+
+```bash
+(
+  cd "$D/client"
+  cp "$D/docs/docs/en/tutorials/code/03-events-and-clients/client.mjs" .
+  printf '{"private":true,"type":"module"}\n' > package.json
+  npm install @bombyx/sdk@0.1.0 typescript
+  ./node_modules/.bin/tsc token.ts --target ES2022 --module ES2022 --skipLibCheck --outDir generated
+)
+```
 
 生成命令会输出 `encodeTransfer`、`TRANSFER_ACCOUNTS`、`decodeEvent` 和 `errorName`。
 签名和发送交易由 SDK 的 `Wallet` 完成。
@@ -68,19 +67,19 @@ SDK 构建产物写入 `$D/sdk-dist`，生成的客户端写入 `$D/generated`�
 
 ## 2. 给钱包和持币账户转入资金
 
-创建一个地址有资金的钱包，再通过 CLI 创建该地址的持币账户并向其中铸造代币。
+为临时钱包设置密码。下面的命令跳过备份检查，只从输出中保留首个地址，因此这个钱包只用于本地练习。从 `dev:0` 转入 10 BOMX，用于支付钱包交易的手续费。
 
 ```bash
-read -rs -p "Temporary wallet password: " BOMBYX_WALLET_PASSWORD
-export BOMBYX_WALLET_PASSWORD
-"$BIN" wallet create --file "$D/wallet.json" --kdf-mem-mib 64 --yes >"$D/wallet-create" 2>"$D/wallet-create.log"
-WA=$(awk '/^address/{print $2}' "$D/wallet-create")
-"$BIN" node-send "${RA[@]}" --key "$D/miner" --to "$WA" --amount 10 >/dev/null
-settle
+read -rs -p "Temporary wallet password: " TUTORIAL_PASSWORD
+printf '\n'
+WA=$(BOMBYX_WALLET_PASSWORD="$TUTORIAL_PASSWORD" bombyxd wallet create \
+  --file "$D/wallet.json" --kdf-mem-mib 64 --yes | awk '/^address /{print $2}')
+reel --key dev:0 send "$WA" 10 >/dev/null
 HW=$(acct "$WA")
-call "$TP" alice --account "$MINT" --account "$HW:w" \
-  --ix "$(enc token init_account "owner=$WA")" --deposit 1:min:73 >/dev/null
-call "$TP" auth --account "$MINT:w" --account "$HW:w" --ix "$(enc token mint_to amount=25)" >/dev/null
+reel --key "$D/alice" call "$TP" init_account "owner=$WA" \
+  --account "mint=$MINT" --account "account=$HW" --deposit account:min:73 >/dev/null
+reel --key dev:0 call "$TP" mint_to amount=25 \
+  --account "mint=$MINT" --account "to=$HW" >/dev/null
 check 'wallet holder funded' "$(amt "$HW")" 25
 ```
 
@@ -94,16 +93,20 @@ Alice 支付持币账户的存储押金，铸币权限人签署 `mint_to`。
 
 ## 3. 启动钱包桥接服务
 
-在本地端口启动钱包服务，通过环境变量传递会话令牌。
+让钱包服务只监听本机回环地址，通过环境变量把会话令牌传给客户端。请勿分享令牌。节点 RPC 使用单独的身份验证 cookie。
 
 ```bash
 WL=127.0.0.1:$((P+30))
-"$BIN" wallet serve --file "$D/wallet.json" "${RA[@]}" --listen "$WL" --idle-lock-mins 0 >"$D/wallet-serve" 2>"$D/wallet.log" &
+BOMBYX_WALLET_PASSWORD="$TUTORIAL_PASSWORD" bombyxd wallet serve \
+  --file "$D/wallet.json" "${RA[@]}" --listen "$WL" --idle-lock-mins 0 \
+  >"$D/wallet-serve" 2>"$D/wallet.log" &
 PIDS+=("$!")
+unset TUTORIAL_PASSWORD
 wait_for 'wallet listening' 20 grep -q '#token=' "$D/wallet-serve"
 check 'wallet ready' "$(grep -c '#token=' "$D/wallet-serve")" 1
-export TUTORIAL_WALLET_URL="http://$WL" TUTORIAL_WALLET_TOKEN="$(sed -n 's/.*#token=//p' "$D/wallet-serve")"
-export TUTORIAL_RPC_URL="http://$R" TUTORIAL_RPC_COOKIE="$CK" TUTORIAL_DIR="$D"
+export TUTORIAL_WALLET_URL="http://$WL"
+export TUTORIAL_WALLET_TOKEN="$(sed -n 's/.*#token=//p' "$D/wallet-serve")"
+export TUTORIAL_RPC_URL="http://$R" TUTORIAL_RPC_COOKIE="$CK"
 export TUTORIAL_PROGRAM="$TP" TUTORIAL_FROM="$HW" TUTORIAL_TO="$HB"
 ```
 
@@ -113,22 +116,18 @@ export TUTORIAL_PROGRAM="$TP" TUTORIAL_FROM="$HW" TUTORIAL_TO="$HB"
 
 `wallet serve` 使用加密钱包准备已签名的交易。
 SDK 检查该交易后才请求钱包确认。
-会话令牌从本地输出文件读取，教程不会打印它。
-节点的 RPC cookie 与钱包令牌相互独立。
+会话令牌取自临时目录中的服务启动输出。
 
 ## 4. 发送、确认并解码事件
 
-打开 [client.mjs](../en/tutorials/code/03-events-and-clients/client.mjs) 查看转账调用。
-这个 JavaScript 脚本导入编译后的 TypeScript 生成模块和本地 TS SDK。
+查看 `client.mjs` 中的转账调用。SDK 的 Node.js 入口负责读取 RPC cookie，生成的模块提供账户列表、指令编码器和事件解码器。
 
 ```javascript
 import assert from "node:assert/strict";
-import { pathToFileURL } from "node:url";
+import { Wallet, fromHex, toHex } from "@bombyx/sdk";
+import { rpcFromCookie } from "@bombyx/sdk/node";
+import { encodeTransfer, TRANSFER_ACCOUNTS, decodeEvent } from "./generated/token.js";
 
-const dir = process.env.TUTORIAL_DIR;
-const { Wallet, fromHex, toHex } = await import(pathToFileURL(`${dir}/sdk-dist/src/index.js`));
-const { rpcFromCookie } = await import(pathToFileURL(`${dir}/sdk-dist/src/node.js`));
-const { encodeTransfer, TRANSFER_ACCOUNTS, decodeEvent } = await import(pathToFileURL(`${dir}/generated/token.js`));
 const rpc = rpcFromCookie(process.env.TUTORIAL_RPC_URL, process.env.TUTORIAL_RPC_COOKIE);
 const wallet = new Wallet({ url: process.env.TUTORIAL_WALLET_URL, token: process.env.TUTORIAL_WALLET_TOKEN });
 const program = process.env.TUTORIAL_PROGRAM;
@@ -188,13 +187,14 @@ console.log("generated event source and accounts verified");
 运行客户端并核对节点上的余额。
 
 ```bash
-node "$ROOT/docs/en/tutorials/code/03-events-and-clients/client.mjs" | tee "$D/client.log"
+node "$D/client/client.mjs"
+unset TUTORIAL_WALLET_TOKEN
 check 'wallet/bob/supply' "$(amt "$HW")/$(amt "$HB")/$(u64_at "$MINT" 33)" 0/425/1025
 ```
 
 ```text
 generated transfer amount=25
-receipt fuel=802358
+receipt fuel=696366
 generated event source and accounts verified
   ok  wallet/bob/supply = 0/425/1025
 ```

@@ -6,12 +6,13 @@ import { usePathname, useRouter } from 'next/navigation';
 import { messages, type Language } from '../lib/i18n';
 import { currentSite, otherSite, sites } from '../lib/sites';
 import { searchDocs, crossSearch, excerpt, type SearchEntry } from '../lib/search';
+import { loadSearch } from '../lib/load-search';
 import { ThemeToggle } from './theme-toggle';
 import { Icon } from '../icon';
 
 type Group = { title: string; index?: string; documents: { href: string; title: string }[] };
 
-export function Navigation({ language, groups, searchIndex }: { language: Language; groups: Group[]; searchIndex: SearchEntry[] }) {
+export function Navigation({ language, groups, indexUrl }: { language: Language; groups: Group[]; indexUrl: string }) {
   const t = messages[language];
   const zh = language === 'zh';
   const home = zh ? '/zh' : '/';
@@ -23,13 +24,21 @@ export function Navigation({ language, groups, searchIndex }: { language: Langua
   const input = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState('');
   const [selected, select] = useState(0);
-  const matches = searchDocs(query, searchIndex, language);
+  const [index, setIndex] = useState<SearchEntry[] | 'loading' | 'error'>();
+  const ready = Array.isArray(index);
+  const matches = ready ? searchDocs(query, index, language) : [];
 
   const destination = otherSite === 'docs' ? 'Docs' : 'Developers';
   const crossHref = crossSearch(sites[otherSite], language, query);
   const crossLabel = zh ? '在 ' + destination + ' 中搜索“' + query + '”' : 'Search “' + query + '” in ' + destination;
 
+  function requestIndex(retry = false) {
+    setIndex(previous => Array.isArray(previous) ? previous : 'loading');
+    loadSearch(indexUrl, retry).then(setIndex, () => setIndex('error'));
+  }
+
   function showSearch(term = '') {
+    requestIndex();
     drawer.current?.close();
     setQuery(term);
     select(0);
@@ -89,7 +98,7 @@ export function Navigation({ language, groups, searchIndex }: { language: Langua
         <input ref={input} type="search" aria-label={t.search} placeholder={t.search} value={query}
           role="combobox" aria-expanded="true" aria-controls="results" aria-activedescendant={'result-' + selected}
           onChange={event => { setQuery(event.target.value); select(0); }} onKeyDown={event => {
-            if (event.nativeEvent.isComposing) return;
+            if (event.nativeEvent.isComposing || !ready) return;
             const count = matches.length + 1;
             if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
               event.preventDefault();
@@ -104,11 +113,13 @@ export function Navigation({ language, groups, searchIndex }: { language: Langua
           }}/>
         <button className="icon-button" aria-label={t.closeSearch} onClick={() => search.current?.close()}><Icon name="close"/></button>
       </div>
+      {index === 'loading' && <p className="search-status" role="status">{t.loading}</p>}
+      {index === 'error' && <p className="search-status" role="alert">{t.searchError} <button onClick={() => { requestIndex(true); input.current?.focus(); }}>{t.retry}</button></p>}
       <div className="results" id="results" role="listbox" aria-label={t.results}>
         {matches.map((match, i) => <Link href={match.href} key={match.href} role="option" aria-selected={selected === i} id={'result-' + i} onClick={() => search.current?.close()}>
           <span><small>{match.context}</small><strong>{match.title}</strong><span>{excerpt(match.text, query)}</span></span>
         </Link>)}
-        {!matches.length && <p role="status">{t.noResults}</p>}
+        {ready && !matches.length && <p role="status">{t.noResults}</p>}
         <a className="cross-search" id={'result-' + matches.length} role="option" aria-selected={selected === matches.length} href={crossHref}>{crossLabel} ↗</a>
       </div>
     </dialog>

@@ -5,26 +5,23 @@
 
 ## 准备工作
 
-- 完成[合约快速入门的准备工作](../guides/contract-quickstart.md)。
-- 在仓库根目录使用 Bash，确保已安装 `python3` 和 `jq`。
-- 保留本地仓库，示例项目依赖其中的 Rust SDK 和沙箱测试框架。
+- 按[安装指南](../developers/installation.md)安装 v0.1.0 的 Reel 和 bombyxd，准备好 Git、Rust 和 `wasm32v1-none`。
+- 在空目录打开一个新的 Bash 会话，准备好 curl 和 jq，确保节点和钱包使用的本机端口 18545 和 18575 空闲。第 3 篇还需 Node.js 20.19 或更新版本及 npm。
+- 五篇教程依次在同一窗口运行。只使用本地测试资金，测试账户的密钥是公开的。
 
-## 1. 替换计数器模板
+## 1. 构建代币项目
 
-用 CLI 创建模板，再用完整的[代币项目](../en/tutorials/code/01-token/Cargo.toml)替换。
-其中的[合约](../en/tutorials/code/01-token/src/lib.rs)实现了 BRC-1 代币标准。
+复制完整的[代币项目](../en/tutorials/code/01-token/Cargo.toml)。其中的[合约](../en/tutorials/code/01-token/src/lib.rs)实现了 BRC-1 代币标准。
 
 ```bash
-source docs/en/tutorials/code/session.sh
-```
-```bash
-(cd "$ROOT/chain" && cargo build --release -p bombyxd)
-"$BIN" contract new "$D/token" --chain-dir "$ROOT/chain"
-stage 01-token token
-"$BIN" contract test --dir "$D/token" -- -- --nocapture 2>&1 | tee "$D/token-test.log"
-"$BIN" contract build --dir "$D/token"
+D=$(mktemp -d "${TMPDIR:-/tmp}/bombyx.XXXXXXXX")
+git clone --depth 1 https://github.com/BombyxNetwork/docs "$D/docs"
+cp -R "$D/docs/docs/en/tutorials/code/01-token" "$D/token"
+cd "$D/token"
+reel test
+reel build
 TW="$D/token/target/wasm32v1-none/release/tutorial_token.wasm"
-"$BIN" contract idl --wasm "$TW" > "$D/token.idl.json"
+bombyxd contract idl --wasm "$TW" > "$D/token.idl.json"
 ```
 
 ```text
@@ -32,19 +29,13 @@ test wrong_holder_returns_two_without_changing_accounts ... ok
 test mint_transfer_events_and_fuel ... ok
 test stale_allowance_returns_one_hundred_one ... ok
 test failed_transfer_from_rolls_back_the_allowance_write ... ok
-
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
 ```
 
-共用的[会话脚本](../en/tutorials/code/session.sh)会创建 `$D`、选择本地端口并定义下文所用的辅助函数。
-`stage` 复制项目并调整仓库相对依赖路径，以便在临时目录中使用。
-`contract test` 在运行宿主机测试前会先构建并验证 Wasm。
-第一个 `--` 由 CLI 处理，第二个让 Cargo 把 `--nocapture` 传给测试程序。
+`reel test` 先构建 Wasm，再运行宿主机上的沙箱测试。`reel build` 列出产物和押金。测试顺序可能不同。项目依赖与 `reel init` 一样固定到 Git 标签 `v0.1.0`。
 
-调用前先根据声明确定需要传入的账户。
 铸造和转账都会修改两个账户的记录，因此两个账户都声明为可写。
 
-源码位于 `chain/contracts/standards/brc1/src/lib.rs`。
+[BRC-1 源码](https://github.com/BombyxNetwork/bombyx/blob/v0.1.0/chain/contracts/standards/brc1/src/lib.rs)
 
 ```rust
 instructions! {
@@ -66,7 +57,7 @@ instructions! {
     }
 ```
 
-下方节选到事件声明前为止，项目文件请使用链接中的完整源码。
+以上节选到事件声明前为止。继续使用刚才复制的完整项目。
 宏负责检查声明的账户和参数编码。处理函数检查归属、存储的 ID 和操作权限。
 
 | 账户 | PDA 种子 | 数据布局 |
@@ -82,42 +73,92 @@ instructions! {
 
 ## 2. 启动节点并部署
 
-为节点创建投票密钥，先离线挖出前 1,000 个区块，使矿工有已结算的奖励可以花费，然后启动节点，并给本系列用到的四名签名者转入资金。
+请一次复制下面的函数。后续教程会用它们检查回执、派生地址和读取二进制字段。`raw_call` 专用于需要在链上观察失败结果的调用。
 
 ```bash
-for k in miner auth alice bob carol dave; do "$BIN" keygen --out "$D/$k" >/dev/null; done
-AUTH=$("$BIN" address --key "$D/auth")
-ALICE=$("$BIN" address --key "$D/alice")
-BOB=$("$BIN" address --key "$D/bob")
-CAROL=$("$BIN" address --key "$D/carol")
-DAVE=$("$BIN" address --key "$D/dave")
-printf 'tutorial-vote-password\n' > "$D/vote.pw"
-BOMBYX_WALLET_NEW_PASSWORD=tutorial-vote-password \
-  "$BIN" wallet vote-key --random --out "$D/vote.json" --kdf-mem-mib 64 >/dev/null
-VOTE=(--vote-keystore "$D/vote.json" --vote-password-file "$D/vote.pw")
-"$BIN" --data "$D/n.redb" mine --key "$D/miner" --blocks 1000 "${VOTE[@]}" >/dev/null
-"$BIN" --data "$D/n.redb" run --max-outbound 0 --listen 127.0.0.1:$((P+1)) --json-rpc "$R" \
-  "${VOTE[@]}" --mine-key "$D/miner" --mine-interval-ms 200 2>"$D/n.log" &
-PIDS+=("$!")
-wait_for 'node up' 30 rpc getinfo
-for who in "$AUTH" "$ALICE" "$BOB" "$CAROL"; do
-  "$BIN" node-send "${RA[@]}" --key "$D/miner" --to "$who" --amount 10 >/dev/null
-  settle
-done
-"$BIN" contract deploy "${RA[@]}" --key "$D/auth" --wasm "$TW" --keep-idl | tee "$D/deploy-token"
-TP=$(awk '/^program/{print $2}' "$D/deploy-token")
-settle
+check() {
+  if [ "$2" != "$3" ]; then echo "$1: got $2, expected $3" >&2; return 1; fi
+  echo "  ok  $1 = $2"
+}
+wait_for() {
+  local label=$1 end=$((SECONDS + $2))
+  shift 2
+  until "$@"; do
+    if (( SECONDS >= end )); then echo "Timeout: $label" >&2; return 1; fi
+    sleep 0.25
+  done
+}
+stop_tutorial() {
+  kill "${PIDS[@]}" 2>/dev/null || true
+  wait "${PIDS[@]}" 2>/dev/null || true
+  PIDS=()
+  unset TUTORIAL_PASSWORD TUTORIAL_WALLET_TOKEN
+}
+rpc() { bombyxd rpc "${RA[@]}" "$@"; }
+pda() { local program=$1; shift; bombyxd contract pda --program "$program" "$@"; }
+acct() { pda "$TP" --seed text:acct --seed "id:$MINT" --seed "id:$1"; }
+enc() {
+  local name=$1 instruction=$2
+  shift 2
+  bombyxd contract encode --idl "$D/$name.idl.json" --instruction "$instruction" "${@/#/--arg=}"
+}
+idhex() { enc token init_account "owner=$1" | sed 's/^hex:01//'; }
+included() { rpc txstatus "[\"$1\"]" | jq -e '.block != null' >/dev/null; }
+raw_call() {
+  local program=$1 key=$2 tx
+  shift 2
+  tx=$(bombyxd contract call "${RA[@]}" --program "$program" --key "$D/$key" "$@" | awk '/^txid/{print $2}')
+  [ -n "$tx" ] && wait_for inclusion 60 included "$tx" && echo "$tx"
+}
+receipt() {
+  local tx
+  tx=$(rpc gettx "[\"$1\"]")
+  rpc getreceipts "[\"$(jq -r .block <<<"$tx")\"]" | jq --argjson i "$(jq .index <<<"$tx")" '.[] | select(.tx == $i)'
+}
+hex_at() { reel --json show "$1" | jq -er ".data_hex[$(($2*2)):$((($2+$3)*2))]"; }
+u64_at() {
+  local hex
+  hex=$(hex_at "$1" "$2" 8)
+  [ "${#hex}" = 16 ] && printf '%u\n' "0x$(jq -Rr '[scan("..")] | reverse | join("")' <<<"$hex")"
+}
+amt() { u64_at "$1" 65; }
+balance_of() { reel --json show "$1" | jq -er .balance_atoms; }
+exists() { rpc getaccount "[\"$1\"]" | jq 'if . == null then 0 else 1 end'; }
+min_bal() { echo $(((400 + $1) * 1000)); }
+```
+
+`dev:0` 是部署者和铸币权限人，也在第 3 篇给钱包转账。`dev:1`、`dev:2`、`dev:3` 分别给 Alice、Bob、Carol 的临时密钥转入 10 BOMX。这样 Reel 和 bombyxd 都能用同一身份签名。Dave 的余额从零开始。
+
+```bash
+export XDG_CACHE_HOME="$D/cache"
+P=18545
+R=127.0.0.1:$P
+CK="$XDG_CACHE_HOME/bombyx/reel/rpc-$P.cookie"
+RA=(--rpc "$R" --rpc-cookie "$CK")
+reel node --data "$D/node" >"$D/node.log" 2>&1 &
+PIDS=("$!")
+wait_for 'node cookie' 60 test -s "$CK"
+reel --json accounts > "$D/accounts.json"
+check 'funded accounts' "$(jq '[.accounts[] | select(.balance_atoms == "10000000000")] | length' "$D/accounts.json")" 10
+AUTH=$(jq -er '.accounts[] | select(.key == "dev:0") | .address' "$D/accounts.json")
+for key in alice bob carol dave; do bombyxd keygen --out "$D/$key" >/dev/null; done
+ALICE=$(bombyxd address --key "$D/alice")
+BOB=$(bombyxd address --key "$D/bob")
+CAROL=$(bombyxd address --key "$D/carol")
+DAVE=$(bombyxd address --key "$D/dave")
+reel --key dev:1 send "$ALICE" 10 >/dev/null
+reel --key dev:2 send "$BOB" 10 >/dev/null
+reel --key dev:3 send "$CAROL" 10 >/dev/null
+TP=$(reel --json deploy | jq -er .program)
+printf 'program %s\n' "$TP"
 ```
 
 ```text
-txid 0bdd7c53ebdb0ecc1d08847536861d0c9fce03e1ed24fa546dd508cb03a9f37d47a985db34bf1a70e8fe21138ece8b06
-program 912c83334b8fa818ab89ee11e710f0a1f52eaacf040adacc463fc281d4341774
-fee 880330
+  ok  funded accounts = 10
+program …
 ```
 
-`program` 是本次部署的标识，请保存到 `$TP`。再次部署相同代码也会产生不同的 ID。
-`--keep-idl` 在已部署的 Wasm 中保留 IDL，供客户端从链上状态读取。
-`settle` 会等待交易池清空，再运行依赖前一笔交易的命令。
+`$TP` 是本次部署的程序 ID。Reel 把 IDL 登记在程序元数据中。节点和 RPC 凭证都放在 `$D` 内。若提前结束，用 `stop_tutorial` 停止本次会话的服务。
 
 ## 3. 创建铸币账户和持币账户
 
@@ -127,12 +168,12 @@ fee 880330
 MINT=$(pda "$TP" --seed text:mint --seed "id:$AUTH" --seed text:SILK)
 HA=$(acct "$ALICE")
 HB=$(acct "$BOB")
-TX_INIT=$(call "$TP" auth --account "$MINT:w" \
-  --ix "$(enc token init_mint tag=text:SILK "authority=$AUTH" decimals=8)" --deposit 0:min:42)
+reel call "$TP" init_mint tag=text:SILK "authority=$AUTH" decimals=8 \
+  --account "mint=$MINT" --deposit mint:min:42 >/dev/null
 check 'mint tag/decimals' "$(hex_at "$MINT" 0 1)$(hex_at "$MINT" 41 1)" 4d08
 for pair in "$ALICE:$HA" "$BOB:$HB"; do
-  call "$TP" alice --account "$MINT" --account "${pair#*:}:w" \
-    --ix "$(enc token init_account "owner=${pair%%:*}")" --deposit 1:min:73 >/dev/null
+  reel --key "$D/alice" call "$TP" init_account "owner=${pair%%:*}" \
+    --account "mint=$MINT" --account "account=${pair#*:}" --deposit account:min:73 >/dev/null
 done
 ```
 
@@ -141,12 +182,12 @@ done
 ```
 
 `4d08` 由铸币标签 `M` 和小数位数 `8` 组成。
-`--deposit 0:min:42` 存入铸币账户的存储押金，`1:min:73` 则为 `init_account` 声明的第二个账户提供押金。
+`--deposit mint:min:42` 存入铸币账户的存储押金，`account:min:73` 则为 `init_account` 声明的第二个账户提供押金。
 创建持币账户时供应量不变，因此铸币账户只读。
 
 创建处理函数在认领 PDA 前会检查铸币权限人的签名。
 
-源码位于 `chain/contracts/standards/brc1/src/lib.rs`。
+[BRC-1 源码](https://github.com/BombyxNetwork/bombyx/blob/v0.1.0/chain/contracts/standards/brc1/src/lib.rs)
 
 ```rust
 fn init_mint(ctx: &Ctx, mint: Acc, tag: &[u8], authority: Id, decimals: u8) -> Result {
@@ -168,35 +209,27 @@ fn init_mint(ctx: &Ctx, mint: Acc, tag: &[u8], authority: Id, decimals: u8) -> R
 先把新代币铸造到 Alice 的持币账户，再由 Alice 授权向 Bob 转账。
 
 ```bash
-TX_MINT=$(call "$TP" auth --account "$MINT:w" --account "$HA:w" --ix "$(enc token mint_to amount=1000)")
-TX_XFER=$(call "$TP" alice --account "$HA:w" --account "$HB:w" --ix "$(enc token transfer amount=400)")
-"$BIN" contract show "${RA[@]}" --id "$HA" | tee "$D/alice-show"
+reel call "$TP" mint_to amount=1000 --account "mint=$MINT" --account "to=$HA" >/dev/null
+TX_XFER=$(reel --json --key "$D/alice" call "$TP" transfer amount=400 \
+  --account "from=$HA" --account "to=$HB" | jq -er .txid)
+reel --json show "$HA" | jq -c '{balance_atoms,data_len}'
 check 'alice/bob/supply' "$(amt "$HA")/$(amt "$HB")/$(u64_at "$MINT" 33)" 600/400/1000
-"$BIN" contract logs "${RA[@]}" --txid "$TX_XFER" --idl "$D/token.idl.json" | tee "$D/transfer-logs"
-check 'transfer event' "$(awk '/^  event/{print $2, $5}' "$D/transfer-logs")" 'transfer amount=400'
+reel --json logs "$TX_XFER" | jq -r '.receipt.logs[0] | "\(.event) amount=\(.fields.amount)"'
 ```
 
 ```text
-id         76687b3cdc284e5cda922569cd4effb0c064e929cdc17cff9ec61d5423bad98d
-owner      912c83334b8fa818ab89ee11e710f0a1f52eaacf040adacc463fc281d4341774
-balance    473000
-executable 0
-data_len   73
-data       41cd4439e285e3ae302e4626028443f1a85dafa314d64d4ff969c8b05553a795f28b31175942cc5749c72ebd2b61d527ec7b7eda7559ec1e5417690c2f51e50cee5802000000000000
+{"balance_atoms":"473000","data_len":73}
   ok  alice/bob/supply = 600/400/1000
-block 4863c0f96eae3d53383ab8da594369b18961df2203b9ec07df5d24f1b7537565b5d59df6a0c0816c1465707589227e29 height 1010
-tx 8 ok 1 fuel 802358 appended 0 logs 1
-  event transfer from=76687b3cdc284e5cda922569cd4effb0c064e929cdc17cff9ec61d5423bad98d to=767e0eeb47d2e9549c40ac8e5eb269d88d43fe03900513313af5515f768d5807 amount=400
-  ok  transfer event = transfer amount=400
+transfer amount=400
 ```
 
-`contract show` 的 `data` 字段是序列化后的持币记录。
+`reel --json show` 的 `data_hex` 字段是序列化后的持币记录。
 `amt` 读取第 65–72 字节，`u64_at "$MINT" 33` 读取供应量。
 两人的余额分别为 600 和 400 个基本单位。小数位数只影响显示，整数数量保持不变。
 
 转账处理函数会验证来源记录中保存的持有人。
 
-源码位于 `chain/contracts/standards/brc1/src/lib.rs`。
+[BRC-1 源码](https://github.com/BombyxNetwork/bombyx/blob/v0.1.0/chain/contracts/standards/brc1/src/lib.rs)
 
 ```rust
 fn transfer(ctx: &Ctx, from: Acc, to: Acc, amount: u64) -> Result {
@@ -211,19 +244,16 @@ fn transfer(ctx: &Ctx, from: Acc, to: Acc, amount: u64) -> Result {
 
 ## 5. 拒绝签名人错误的转账
 
-让 Bob 尝试转账并显式指定燃料预算，这样 CLI 在模拟失败后仍会提交调用。
+Reel 会在提交前拒绝模拟失败的调用。这里用 `bombyxd contract call` 指定燃料预算，让 Bob 的错误签名产生一笔可查回执的链上交易。
 
 ```bash
-TX_BAD=$(call "$TP" bob --account "$HA:w" --account "$HB:w" --ix "$(enc token transfer amount=1)" --fuel 1000000)
-logs "$TX_BAD" token | tee "$D/not-owner-logs"
+TX_BAD=$(raw_call "$TP" bob --account "$HA:w" --account "$HB:w" \
+  --ix "$(enc token transfer amount=1)" --fuel 1000000)
 check 'non-owner code' "$(receipt "$TX_BAD" | jq -r .exit_code)" 2
 check 'non-owner rollback' "$(amt "$HA")/$(amt "$HB")" 600/400
 ```
 
 ```text
-block 9c1dcb623c159ef2ab79e6a317cc566c00595231ac9fa06771ae4853b617016153d86ebb2625abae4f5123058ff81b57 height 1011
-tx 8 ok 0 fuel 554078 appended 0 logs 0
-  error exit code 2
   ok  non-owner code = 2
   ok  non-owner rollback = 600/400
 ```
