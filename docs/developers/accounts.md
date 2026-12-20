@@ -32,13 +32,7 @@ seeds = ["text:counter", "id:$signer"]
 
 ## 存储押金
 
-账户必须按大小保留最低余额：
-
-```text
-(400 + 数据字节数) × 1,000 原子单位
-```
-
-计数器占 40 字节，需要 440,000 原子单位（0.0044 BOMX）。调用者在创建账户的同一次调用中支付：
+账户必须按大小保留最低余额，计算公式见[存储押金](limits.md#存储押金)。40 字节的计数器需要 0.0044 BOMX。调用者在创建账户的同一次调用中支付：
 
 ```bash
 reel call counter init owner='$signer' --deposit counter:min:40

@@ -1,20 +1,19 @@
 [package]
-name = "tutorial-token"
+name = "token"
 version = "0.1.0"
 edition = "2024"
-license = "Apache-2.0"
 publish = false
-
-[workspace]
 
 [lib]
 crate-type = ["cdylib"]
 
 [dependencies]
-bombyx-contract = { version = "0.3.0" }
+bombyx-contract = { version = "0.3.1" }
 
 [dev-dependencies]
-bombyx-contract-test = { version = "0.3.0" }
+bombyx-contract-test = { version = "0.3.1" }
+
+[workspace]
 
 [profile.release]
 opt-level = "z"

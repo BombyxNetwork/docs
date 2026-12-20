@@ -1,146 +1,356 @@
 # 调用其他程序
 
-先观察一次失败调用的回滚，再通过调用 BRC-1 的托管合约，用 300 个代币单位兑换 0.5 BOMX。
+构建一个用代币换 BOMX 的托管合约。Alice 把代币锁进一个由报价 PDA 持有的持有账户；Bob 支付价格后，托管合约以该 PDA 的身份签名，把代币从持有账户转给他。代币通过跨程序调用[编写代币合约](01-token.md)中的代币程序来转移。
 
 ## 准备工作
 
-- 在同一 Bash 会话中完成[前面的教程](03-events-and-clients.md)。
-- 保留 Alice 的 600 个单位、Bob 的 425 个单位和代币程序 `$TP`。
+[编写代币合约](01-token.md)中的 `token` 项目（位于同一父目录），以及正在运行的 `reel node`。
 
-## 1. 构建并部署托管合约
-
-复制[托管项目](../en/tutorials/code/04-cross-program-calls/Cargo.toml)，其中的[合约](../en/tutorials/code/04-cross-program-calls/src/lib.rs)实现了标准托管交换。
+## 1. 创建项目
 
 ```bash
-cp -R "$D/docs/docs/en/tutorials/code/04-cross-program-calls" "$D/escrow"
-cd "$D/escrow"
-reel --json test 2>&1 | tee "$D/escrow-test.log"
-EW="$PWD/target/wasm32v1-none/release/tutorial_escrow.wasm"
-bombyxd contract idl --wasm "$EW" > "$D/escrow.idl.json"
-EP=$(reel --json deploy --no-idl | jq -er .program)
-echo "program $EP"
+reel init escrow
+cd escrow
+mkdir -p token/src
+cp ../token/src/lib.rs token/src/
 ```
 
-```text
-test create_requires_maker_and_refunds_deposit ... ok
-…
-{"tests":"passed"}
-program …
+托管项目会构建并部署自己的一份代币程序，这样 Reel 能按名称识别两个程序。添加 `token/Cargo.toml`：
+
+```toml
+[package]
+name = "token"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+bombyx-contract = { version = "0.3.1" }
 ```
 
-## 2. 派生账户并测试回滚
+在 `Cargo.toml` 中，把空的 `[workspace]` 一节换成：
 
-报价账户归 `$EP` 所有。持币账户归 BRC-1 所有，权限人是没有私钥的报价 PDA，因此托管合约必须调用 BRC-1 才能转移代币。
-
-```bash
-ZERO=$(printf '0%.0s' {1..64})
-OFFER=$(pda "$EP" --seed text:offer --seed "id:$ALICE" --seed text:x)
-HOLDER=$(acct "$OFFER")
-OFFER_MIN=$(min_bal 187)
-HOLDER_MIN=$(min_bal 73)
+```toml
+[workspace]
+members = ["token"]
+default-members = [".", "token"]
 ```
 
-[CPI 辅助函数](https://github.com/BombyxNetwork/bombyx/blob/v0.3.0/chain/contracts/standards/escrow/src/lib.rs)只能传递父调用已声明的账户，也不能增加写权限。
+## 2. 编写托管合约
+
+替换 `src/lib.rs`：
 
 ```rust
-fn brc1_transfer(ctx: &Ctx, program: Acc, from: Acc, to: Acc, amount: u64, signer: Option<&[&[u8]]>) -> Result {
-    let mut b = Buf::new(BRC1_TRANSFER);
-    b.u64(amount);
-    match signer {
-        Some(s) => ctx.invoke(program, &[(from, true), (to, true)], b.bytes(), &[s]),
-        None => ctx.invoke(program, &[(from, true), (to, true)], b.bytes(), &[]),
+#![cfg_attr(target_arch = "wasm32", no_std)]
+
+use bombyx_contract::{Writer, prelude::*};
+
+#[program]
+pub mod escrow {
+    use super::*;
+
+    const TRANSFER: u8 = 3;
+    const DEPOSIT: u64 = (400 + Offer::LEN as u64) * 1000;
+
+    pub fn make(ctx: &Ctx, accounts: &mut Make, maker: Id, amount: u64, price: u64) -> Result {
+        ctx.require_signer(&maker)?;
+        let Make { offer, token, from, vault } = accounts;
+        let data = Offer { maker, token: token.id(), vault: vault.id(), amount, price };
+        let offer = offer.init(&[b"offer", &maker], data)?;
+        require!(offer.balance() == DEPOSIT, Error::BAD_ARGUMENT);
+        transfer(ctx, *token, *from, *vault, amount, &[])
+    }
+
+    pub fn take(ctx: &Ctx, accounts: &mut Take) -> Result {
+        let Take { offer, token, vault, to } = accounts;
+        let paid = offer.balance().checked_sub(DEPOSIT).ok_or(Error::OVERFLOW)?;
+        require!(paid >= offer.price, EscrowError::Underpaid);
+        transfer(ctx, *token, *vault, *to, offer.amount, &[&[b"offer", &offer.maker]])?;
+        let maker = offer.maker;
+        offer.close_withdraw(&maker)
+    }
+
+    pub fn cancel(ctx: &Ctx, accounts: &mut Cancel) -> Result {
+        let Cancel { offer, token, vault, to } = accounts;
+        transfer(ctx, *token, *vault, *to, offer.amount, &[&[b"offer", &offer.maker]])?;
+        let maker = offer.maker;
+        offer.close_withdraw(&maker)
+    }
+
+    fn transfer(ctx: &Ctx, token: Acc, from: Acc, to: Acc, amount: u64, signer: &[&[&[u8]]]) -> Result {
+        let mut buf = [0u8; 9];
+        let mut w = Writer::new(&mut buf);
+        w.u8(TRANSFER)?.u64(amount)?;
+        ctx.invoke(token, &[(from, true), (to, true)], w.finish(), signer)
+    }
+
+    #[state(tag = b'O')]
+    pub struct Offer {
+        pub maker: Id,
+        pub token: Id,
+        pub vault: Id,
+        pub amount: u64,
+        pub price: u64,
+    }
+
+    #[derive(Accounts)]
+    pub struct Make {
+        pub offer: Uninit<Offer>,
+        #[account(constraint = token.is_program())]
+        pub token: Acc,
+        #[account(mut)]
+        pub from: Acc,
+        #[account(mut)]
+        pub vault: Acc,
+    }
+
+    #[derive(Accounts)]
+    pub struct Take {
+        #[account(mut)]
+        pub offer: Account<Offer>,
+        #[account(address = offer.token)]
+        pub token: Acc,
+        #[account(mut, address = offer.vault)]
+        pub vault: Acc,
+        #[account(mut)]
+        pub to: Acc,
+    }
+
+    #[derive(Accounts)]
+    pub struct Cancel {
+        #[account(mut, signed_by = maker)]
+        pub offer: Account<Offer>,
+        #[account(address = offer.token)]
+        pub token: Acc,
+        #[account(mut, address = offer.vault)]
+        pub vault: Acc,
+        #[account(mut)]
+        pub to: Acc,
+    }
+
+    #[error_code]
+    pub enum EscrowError {
+        Underpaid,
     }
 }
 ```
 
-Alice 只有 600 个单位，让托管合约转移 601 个。`raw_call` 不做模拟直接提交，失败会上链。
+- `ctx.invoke` 调用代币的 `transfer` 指令：标记 `3`，后接数量。代币程序会执行自己的规则，包括检查持有账户的所有者已签名。
+- 在 `make` 中，Alice 签署了交易，她的签名会带入这次调用。
+- 在 `take` 和 `cancel` 中，金库属于报价 PDA。传入种子 `["offer", maker]` 后，托管合约即为它签名。只有托管合约能产生这个签名。
+- `address = offer.token` 锁定 `make` 时记录的程序，调用方无法换成别的程序。
+- 买方把 BOMX 存入报价账户来付款。`close_withdraw` 把货款和报价账户的押金一起付给 Alice。
+
+构建两个程序：
 
 ```bash
-TX_CPI_BAD=$(raw_call "$EP" alice --fuel 10000000 \
-  --account "$OFFER:w" --account "$TP" --account "$MINT" --account "$HOLDER:w" --account "$HA:w" \
-  --ix "$(enc escrow create tag=text:x "maker=$ALICE" give_amount=601 want_kind=0 "want_mint=$ZERO" want_amount=50000000 expiry=0)" \
-  --deposit 0:$((OFFER_MIN + HOLDER_MIN)))
-bombyxd contract logs "${RA[@]}" --txid "$TX_CPI_BAD" --idl "$D/escrow.idl.json"
-check 'CPI failure ok' "$(receipt "$TX_CPI_BAD" | jq -r .ok)" false
-check 'CPI failure code' "$(receipt "$TX_CPI_BAD" | jq -r .exit_code)" 5
-check 'CPI rollback offer/holder' "$(exists "$OFFER")/$(exists "$HOLDER")" 0/0
-check 'CPI rollback alice' "$(amt "$HA")" 600
-check 'CPI deposit refund' "$(receipt "$TX_CPI_BAD" | jq -r '.appended[0].amount')" $((OFFER_MIN + HOLDER_MIN))
+reel build
 ```
 
 ```text
-  error exit code 5
-  out 0.01060000 BOMX …
-  ok  CPI failure ok = false
-  ok  CPI failure code = 5
-  ok  CPI rollback offer/holder = 0/0
-  ok  CPI rollback alice = 600
-  ok  CPI deposit refund = 1060000
+      "path": "…/escrow.wasm"
+      "path": "…/token.wasm"
 ```
 
-错误码 5 表示 `INSUFFICIENT`。CPI 失败会中止整笔交易：新账户回滚、押金退回，但手续费照付。
+## 3. 一起测试两个程序
 
-## 3. 创建已入金的报价
-
-```bash
-reel --key "$D/alice" call "$EP" create tag=text:x "maker=$ALICE" give_amount=300 \
-  want_kind=0 "want_mint=$ZERO" want_amount=50000000 expiry=0 \
-  --account "offer=$OFFER" --account "token_program=$TP" --account "give_mint=$MINT" \
-  --account "holder=$HOLDER" --account "maker_src=$HA" --deposit "offer:$((OFFER_MIN + HOLDER_MIN))" >/dev/null
-check 'escrow alice/holder' "$(amt "$HA")/$(amt "$HOLDER")" 300/300
-check 'holder authority is offer' "$(hex_at "$HOLDER" 33 32)" "$OFFER"
-```
-
-```text
-  ok  escrow alice/holder = 300/300
-  ok  holder authority is offer = …
-```
-
-## 4. 以报价 PDA 身份签名并结算
-
-在 [`settle`](https://github.com/BombyxNetwork/bombyx/blob/v0.3.0/chain/contracts/standards/escrow/src/lib.rs) 中传入 `&[seeds]` 即以报价 PDA 身份签名，BRC-1 因此释放代币并关闭持币账户。
+替换 `tests/sandbox.rs`。沙盒部署代币和托管合约，创建持有账户并完成交易：
 
 ```rust
-let seeds: &[&[u8]] = &[b"offer", &offer.maker, &offer.tag];
-if amount > 0 {
-    brc1_transfer(ctx, token_program, holder, dst, amount, Some(seeds))?;
+use bombyx_contract_test::*;
+
+const OFFER_LEN: usize = 1 + 32 * 3 + 8 * 2;
+const HOLDER_LEN: usize = 1 + 32 * 2 + 8;
+const PRICE: u64 = 200_000_000;
+const UNDERPAID: i32 = 100;
+
+struct Market {
+    sb: Sandbox,
+    escrow: Hash32,
+    token: Hash32,
+    alice: Address,
+    bob: Address,
+    from: Hash32,
+    to: Hash32,
+    offer: Hash32,
+    vault: Hash32,
 }
-let mut b = Buf::new(BRC1_CLOSE_ACCOUNT);
-b.id(&offer.maker);
-ctx.invoke(token_program, &[(holder, true)], b.bytes(), &[seeds])?;
+
+fn amount(sb: &Sandbox, holder: &Hash32) -> u64 {
+    u64::from_le_bytes(sb.account(holder).unwrap().data[65..73].try_into().unwrap())
+}
+
+fn ok(rep: Report) {
+    assert!(rep.ok(), "{:?}", rep.failure);
+}
+
+fn setup() -> Market {
+    let mut sb = Sandbox::new();
+    let token = sb.deploy(&build_wasm(env!("CARGO_MANIFEST_DIR"), "token")).unwrap();
+    let escrow = sb.deploy(&wasm!()).unwrap();
+    let (authority, alice, bob) = (user(0), user(1), user(2));
+    let mint = pda_of(&token, &[b"mint", authority.0.as_bytes()]);
+    let holder = |owner: &Hash32| pda_of(&token, &[b"holder", mint.as_bytes(), owner.as_bytes()]);
+    let offer = pda_of(&escrow, &[b"offer", alice.0.as_bytes()]);
+    let (from, to, vault) = (holder(&alice.0), holder(&bob.0), holder(&offer));
+
+    ok(sb.call(&call(token, vec![w(mint)], Ix::op(0).id(&authority.0).0, Some((0, min_balance(41)))), &[authority]));
+    for (owner, h) in [(alice.0, from), (bob.0, to), (offer, vault)] {
+        let body = call(token, vec![r(mint), w(h)], Ix::op(1).id(&owner).0, Some((1, min_balance(HOLDER_LEN))));
+        ok(sb.call(&body, &[authority]));
+    }
+    ok(sb.call(&call(token, vec![w(mint), w(from)], Ix::op(2).u64(1000).0, None), &[authority]));
+
+    let accounts = vec![w(offer), r(token), w(from), w(vault)];
+    let ix = Ix::op(0).id(&alice.0).u64(300).u64(PRICE).0;
+    ok(sb.call(&call(escrow, accounts, ix, Some((0, min_balance(OFFER_LEN)))), &[alice]));
+    assert_eq!((amount(&sb, &from), amount(&sb, &vault)), (700, 300));
+    Market { sb, escrow, token, alice, bob, from, to, offer, vault }
+}
+
+fn take(m: &mut Market, paid: u64) -> Report {
+    let accounts = vec![w(m.offer), r(m.token), w(m.vault), w(m.to)];
+    m.sb.call(&call(m.escrow, accounts, Ix::op(1).0, Some((0, paid))), &[m.bob])
+}
+
+#[test]
+fn take_pays_the_maker() {
+    let mut m = setup();
+    let rep = take(&mut m, PRICE);
+    assert!(rep.ok(), "{:?}", rep.failure);
+    assert_eq!((amount(&m.sb, &m.vault), amount(&m.sb, &m.to)), (0, 300));
+    assert_eq!(rep.appended, vec![(m.alice, min_balance(OFFER_LEN) + PRICE)]);
+    assert!(m.sb.account(&m.offer).is_none());
+}
+
+#[test]
+fn underpaid_take_changes_nothing() {
+    let mut m = setup();
+    let rep = take(&mut m, PRICE - 1);
+    assert_eq!(rep.failure, Some(Failure::Exit(UNDERPAID)));
+    assert_eq!((amount(&m.sb, &m.vault), amount(&m.sb, &m.to)), (300, 0));
+    assert!(m.sb.account(&m.offer).is_some());
+}
+
+#[test]
+fn only_the_maker_cancels() {
+    let mut m = setup();
+    let accounts = vec![w(m.offer), r(m.token), w(m.vault), w(m.from)];
+    let body = call(m.escrow, accounts, Ix::op(2).0, None);
+    assert_eq!(m.sb.call(&body, &[m.bob]).failure, Some(Failure::Exit(2)));
+    ok(m.sb.call(&body, &[m.alice]));
+    assert_eq!(amount(&m.sb, &m.from), 1000);
+}
 ```
 
-Bob 向报价账户支付 0.5 BOMX 并接收代币。
+`build_wasm` 构建工作区中的代币成员；`wasm!()` 构建托管合约。
 
 ```bash
-TX_TAKE=$(reel --json --key "$D/bob" call "$EP" take \
-  --account "offer=$OFFER" --account "token_program=$TP" --account "holder=$HOLDER" \
-  --account "taker_dst=$HB" --deposit offer:50000000 | jq -er .txid)
-reel --json logs "$TX_TAKE" | jq '.receipt' > "$D/take.json"
-jq -r '.outputs[] | "out \(.amount_atoms) atom \(.to)"' "$D/take.json"
-check 'take success' "$(jq -r .ok "$D/take.json")" true
-check 'escrow alice/bob' "$(amt "$HA")/$(amt "$HB")" 300/725
-check 'offer/holder closed' "$(exists "$OFFER")/$(exists "$HOLDER")" 0/0
-check 'CPI log programs' "$(receipt "$TX_TAKE" | jq -c .log_programs)" "[\"$TP\",\"$TP\",\"$EP\"]"
-check 'CLI CPI source labels' "$(jq --arg token "$TP" '[.logs[] | select(.program == $token)] | length' "$D/take.json")" 2
-check 'take event' "$(jq -r '.logs[2] | "\(.event) amount=\(.fields.amount)"' "$D/take.json")" 'taken amount=300'
+reel test
 ```
 
 ```text
-out 473000 atom …
-out 50587000 atom …
-  ok  take success = true
-  ok  escrow alice/bob = 300/725
-  ok  offer/holder closed = 0/0
-  ok  CPI log programs = …
-  ok  CLI CPI source labels = 2
-  ok  take event = taken amount=300
+test take_pays_the_maker ... ok
+test underpaid_take_changes_nothing ... ok
+test only_the_maker_cancels ... ok
 ```
 
-回执依次记录 BRC-1 的 `transfer`、BRC-1 的 `close` 和托管合约的 `taken`；[区块浏览器 API](../specs/explorer-api.md) 用各来源程序的 IDL 解码。两个账户均被关闭，剩余余额付给 Alice。
+## 4. 为账户命名
+
+把 `reel.toml` 中的 `[accounts.counter]` 一节换成：
+
+```toml
+[accounts.mint]
+program = "token"
+seeds = ["text:mint", "id:dev:0"]
+
+[accounts.alice]
+program = "token"
+seeds = ["text:holder", "id:$mint", "id:dev:1"]
+
+[accounts.bob]
+program = "token"
+seeds = ["text:holder", "id:$mint", "id:dev:2"]
+
+[accounts.offer]
+program = "escrow"
+seeds = ["text:offer", "id:dev:1"]
+
+[accounts.vault]
+program = "token"
+seeds = ["text:holder", "id:$mint", "id:$offer"]
+```
+
+`vault` 是一个代币持有账户，其所有者是 Alice 的报价。
+
+## 5. 部署并准备代币
+
+```bash
+reel deploy token
+reel deploy
+reel call token create_mint authority=dev:0 --deposit mint:min:41
+reel call token open owner=dev:1 --account holder=alice --deposit holder:min:73
+reel call token open owner=dev:2 --account holder=bob --deposit holder:min:73
+reel call token open owner=offer --account holder=vault --deposit holder:min:73
+reel call token mint_to amount=1000 --account to=alice
+```
+
+`owner=offer` 把别名解析为报价的 ID，因此金库可以在报价创建之前开立。
+
+## 6. 发布报价
+
+Alice 以 2 BOMX（200,000,000 原子单位）出售 300 个代币：
+
+```bash
+reel --key dev:1 call escrow make maker=dev:1 amount=300 price=200000000 --account token=token --account from=alice --deposit offer:min:113
+reel show vault
+```
+
+```text
+      "amount": "300",
+…
+    "type": "Holder"
+```
+
+## 7. 成交
+
+Bob 试图只付一半：
+
+```bash
+reel --key dev:2 simulate escrow take --account token=token --account to=bob --deposit offer:100000000
+```
+
+```text
+reel: Simulation failed with UNDERPAID (exit code 100). Check arguments, accounts and signers.
+```
+
+再付全价：
+
+```bash
+reel --key dev:2 call escrow take --account token=token --account to=bob --deposit offer:200000000
+```
+
+```text
+        "amount_atoms": "200513000",
+```
+
+Alice 收到货款和报价账户的押金。Bob 拿到代币，报价已关闭：
+
+```bash
+reel show bob
+reel show offer
+```
+
+```text
+      "amount": "300",
+reel: Account … not found. Check the ID and network.
+```
 
 ## 下一步
 
-- [构建多签金库](05-multisig-vault.md)
-- [标准合约](../specs/standard-contracts.md)
-- [区块浏览器 API](../specs/explorer-api.md)
+- [多签金库](05-multisig-vault.md)
+- [跨程序调用](../developers/cross-program-calls.md)
+- [账户与约束](../developers/accounts.md)

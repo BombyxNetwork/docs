@@ -60,21 +60,13 @@ pub mod counter {
 
 ## 账户
 
-`#[derive(Accounts)]` 按顺序列出指令需要的账户。这些账户在处理函数运行前完成检查。
-
-| 字段类型 | 含义 |
-|---|---|
-| `Account<T>` | 归本程序所有、保存 `T` 的账户 |
-| `Uninit<T>` | 由处理函数通过 `.init(seeds, value)` 创建的账户 |
-| `Acc` | 任意账户，不做检查 |
-
-对 `Account<T>` 的修改在处理函数返回时保存。`#[account(...)]` 约束见[宏与类型](../developers/syntax.md)。
+`#[derive(Accounts)]` 按顺序列出指令需要的账户。这些账户在处理函数运行前完成检查。`Account<T>` 是归本程序所有、保存 `T` 的账户，对它的修改在处理函数返回时保存。字段类型和 `#[account(...)]` 约束见[宏与类型](../developers/syntax.md#deriveaccounts)。
 
 ## 状态、事件与错误
 
 - `#[state]` 把结构体变为账户数据。字段按顺序存储，没有填充。
-- `#[event]` 结构体通过 `emit!` 发出。`BumpedEvent` 即事件 `bumped`。
-- `#[error_code]` 变体返回 `100 + n`，所以 `NotOwner` 的退出码是 `100`。
+- `#[event]` 结构体通过 `emit!` 发出。事件名称和大小见[宏与类型](../developers/syntax.md#event-与-emit)。
+- `#[error_code]` 变体对应退出码，见[错误码](../developers/syntax.md#error_code)。
 
 ## 规则
 

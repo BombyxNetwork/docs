@@ -14,6 +14,8 @@ pub struct BumpedEvent {
 emit!(ctx, BumpedEvent { counter: counter.id(), value: counter.value })
 ```
 
+这会发出事件 `bumped`。命名规则和大小上限见[宏与类型](syntax.md#event-与-emit)。
+
 ## 读取事件
 
 ```bash

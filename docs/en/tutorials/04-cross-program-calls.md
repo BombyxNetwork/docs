@@ -1,146 +1,356 @@
 # Call another program
 
-Swap 300 token units for 0.5 BOMX through an escrow contract that calls BRC-1, after first watching a failed call roll back.
+Build an escrow that trades tokens for BOMX. Alice locks tokens in a holder owned by an offer PDA. Bob pays the price and the escrow signs, as the PDA, a transfer from that holder to him. The tokens move through cross-program calls to the token program from [Write a token contract](01-token.md).
 
 ## Prerequisites
 
-- Complete [the preceding tutorials](03-events-and-clients.md) in the same Bash session.
-- Keep Alice's 600 units, Bob's 425 units, and the token program `$TP`.
+The `token` project from [Write a token contract](01-token.md), in the same parent directory, and a running `reel node`.
 
-## 1. Build and deploy the escrow contract
-
-Copy the [escrow project](code/04-cross-program-calls/Cargo.toml); its [contract](code/04-cross-program-calls/src/lib.rs) is the standard escrow swap.
+## 1. Create the project
 
 ```bash
-cp -R "$D/docs/docs/en/tutorials/code/04-cross-program-calls" "$D/escrow"
-cd "$D/escrow"
-reel --json test 2>&1 | tee "$D/escrow-test.log"
-EW="$PWD/target/wasm32v1-none/release/tutorial_escrow.wasm"
-bombyxd contract idl --wasm "$EW" > "$D/escrow.idl.json"
-EP=$(reel --json deploy --no-idl | jq -er .program)
-echo "program $EP"
+reel init escrow
+cd escrow
+mkdir -p token/src
+cp ../token/src/lib.rs token/src/
 ```
 
-```text
-test create_requires_maker_and_refunds_deposit ... ok
-…
-{"tests":"passed"}
-program …
+The escrow project builds and deploys its own copy of the token program, so Reel knows both programs by name. Add `token/Cargo.toml`:
+
+```toml
+[package]
+name = "token"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+bombyx-contract = { version = "0.3.1" }
 ```
 
-## 2. Derive accounts and test rollback
+In `Cargo.toml`, replace the empty `[workspace]` section with:
 
-The offer belongs to `$EP`. Its token holder belongs to BRC-1 with the offer PDA, which has no private key, as authority, so escrow must call BRC-1 to move the tokens.
-
-```bash
-ZERO=$(printf '0%.0s' {1..64})
-OFFER=$(pda "$EP" --seed text:offer --seed "id:$ALICE" --seed text:x)
-HOLDER=$(acct "$OFFER")
-OFFER_MIN=$(min_bal 187)
-HOLDER_MIN=$(min_bal 73)
+```toml
+[workspace]
+members = ["token"]
+default-members = [".", "token"]
 ```
 
-The [CPI helper](https://github.com/BombyxNetwork/bombyx/blob/v0.3.0/chain/contracts/standards/escrow/src/lib.rs) can only pass accounts the parent call declared, with no extra write access.
+## 2. Write the escrow
+
+Replace `src/lib.rs`:
 
 ```rust
-fn brc1_transfer(ctx: &Ctx, program: Acc, from: Acc, to: Acc, amount: u64, signer: Option<&[&[u8]]>) -> Result {
-    let mut b = Buf::new(BRC1_TRANSFER);
-    b.u64(amount);
-    match signer {
-        Some(s) => ctx.invoke(program, &[(from, true), (to, true)], b.bytes(), &[s]),
-        None => ctx.invoke(program, &[(from, true), (to, true)], b.bytes(), &[]),
+#![cfg_attr(target_arch = "wasm32", no_std)]
+
+use bombyx_contract::{Writer, prelude::*};
+
+#[program]
+pub mod escrow {
+    use super::*;
+
+    const TRANSFER: u8 = 3;
+    const DEPOSIT: u64 = (400 + Offer::LEN as u64) * 1000;
+
+    pub fn make(ctx: &Ctx, accounts: &mut Make, maker: Id, amount: u64, price: u64) -> Result {
+        ctx.require_signer(&maker)?;
+        let Make { offer, token, from, vault } = accounts;
+        let data = Offer { maker, token: token.id(), vault: vault.id(), amount, price };
+        let offer = offer.init(&[b"offer", &maker], data)?;
+        require!(offer.balance() == DEPOSIT, Error::BAD_ARGUMENT);
+        transfer(ctx, *token, *from, *vault, amount, &[])
+    }
+
+    pub fn take(ctx: &Ctx, accounts: &mut Take) -> Result {
+        let Take { offer, token, vault, to } = accounts;
+        let paid = offer.balance().checked_sub(DEPOSIT).ok_or(Error::OVERFLOW)?;
+        require!(paid >= offer.price, EscrowError::Underpaid);
+        transfer(ctx, *token, *vault, *to, offer.amount, &[&[b"offer", &offer.maker]])?;
+        let maker = offer.maker;
+        offer.close_withdraw(&maker)
+    }
+
+    pub fn cancel(ctx: &Ctx, accounts: &mut Cancel) -> Result {
+        let Cancel { offer, token, vault, to } = accounts;
+        transfer(ctx, *token, *vault, *to, offer.amount, &[&[b"offer", &offer.maker]])?;
+        let maker = offer.maker;
+        offer.close_withdraw(&maker)
+    }
+
+    fn transfer(ctx: &Ctx, token: Acc, from: Acc, to: Acc, amount: u64, signer: &[&[&[u8]]]) -> Result {
+        let mut buf = [0u8; 9];
+        let mut w = Writer::new(&mut buf);
+        w.u8(TRANSFER)?.u64(amount)?;
+        ctx.invoke(token, &[(from, true), (to, true)], w.finish(), signer)
+    }
+
+    #[state(tag = b'O')]
+    pub struct Offer {
+        pub maker: Id,
+        pub token: Id,
+        pub vault: Id,
+        pub amount: u64,
+        pub price: u64,
+    }
+
+    #[derive(Accounts)]
+    pub struct Make {
+        pub offer: Uninit<Offer>,
+        #[account(constraint = token.is_program())]
+        pub token: Acc,
+        #[account(mut)]
+        pub from: Acc,
+        #[account(mut)]
+        pub vault: Acc,
+    }
+
+    #[derive(Accounts)]
+    pub struct Take {
+        #[account(mut)]
+        pub offer: Account<Offer>,
+        #[account(address = offer.token)]
+        pub token: Acc,
+        #[account(mut, address = offer.vault)]
+        pub vault: Acc,
+        #[account(mut)]
+        pub to: Acc,
+    }
+
+    #[derive(Accounts)]
+    pub struct Cancel {
+        #[account(mut, signed_by = maker)]
+        pub offer: Account<Offer>,
+        #[account(address = offer.token)]
+        pub token: Acc,
+        #[account(mut, address = offer.vault)]
+        pub vault: Acc,
+        #[account(mut)]
+        pub to: Acc,
+    }
+
+    #[error_code]
+    pub enum EscrowError {
+        Underpaid,
     }
 }
 ```
 
-Ask escrow to move 601 units while Alice holds 600. `raw_call` submits without simulating, so the failure lands on chain.
+- `ctx.invoke` calls the token's `transfer` instruction: tag `3`, then the amount. The token program checks its own rules, including that the holder's owner signed.
+- In `make`, Alice signed the transaction, so her signature carries into the call.
+- In `take` and `cancel`, the vault belongs to the offer PDA. Passing the seeds `["offer", maker]` makes the escrow sign for it. Only the escrow can produce that signature.
+- `address = offer.token` pins the program recorded at `make`, so a caller cannot swap in another one.
+- The buyer pays by depositing BOMX into the offer. `close_withdraw` sends the payment and the offer's deposit to Alice.
+
+Build both programs:
 
 ```bash
-TX_CPI_BAD=$(raw_call "$EP" alice --fuel 10000000 \
-  --account "$OFFER:w" --account "$TP" --account "$MINT" --account "$HOLDER:w" --account "$HA:w" \
-  --ix "$(enc escrow create tag=text:x "maker=$ALICE" give_amount=601 want_kind=0 "want_mint=$ZERO" want_amount=50000000 expiry=0)" \
-  --deposit 0:$((OFFER_MIN + HOLDER_MIN)))
-bombyxd contract logs "${RA[@]}" --txid "$TX_CPI_BAD" --idl "$D/escrow.idl.json"
-check 'CPI failure ok' "$(receipt "$TX_CPI_BAD" | jq -r .ok)" false
-check 'CPI failure code' "$(receipt "$TX_CPI_BAD" | jq -r .exit_code)" 5
-check 'CPI rollback offer/holder' "$(exists "$OFFER")/$(exists "$HOLDER")" 0/0
-check 'CPI rollback alice' "$(amt "$HA")" 600
-check 'CPI deposit refund' "$(receipt "$TX_CPI_BAD" | jq -r '.appended[0].amount')" $((OFFER_MIN + HOLDER_MIN))
+reel build
 ```
 
 ```text
-  error exit code 5
-  out 0.01060000 BOMX …
-  ok  CPI failure ok = false
-  ok  CPI failure code = 5
-  ok  CPI rollback offer/holder = 0/0
-  ok  CPI rollback alice = 600
-  ok  CPI deposit refund = 1060000
+      "path": "…/escrow.wasm"
+      "path": "…/token.wasm"
 ```
 
-Code 5 is `INSUFFICIENT`. A failed CPI aborts the whole transaction: the new accounts roll back and the deposit is refunded, but the fee is paid.
+## 3. Test both programs together
 
-## 3. Create a funded offer
-
-```bash
-reel --key "$D/alice" call "$EP" create tag=text:x "maker=$ALICE" give_amount=300 \
-  want_kind=0 "want_mint=$ZERO" want_amount=50000000 expiry=0 \
-  --account "offer=$OFFER" --account "token_program=$TP" --account "give_mint=$MINT" \
-  --account "holder=$HOLDER" --account "maker_src=$HA" --deposit "offer:$((OFFER_MIN + HOLDER_MIN))" >/dev/null
-check 'escrow alice/holder' "$(amt "$HA")/$(amt "$HOLDER")" 300/300
-check 'holder authority is offer' "$(hex_at "$HOLDER" 33 32)" "$OFFER"
-```
-
-```text
-  ok  escrow alice/holder = 300/300
-  ok  holder authority is offer = …
-```
-
-## 4. Sign as the offer PDA and settle
-
-In [`settle`](https://github.com/BombyxNetwork/bombyx/blob/v0.3.0/chain/contracts/standards/escrow/src/lib.rs), passing `&[seeds]` signs as the offer PDA, so BRC-1 releases the tokens and closes the holder.
+Replace `tests/sandbox.rs`. The sandbox deploys the token and the escrow, sets up holders, and trades:
 
 ```rust
-let seeds: &[&[u8]] = &[b"offer", &offer.maker, &offer.tag];
-if amount > 0 {
-    brc1_transfer(ctx, token_program, holder, dst, amount, Some(seeds))?;
+use bombyx_contract_test::*;
+
+const OFFER_LEN: usize = 1 + 32 * 3 + 8 * 2;
+const HOLDER_LEN: usize = 1 + 32 * 2 + 8;
+const PRICE: u64 = 200_000_000;
+const UNDERPAID: i32 = 100;
+
+struct Market {
+    sb: Sandbox,
+    escrow: Hash32,
+    token: Hash32,
+    alice: Address,
+    bob: Address,
+    from: Hash32,
+    to: Hash32,
+    offer: Hash32,
+    vault: Hash32,
 }
-let mut b = Buf::new(BRC1_CLOSE_ACCOUNT);
-b.id(&offer.maker);
-ctx.invoke(token_program, &[(holder, true)], b.bytes(), &[seeds])?;
+
+fn amount(sb: &Sandbox, holder: &Hash32) -> u64 {
+    u64::from_le_bytes(sb.account(holder).unwrap().data[65..73].try_into().unwrap())
+}
+
+fn ok(rep: Report) {
+    assert!(rep.ok(), "{:?}", rep.failure);
+}
+
+fn setup() -> Market {
+    let mut sb = Sandbox::new();
+    let token = sb.deploy(&build_wasm(env!("CARGO_MANIFEST_DIR"), "token")).unwrap();
+    let escrow = sb.deploy(&wasm!()).unwrap();
+    let (authority, alice, bob) = (user(0), user(1), user(2));
+    let mint = pda_of(&token, &[b"mint", authority.0.as_bytes()]);
+    let holder = |owner: &Hash32| pda_of(&token, &[b"holder", mint.as_bytes(), owner.as_bytes()]);
+    let offer = pda_of(&escrow, &[b"offer", alice.0.as_bytes()]);
+    let (from, to, vault) = (holder(&alice.0), holder(&bob.0), holder(&offer));
+
+    ok(sb.call(&call(token, vec![w(mint)], Ix::op(0).id(&authority.0).0, Some((0, min_balance(41)))), &[authority]));
+    for (owner, h) in [(alice.0, from), (bob.0, to), (offer, vault)] {
+        let body = call(token, vec![r(mint), w(h)], Ix::op(1).id(&owner).0, Some((1, min_balance(HOLDER_LEN))));
+        ok(sb.call(&body, &[authority]));
+    }
+    ok(sb.call(&call(token, vec![w(mint), w(from)], Ix::op(2).u64(1000).0, None), &[authority]));
+
+    let accounts = vec![w(offer), r(token), w(from), w(vault)];
+    let ix = Ix::op(0).id(&alice.0).u64(300).u64(PRICE).0;
+    ok(sb.call(&call(escrow, accounts, ix, Some((0, min_balance(OFFER_LEN)))), &[alice]));
+    assert_eq!((amount(&sb, &from), amount(&sb, &vault)), (700, 300));
+    Market { sb, escrow, token, alice, bob, from, to, offer, vault }
+}
+
+fn take(m: &mut Market, paid: u64) -> Report {
+    let accounts = vec![w(m.offer), r(m.token), w(m.vault), w(m.to)];
+    m.sb.call(&call(m.escrow, accounts, Ix::op(1).0, Some((0, paid))), &[m.bob])
+}
+
+#[test]
+fn take_pays_the_maker() {
+    let mut m = setup();
+    let rep = take(&mut m, PRICE);
+    assert!(rep.ok(), "{:?}", rep.failure);
+    assert_eq!((amount(&m.sb, &m.vault), amount(&m.sb, &m.to)), (0, 300));
+    assert_eq!(rep.appended, vec![(m.alice, min_balance(OFFER_LEN) + PRICE)]);
+    assert!(m.sb.account(&m.offer).is_none());
+}
+
+#[test]
+fn underpaid_take_changes_nothing() {
+    let mut m = setup();
+    let rep = take(&mut m, PRICE - 1);
+    assert_eq!(rep.failure, Some(Failure::Exit(UNDERPAID)));
+    assert_eq!((amount(&m.sb, &m.vault), amount(&m.sb, &m.to)), (300, 0));
+    assert!(m.sb.account(&m.offer).is_some());
+}
+
+#[test]
+fn only_the_maker_cancels() {
+    let mut m = setup();
+    let accounts = vec![w(m.offer), r(m.token), w(m.vault), w(m.from)];
+    let body = call(m.escrow, accounts, Ix::op(2).0, None);
+    assert_eq!(m.sb.call(&body, &[m.bob]).failure, Some(Failure::Exit(2)));
+    ok(m.sb.call(&body, &[m.alice]));
+    assert_eq!(amount(&m.sb, &m.from), 1000);
+}
 ```
 
-Bob pays 0.5 BOMX into the offer and receives the tokens.
+`build_wasm` builds the token member of the workspace; `wasm!()` builds the escrow.
 
 ```bash
-TX_TAKE=$(reel --json --key "$D/bob" call "$EP" take \
-  --account "offer=$OFFER" --account "token_program=$TP" --account "holder=$HOLDER" \
-  --account "taker_dst=$HB" --deposit offer:50000000 | jq -er .txid)
-reel --json logs "$TX_TAKE" | jq '.receipt' > "$D/take.json"
-jq -r '.outputs[] | "out \(.amount_atoms) atom \(.to)"' "$D/take.json"
-check 'take success' "$(jq -r .ok "$D/take.json")" true
-check 'escrow alice/bob' "$(amt "$HA")/$(amt "$HB")" 300/725
-check 'offer/holder closed' "$(exists "$OFFER")/$(exists "$HOLDER")" 0/0
-check 'CPI log programs' "$(receipt "$TX_TAKE" | jq -c .log_programs)" "[\"$TP\",\"$TP\",\"$EP\"]"
-check 'CLI CPI source labels' "$(jq --arg token "$TP" '[.logs[] | select(.program == $token)] | length' "$D/take.json")" 2
-check 'take event' "$(jq -r '.logs[2] | "\(.event) amount=\(.fields.amount)"' "$D/take.json")" 'taken amount=300'
+reel test
 ```
 
 ```text
-out 473000 atom …
-out 50587000 atom …
-  ok  take success = true
-  ok  escrow alice/bob = 300/725
-  ok  offer/holder closed = 0/0
-  ok  CPI log programs = …
-  ok  CLI CPI source labels = 2
-  ok  take event = taken amount=300
+test take_pays_the_maker ... ok
+test underpaid_take_changes_nothing ... ok
+test only_the_maker_cancels ... ok
 ```
 
-The receipt logs BRC-1 `transfer`, BRC-1 `close`, then escrow `taken`; the [explorer API](../specs/explorer-api.md) decodes each with its source program's IDL. Both accounts close and their remaining balances go to Alice.
+## 4. Name the accounts
+
+Replace the `[accounts.counter]` section of `reel.toml`:
+
+```toml
+[accounts.mint]
+program = "token"
+seeds = ["text:mint", "id:dev:0"]
+
+[accounts.alice]
+program = "token"
+seeds = ["text:holder", "id:$mint", "id:dev:1"]
+
+[accounts.bob]
+program = "token"
+seeds = ["text:holder", "id:$mint", "id:dev:2"]
+
+[accounts.offer]
+program = "escrow"
+seeds = ["text:offer", "id:dev:1"]
+
+[accounts.vault]
+program = "token"
+seeds = ["text:holder", "id:$mint", "id:$offer"]
+```
+
+`vault` is a token holder whose owner is Alice's offer.
+
+## 5. Deploy and set up the token
+
+```bash
+reel deploy token
+reel deploy
+reel call token create_mint authority=dev:0 --deposit mint:min:41
+reel call token open owner=dev:1 --account holder=alice --deposit holder:min:73
+reel call token open owner=dev:2 --account holder=bob --deposit holder:min:73
+reel call token open owner=offer --account holder=vault --deposit holder:min:73
+reel call token mint_to amount=1000 --account to=alice
+```
+
+`owner=offer` resolves the alias to the offer's ID, so the vault is opened before the offer exists.
+
+## 6. Make an offer
+
+Alice offers 300 tokens for 2 BOMX (200,000,000 atoms):
+
+```bash
+reel --key dev:1 call escrow make maker=dev:1 amount=300 price=200000000 --account token=token --account from=alice --deposit offer:min:113
+reel show vault
+```
+
+```text
+      "amount": "300",
+…
+    "type": "Holder"
+```
+
+## 7. Take it
+
+Bob tries to pay half:
+
+```bash
+reel --key dev:2 simulate escrow take --account token=token --account to=bob --deposit offer:100000000
+```
+
+```text
+reel: Simulation failed with UNDERPAID (exit code 100). Check arguments, accounts and signers.
+```
+
+Then the full price:
+
+```bash
+reel --key dev:2 call escrow take --account token=token --account to=bob --deposit offer:200000000
+```
+
+```text
+        "amount_atoms": "200513000",
+```
+
+Alice receives the price plus the offer's deposit. Bob holds the tokens and the offer is closed:
+
+```bash
+reel show bob
+reel show offer
+```
+
+```text
+      "amount": "300",
+reel: Account … not found. Check the ID and network.
+```
 
 ## Next steps
 
-- [Build a multisig vault](05-multisig-vault.md)
-- [Standard contracts](../specs/standard-contracts.md)
-- [Explorer API](../specs/explorer-api.md)
+- [A multisig vault](05-multisig-vault.md)
+- [Cross-program calls](../developers/cross-program-calls.md)
+- [Accounts and constraints](../developers/accounts.md)

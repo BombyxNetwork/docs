@@ -39,7 +39,7 @@ bombyx-gw provider work --network bombyx-devnet-pouw --gateway "$GATEWAY" --key 
   --cmd "bombyx-worker run --model ./qwen3-1.7b --max-output-tokens 512 --pool $POOL --pool-id dbx1qpv08lejtyr5wtznyqdqc5wmqdt4hwa7r2r4tntqsle0gmde8z78q9ulp4l --key miner.key --worker rig-a"
 ```
 
-在[服务商面板](https://provider.devnet.bombyx.network)查询自己的地址。上面的命令保留手动接单。若需自动接单，请先查看下文的策略，使用 `--arbitrator` 指定信任的仲裁人。官方仲裁人地址见[公共开发网](public-devnet.md)。
+在[服务商面板](https://provider.devnet.bombyx.network)查询自己的地址。上面的命令保留手动接单。若需自动接单，请先查看下文的策略，使用 `--arbitrator` 指定信任的仲裁人。官方仲裁人地址见[网络信息](public-devnet.md#官方服务)。
 
 ## 自建网关
 

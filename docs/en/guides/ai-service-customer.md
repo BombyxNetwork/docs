@@ -15,11 +15,11 @@ The bridge never relies on prices or token counts reported by the gateway. If a 
 
 ## What you need
 
-- A [PoUW node synced with the public devnet](public-devnet.md#connect-a-node). Use its host port `--rpc 127.0.0.1:18911` and mounted cookie `--rpc-cookie "$HOME/.bombyx/devnet-pouw/node.cookie"`.
+- A [PoUW node synced with the public devnet](node-operations.md#connect-to-the-public-devnet). Use its host port `--rpc 127.0.0.1:18911` and mounted cookie `--rpc-cookie "$HOME/.bombyx/devnet-pouw/node.cookie"`.
 - The [public gateway](public-devnet.md) at `gateway.devnet.bombyx.network:18470`.
 - One address with enough BOMX to cover the order budget. The bridge spends only from the address selected by `--key wallet.json:<index>`. A previous `wallet send` may have emptied address 0 because it sends change to a new address.
 
-Before starting the bridge, run `wallet balance` in the directory containing `wallet.json`. Use the `bombyxd` built in the [Quickstart](quickstart.md) to check each address. Replace `0` in `wallet.json:0` below with a funded index, or transfer enough BOMX to the selected address first.
+Before starting the bridge, run `wallet balance` in the directory containing `wallet.json`. Use an [installed](install.md) `bombyxd` to check each address. Replace `0` in `wallet.json:0` below with a funded index, or transfer enough BOMX to the selected address first.
 
 ```bash
 bombyxd wallet balance --file wallet.json --rpc 127.0.0.1:18911 \
@@ -83,7 +83,7 @@ Other options:
 |---|---|---|
 | `--key wallet.json:<index>` | — | The bridge spends only from this address. `wallet send` sends change to a new address and can empty address 0. Use `wallet balance` to pick a funded index or fund the selected address first |
 | `--listen <address>` | `127.0.0.1:8090` | Where the bridge listens. Loopback only |
-| `--wallet <ip:port>` and `--wallet-token-file <file>` | — | Sign with the [browser wallet](wallet.md#browser-wallet) instead of `--key`. Your key never enters the bridge, and signatures above the limit you set wait for your approval in the wallet |
+| `--wallet <ip:port>` and `--wallet-token-file <file>` | — | Sign with the [local web wallet](cli-wallet.md#local-web-wallet) instead of `--key`. Your key never enters the bridge, and signatures above the limit you set wait for your approval in the wallet |
 | `--manual-accept` | Off | Review each result before paying. See [Review results before paying](#review-results-before-paying) |
 | `--deliver-in <blocks>` | `120` | Deadline for each micro-batch, in blocks from now. Keep it above 90 |
 | `--challenge-blocks`, `--review-blocks`, `--arb-blocks` | `720`, `360`, `720` | Time windows for closing, reviewing, and arbitration |

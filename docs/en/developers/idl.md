@@ -14,6 +14,8 @@ pub struct BumpedEvent {
 emit!(ctx, BumpedEvent { counter: counter.id(), value: counter.value })
 ```
 
+This emits the event `bumped`. Naming rules and the size limit are in [Macros and types](syntax.md#event-and-emit).
+
 ## Read events
 
 ```bash

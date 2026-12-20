@@ -1,8 +1,24 @@
 # Deploying
 
+## Deploy a contract
+
+```bash
+reel deploy
+reel call counter init 'owner=$signer' --deposit counter:min:40
+```
+
+`reel deploy` builds the project, deploys the Wasm module and registers its IDL. In a workspace with several contracts, name one: `reel deploy counter`.
+
+| Option | Effect |
+|---|---|
+| `--no-idl` | Skip IDL registration. |
+| `--fee <atoms>` | Set the fee. |
+| `--network <name>` | Deploy to a network from `reel.toml`. |
+| `--final` | Wait for finality. |
+
 ## Deployment scripts
 
-`deploy.toml` lists the steps to run in order:
+For more than one step, list them in `deploy.toml`:
 
 ```toml
 [[step]]
@@ -28,7 +44,7 @@ reel run --dry-run    # build and check without sending
 reel run
 ```
 
-A `call` step names an earlier `deploy` step. `accounts = { name = "alias" }` maps IDL account names to aliases or IDs. Steps that already completed are skipped, so `reel run` is safe to repeat.
+A `call` step names an earlier `deploy` step. `accounts = { name = "alias" }` maps IDL account names to aliases or IDs. `--file <path>` runs another script. All fields are listed in the [Reel reference](../guides/reel.md#deploytoml-steps).
 
 ## Keep a local chain
 
@@ -40,11 +56,11 @@ reel node --data ../local-chain
 
 ## Deploy to the public devnet
 
-Fund address 0 of a [CLI wallet](../guides/wallet.md) from the [faucet](../guides/public-devnet.md), then:
+Fund address 0 of a [CLI wallet](../guides/cli-wallet.md) from the [faucet](../guides/public-devnet.md), then:
 
 ```bash
 reel --network devnet balance
-reel --network devnet run
+reel --network devnet deploy
 ```
 
 The `devnet` profile in `reel.toml` signs with `wallet.json:0`. The `dev:*` test keys work only on a local chain.
@@ -56,8 +72,6 @@ Run the same command again. Reel saves each signed transaction in `.reel/<networ
 - `reel deploy` and `reel run` skip completed steps.
 - `reel call` and `reel send` send a new transaction once the previous one is confirmed. **Running `reel send` again pays again.**
 - `--restart <step>` signs a fresh transaction for that step.
-- `--final` waits for finality.
+- `--reset` forgets the network's records without sending anything.
 
 Keep `.reel/` out of Git. It holds signed transactions.
-
-See the [Reel reference](../guides/reel.md) for every command and setting.

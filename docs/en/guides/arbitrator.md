@@ -25,20 +25,17 @@ A ruling affects only the disputed micro-batch. Earlier micro-batches stay settl
 ## Find disputes
 
 ```bash
-AV=(--gateway <gateway host:port> --key arb.key --dir evidence)
-bombyx-gw arbitrator disputes "${AV[@]}"
+bombyx-gw arbitrator disputes --gateway <gateway-host:port> --key arb.key
 ```
 
 ```
-3163afc0f9c535ef2d86484cf8624ff4315601a1a676aa78f8b02586a2d9b753cf8308b0572db17d2e4a385f04833ee2 2 price 100000000 cumulative 470000000 arb_deadline 1994 ruled false
+<order-id> 2 price 100000000 cumulative 470000000 arb_deadline 1994 ruled false
 ```
 
 Each line is a disputed micro-batch: the order, its number, the price, and the block height by which you must rule. You can also check an order on-chain:
 
 ```bash
-RPC=(--rpc 127.0.0.1:18911 --rpc-cookie node.cookie)
-ORDER=3163afc0f9c535ef2d86484cf8624ff4315601a1a676aa78f8b02586a2d9b753cf8308b0572db17d2e4a385f04833ee2
-bombyxd order show "${RPC[@]}" --order "$ORDER"
+bombyxd order show --rpc 127.0.0.1:18911 --rpc-cookie node.cookie --order <order-id>
 ```
 
 The `pending` line shows the disputed micro-batch and its `arb_deadline`.
@@ -46,37 +43,38 @@ The `pending` line shows the disputed micro-batch and its `arb_deadline`.
 ## Review the evidence
 
 ```bash
-bombyx-gw arbitrator evidence "${AV[@]}" "${RPC[@]}" --order "$ORDER" --seq 2
+bombyx-gw arbitrator evidence --gateway <gateway-host:port> --key arb.key --dir evidence \
+  --rpc 127.0.0.1:18911 --rpc-cookie node.cookie --order <order-id> --seq 2
 ```
 
-This downloads the customer's input and the provider's result into `evidence/<order>-2.input` and `evidence/<order>-2.result`. Both are checked against the fingerprints recorded on-chain when the result was delivered, so neither the gateway nor either party can swap them.
+This downloads the customer's input and the provider's result into `evidence/<order-id>-2.input` and `evidence/<order-id>-2.result`. Both are checked against the fingerprints recorded on-chain when the result was delivered, so neither the gateway nor either party can swap them.
 
-`evidence/<order>-2.view.json` holds the gateway's event log: when the batch was uploaded, when the provider fetched the input, when the result became available, and when the customer downloaded it. The log is the gateway's own record and is not on-chain, so weigh it accordingly.
+`evidence/<order-id>-2.view.json` holds the gateway's event log: when the batch was uploaded, when the provider fetched the input, when the result became available, and when the customer downloaded it. The log is the gateway's own record and is not on-chain, so weigh it accordingly.
 
 ## Rule
 
 Sign a ruling with your key:
 
 ```bash
-bombyxd order sign --key arb.key --order "$ORDER" --out ruling.auth ruling --seq 2 --for-provider
+bombyxd order sign --key arb.key --order <order-id> --out ruling.auth ruling --seq 2 --for-provider
 ```
 
 Or rule for the customer and award 0.5 BOMX from the bond:
 
 ```bash
-bombyxd order sign --key arb.key --order "$ORDER" --out ruling.auth ruling --seq 2 --penalty 0.5
+bombyxd order sign --key arb.key --order <order-id> --out ruling.auth ruling --seq 2 --penalty 0.5
 ```
 
 Submit it on-chain:
 
 ```bash
-bombyxd order act "${RPC[@]}" --order "$ORDER" --wait ruling --auth ruling.auth
+bombyxd order act --rpc 127.0.0.1:18911 --rpc-cookie node.cookie --order <order-id> --wait ruling --auth ruling.auth
 ```
 
 The customer or provider can also submit the file. To give it to them through the gateway:
 
 ```bash
-bombyx-gw arbitrator post-ruling "${AV[@]}" --order "$ORDER" --seq 2 --auth ruling.auth
+bombyx-gw arbitrator post-ruling --gateway <gateway-host:port> --key arb.key --order <order-id> --seq 2 --auth ruling.auth
 ```
 
 The gateway checks that the ruling is valid before storing it, but someone must still submit it on-chain before the deadline.
@@ -88,7 +86,7 @@ Afterwards, `order show` no longer has a `pending` line, and the `settled` and `
 If no ruling is in a block before the deadline, anyone can settle:
 
 ```bash
-bombyxd order act "${RPC[@]}" --order "$ORDER" --wait expire
+bombyxd order act --rpc 127.0.0.1:18911 --rpc-cookie node.cookie --order <order-id> --wait expire
 ```
 
 ## Troubleshooting

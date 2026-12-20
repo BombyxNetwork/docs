@@ -6,7 +6,7 @@ Use this guide to make requests and interpret results. See the [Explorer API spe
 
 ## Connect
 
-The read-only API at `https://explorer-api.devnet.bombyx.network/api/` requires no authentication. The Bash examples share `INDEXER` and use `jq` to look up current IDs. If a list is empty, wait for a record before querying its details. The sample responses illustrate the format. Actual results depend on chain activity.
+The read-only API at `https://explorer-api.devnet.bombyx.network/api/` requires no authentication. The Bash examples share `INDEXER`. IDs and heights in the examples come from a sample chain; substitute your own.
 
 ```bash
 INDEXER=explorer-api.devnet.bombyx.network
@@ -17,12 +17,10 @@ The API is read-only and accepts only `GET`. Every `GET` response carries `Acces
 
 ### Read the latest block
 
-Read the indexed ledger height from [`/api/stats`](#get-apistats), then request the block at that height. If the height is `null`, wait for indexing to begin.
+Request the newest block from [`/api/blocks`](#get-apiblocks).
 
 ```bash
-API=https://explorer-api.devnet.bombyx.network
-height=$(curl -fsS "$API/api/stats" | jq -er '.height') &&
-curl -fsS "$API/api/block/$height" | jq '{height, id}'
+curl -fsS "https://explorer-api.devnet.bombyx.network/api/blocks?limit=1"
 ```
 
 For SDK equivalents, see [TypeScript](../developers/typescript.md) or [Python](../developers/python.md). Use the same `explorer` client to page through [recent blocks](#get-apiblocks). Request the five newest blocks, then pass the last height as the exclusive `before` cursor.
@@ -45,7 +43,6 @@ if blocks:
 
 - **Addresses** are returned as Bech32m text: `dbx1…` on devnet, `tbx1…` on testnet, `bx1…` on the main network. Parameters accept Bech32m or 64 hex characters. An address for another network returns 400.
 - **IDs** of blocks, transactions, and orders are 96 lowercase hex characters. IDs of programs and contract accounts are 64. Account state, orders, and blocks reflect the best chain only.
-- Examples show complete addresses and IDs from a local chain. Use values from your own chain when querying another node.
 
 ### Blocks and heights
 
@@ -416,8 +413,7 @@ The `lock` field says who can spend the output, and decides which other fields s
 **Example**
 
 ```bash
-TXID=$(curl -fsS "https://$INDEXER/api/transactions?limit=2" | jq -er '.transactions[0].txid') &&
-  curl -fsS "https://$INDEXER/api/tx/$TXID"
+curl -fsS "https://$INDEXER/api/tx/3aebc18ef60a6e731af9791d3de3f0101778835a207a5f6f3dd2a5bdd6bfde26dfa5561ec6d50bb793e22d963bd50bff"
 ```
 
 ```json
@@ -1240,8 +1236,7 @@ Each entry of `events`:
 **Example**
 
 ```bash
-ORDER=$(curl -fsS "https://$INDEXER/api/orders?limit=2" | jq -er '.orders[0].order_id') &&
-  curl -fsS "https://$INDEXER/api/order/$ORDER"
+curl -fsS "https://$INDEXER/api/order/f1ffb828c8ce35b06a771db51b4dee1a6f6adf117ac84f88506733d22a0bdb3e2f7ef240779974d5cb53a1be1f3012d6"
 ```
 
 ```json
@@ -1526,8 +1521,7 @@ Returns one provider's track record.
 **Example**
 
 ```bash
-PROVIDER=$(curl -fsS "https://$INDEXER/api/providers?limit=2" | jq -er '.providers[0].address') &&
-  curl -fsS "https://$INDEXER/api/provider/$PROVIDER"
+curl -fsS "https://$INDEXER/api/provider/dbx1q4gwn5wca8vxqu5hn7ccf6s9x7zg7slvrl2v0yq3vczs3wlsmtgss4u8044"
 ```
 
 ```json
@@ -1601,8 +1595,7 @@ Each entry of `txs`:
 The IDL's `events` and `instructions` are cut to one entry each.
 
 ```bash
-PROGRAM=$(curl -fsS "https://$INDEXER/api/programs?limit=2" | jq -er '.programs[0].program_id') &&
-  curl -fsS "https://$INDEXER/api/program/$PROGRAM?limit=2"
+curl -fsS "https://$INDEXER/api/program/d24d3abf967fd840a30b41e248f95deeaaaba275b984bd40d3e8ee3c7881a657?limit=2"
 ```
 
 ```json
@@ -1782,8 +1775,7 @@ Each entry of `accounts`:
 **Example**
 
 ```bash
-PROGRAM=$(curl -fsS "https://$INDEXER/api/programs?limit=2" | jq -er '.programs[0].program_id') &&
-  curl -fsS "https://$INDEXER/api/program/$PROGRAM/accounts"
+curl -fsS "https://$INDEXER/api/program/d24d3abf967fd840a30b41e248f95deeaaaba275b984bd40d3e8ee3c7881a657/accounts"
 ```
 
 ```json
@@ -1859,9 +1851,7 @@ These fields are present only when `state` is `latest`:
 **Example**
 
 ```bash
-PROGRAM=$(curl -fsS "https://$INDEXER/api/programs?limit=1" | jq -er '.programs[0].program_id') &&
-ACCOUNT=$(curl -fsS "https://$INDEXER/api/program/$PROGRAM/accounts?limit=2" | jq -er '.accounts[0].id') &&
-  curl -fsS "https://$INDEXER/api/account/$ACCOUNT?limit=2"
+curl -fsS "https://$INDEXER/api/account/1a8f0d04b073ed07d1bbae1a61447754eddfb636e10c2c77062887652fe8d99c?limit=2"
 ```
 
 ```json
@@ -1943,8 +1933,7 @@ Returns a mint's current state.
 **Example**
 
 ```bash
-MINT=$(curl -fsS "https://$INDEXER/api/tokens?limit=2" | jq -er '.items[0].mint') &&
-  curl -fsS "https://$INDEXER/api/token/$MINT"
+curl -fsS "https://$INDEXER/api/token/7ecf1b976a685be4f9720b6cf25968a7cbc255036e73c5e5c8003caf84ae66fd"
 ```
 
 ```json
@@ -2080,11 +2069,10 @@ Each entry of `items`:
 
 **Example**
 
-A request continuing from an earlier page. The pages before it held no token events.
+A page continuing from the cursor `1012-0-0`.
 
 ```bash
-CURSOR=$(curl -fsS "https://$INDEXER/api/token-transfers?limit=2" | jq -er '.next_cursor') &&
-  curl -fsS "https://$INDEXER/api/token-transfers?limit=2&cursor=$CURSOR"
+curl -fsS "https://$INDEXER/api/token-transfers?limit=2&cursor=1012-0-0"
 ```
 
 ```json

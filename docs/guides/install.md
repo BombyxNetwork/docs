@@ -6,7 +6,7 @@
 
 在[发布页](https://github.com/BombyxNetwork/bombyx/releases)选择包含 `install.sh`、`SHA256SUMS` 和当前平台三份压缩包的版本。三份压缩包分别对应 `reel`、`bombyxd` 和 `bombyx-client`。下载该版本的 `install.sh`。安装旧版时也请使用对应版本附带的脚本。没有 Reel 压缩包的版本不会安装 Reel。
 
-在下载目录打开 Bash。看到提示后，输入版本标签，例如 `v0.3.0`。
+在下载目录打开 Bash。看到提示后，输入版本标签，例如 `v0.3.1`。
 
 ```bash
 read -r -p 'Release tag: ' VERSION
@@ -28,8 +28,8 @@ bombyx-wallet --help
 | 命令 | 用途 |
 |---|---|
 | `reel` | 创建、测试、部署和调用合约。可从[合约快速上手](contract-quickstart.md)开始，也可查阅 [Reel 指南](reel.md)。 |
-| `bombyxd` | 运行[本地节点](quickstart.md)或使用底层合约命令。 |
-| `bombyx-wallet` | 通过 `bombyxd wallet` 的快捷入口使用[钱包命令](wallet.md)。 |
+| `bombyxd` | 运行[本地节点](node-operations.md#启动独立网络)或使用底层合约命令。 |
+| `bombyx-wallet` | 通过 `bombyxd wallet` 的快捷入口使用[钱包命令](cli-wallet.md)。 |
 | `bombyx-client` | 运行 [AI 服务桥接程序](ai-service-customer.md)。 |
 
-运行预编译工具无需安装 Rust。开发合约时，请按[开发环境安装指南](../developers/installation.md)配置 Reel、Rust 和 WebAssembly 编译目标。验证公网挖矿证明请按 [PoUW 节点说明](public-devnet.md#连接节点)操作。
+运行预编译工具无需安装 Rust。开发合约时，请按[开发环境安装指南](../developers/installation.md)配置 Reel、Rust 和 WebAssembly 编译目标。验证公网挖矿证明请按 [PoUW 节点说明](node-operations.md#连接公共开发网)操作。

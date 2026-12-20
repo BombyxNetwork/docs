@@ -1,43 +1,57 @@
 use bombyx_contract_test::*;
 
-#[test]
-fn two_of_three_withdrawal() {
+const VAULT_LEN: usize = 1 + 32 * 3 + 8;
+const PROPOSAL_LEN: usize = 1 + 32 * 2 + 8 + 2;
+const FUNDS: u64 = 1_000_000_000;
+const NOT_MEMBER: i32 = 100;
+const NOT_ENOUGH_APPROVALS: i32 = 101;
+const ALREADY_EXECUTED: i32 = 102;
+
+struct Setup {
+    sb: Sandbox,
+    program: Hash32,
+    vault: Hash32,
+    proposal: Hash32,
+}
+
+fn setup() -> Setup {
     let mut sb = Sandbox::new();
     let program = sb.deploy(&wasm!()).unwrap();
-    let (alice, bob, carol, recipient) = (user(1), user(2), user(3), user(4));
-    let mut members = [0u8; 256];
-    for (i, member) in [alice, bob, carol].iter().enumerate() {
-        members[32 * i..32 * (i + 1)].copy_from_slice(member.0.as_bytes());
-    }
-    let vault = pda_of(&program, &[b"msig", alice.0.as_bytes(), b"ops"]);
-    let minimum = min_balance(44 + 32 * 3);
-    let rep = sb.call(&call(program, vec![w(vault)], Ix::op(0).short(b"ops").u8(2).u8(3).raw(&members).0, Some((0, minimum))), &[alice]);
+    let [a, b, c] = [1, 2, 3].map(user);
+    let vault = pda_of(&program, &[b"vault", a.0.as_bytes()]);
+    let ix = Ix::op(0).id(&a.0).id(&b.0).id(&c.0).0;
+    let rep = sb.call(&call(program, vec![w(vault)], ix, Some((0, min_balance(VAULT_LEN) + FUNDS))), &[a]);
     assert!(rep.ok(), "{:?}", rep.failure);
-    let rep = sb.call(&call(program, vec![w(vault)], Ix::op(1).0, Some((0, 500_000_000))), &[carol]);
+    let proposal = pda_of(&program, &[b"proposal", vault.as_bytes(), &0u64.to_le_bytes()]);
+    let ix = Ix::op(1).id(&a.0).id(&user(4).0).u64(FUNDS / 4).0;
+    let rep = sb.call(&call(program, vec![w(vault), w(proposal)], ix, Some((1, min_balance(PROPOSAL_LEN)))), &[a]);
     assert!(rep.ok(), "{:?}", rep.failure);
+    Setup { sb, program, vault, proposal }
+}
 
-    let proposal = pda_of(&program, &[b"prop", vault.as_bytes(), &0u64.to_le_bytes()]);
-    let zero = Hash32([0; 32]);
-    let ix = Ix::op(2).id(&alice.0).u8(0).id(&zero).id(&zero).id(&recipient.0).u64(200_000_000).u64(100_000);
-    let rep = sb.call(&call(program, vec![w(vault), w(proposal)], ix.0, Some((1, min_balance(187)))), &[alice]);
-    assert!(rep.ok(), "{:?}", rep.failure);
-    assert_eq!(sb.account(&proposal).unwrap().data[81], 1);
-    let before = sb.account(&vault).unwrap().clone();
-    let rep = sb.call(&call(program, vec![w(vault), w(proposal)], Ix::op(5).0, None), &[carol]);
-    assert_eq!(rep.failure, Some(Failure::Exit(103)));
-    assert_eq!(sb.account(&vault), Some(&before));
-    assert!(sb.account(&proposal).is_some());
+fn approve(s: &mut Setup, i: u8) -> Report {
+    let body = call(s.program, vec![w(s.vault), w(s.proposal)], Ix::op(2).id(&user(i).0).0, None);
+    s.sb.call(&body, &[user(i)])
+}
 
-    let rep = sb.call(&call(program, vec![r(vault), w(proposal)], Ix::op(3).id(&bob.0).0, None), &[bob]);
+fn execute(s: &mut Setup) -> Report {
+    s.sb.call(&call(s.program, vec![w(s.vault), w(s.proposal)], Ix::op(3).0, None), &[user(9)])
+}
+
+#[test]
+fn two_of_three_pays_once() {
+    let mut s = setup();
+    assert_eq!(execute(&mut s).failure, Some(Failure::Exit(NOT_ENOUGH_APPROVALS)));
+    assert!(approve(&mut s, 2).ok());
+    let rep = execute(&mut s);
     assert!(rep.ok(), "{:?}", rep.failure);
-    assert_eq!(sb.account(&proposal).unwrap().data[81], 3);
-    let rep = sb.call(&call(program, vec![w(vault), w(proposal)], Ix::op(5).0, None), &[carol]);
-    assert!(rep.ok(), "{:?}", rep.failure);
-    assert_eq!(rep.appended, vec![(recipient, 200_000_000), (alice, min_balance(187))]);
-    assert_eq!(sb.account(&vault).unwrap().balance, minimum + 300_000_000);
-    assert!(sb.account(&proposal).is_none());
-    let mut expected = vault.as_bytes().to_vec();
-    expected.extend_from_slice(&0u64.to_le_bytes());
-    assert_eq!(events(&rep, "executed"), vec![expected.as_slice()]);
-    assert!(rep.logs.iter().all(|log| log.program == program));
+    assert_eq!(rep.appended, vec![(user(4), FUNDS / 4)]);
+    assert_eq!(execute(&mut s).failure, Some(Failure::Exit(ALREADY_EXECUTED)));
+}
+
+#[test]
+fn outsiders_cannot_approve() {
+    let mut s = setup();
+    assert_eq!(approve(&mut s, 5).failure, Some(Failure::Exit(NOT_MEMBER)));
+    assert_eq!(execute(&mut s).failure, Some(Failure::Exit(NOT_ENOUGH_APPROVALS)));
 }

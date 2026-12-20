@@ -51,7 +51,16 @@ Use `docker stop bombyx-devnet` to stop the node and `docker start bombyx-devnet
 
 ## Start an isolated network
 
-The `bombyxd` you build from the bombyx repository runs a local devnet. If you have not built it yet, follow steps 1–2 of the [Quickstart](quickstart.md).
+The `bombyxd` you build from the bombyx repository runs a local devnet. Build it with Git and Rust 1.85 or later:
+
+```bash
+git clone https://github.com/BombyxNetwork/bombyx.git
+cd bombyx/chain
+cargo build --release -p bombyxd
+export PATH="$PWD/target/release:$PATH"
+```
+
+The local node and the public devnet node both use host port `18911`. Stop `bombyx-devnet` before starting a local node.
 
 ```bash
 bombyxd --data node.redb run --listen 127.0.0.1:18901 --json-rpc 127.0.0.1:18911
@@ -194,7 +203,7 @@ Amounts in RPC results are decimal strings in atoms. 1 BOMX = 100,000,000 atoms.
 
 ## Send a transfer with a single key
 
-The [Wallet](wallet.md) guide covers payments from a wallet. To pay from a single key file:
+The [command-line wallet](cli-wallet.md) guide covers payments from a wallet. To pay from a single key file:
 
 ```bash
 read -r -p "Recipient address: " RECIPIENT

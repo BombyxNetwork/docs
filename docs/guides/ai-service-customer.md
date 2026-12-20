@@ -15,11 +15,11 @@
 
 ## 准备工作
 
-- 已同步[公共开发网的 PoUW 节点](public-devnet.md#连接节点)。使用映射到宿主机的端口 `--rpc 127.0.0.1:18911` 和挂载目录中的 cookie 文件 `--rpc-cookie "$HOME/.bombyx/devnet-pouw/node.cookie"`。
+- 已同步[公共开发网的 PoUW 节点](node-operations.md#连接公共开发网)。使用映射到宿主机的端口 `--rpc 127.0.0.1:18911` 和挂载目录中的 cookie 文件 `--rpc-cookie "$HOME/.bombyx/devnet-pouw/node.cookie"`。
 - [公共网关](public-devnet.md)位于 `gateway.devnet.bombyx.network:18470`。
 - 一个有足够 BOMX 支付订单预算的地址。桥接只动用 `--key wallet.json:<index>` 指定地址的余额。`wallet send` 会把找零转到新地址，0 号地址可能已没有余额。
 
-启动桥接前，在存放 `wallet.json` 的目录中使用[快速上手](quickstart.md)构建的 `bombyxd` 运行 `wallet balance`，查看各地址的余额。选择余额足够的地址，把下文 `wallet.json:0` 中的 `0` 换成对应序号，或者先向指定地址转入足够的 BOMX。
+启动桥接前，在存放 `wallet.json` 的目录中使用[已安装](install.md)的 `bombyxd` 运行 `wallet balance`，查看各地址的余额。选择余额足够的地址，把下文 `wallet.json:0` 中的 `0` 换成对应序号，或者先向指定地址转入足够的 BOMX。
 
 ```bash
 bombyxd wallet balance --file wallet.json --rpc 127.0.0.1:18911 \
@@ -83,7 +83,7 @@ bombyx-client serve --network bombyx-devnet-pouw --data client.d --key wallet.js
 |---|---|---|
 | `--key wallet.json:<index>` | — | 桥接只从这个地址付款。`wallet send` 会把找零转到新地址，0 号地址可能已空。用 `wallet balance` 选择余额足够的序号，或先给指定地址转账 |
 | `--listen <address>` | `127.0.0.1:8090` | 桥接的监听地址。仅限回环地址 |
-| `--wallet <ip:port>` 和 `--wallet-token-file <file>` | — | 使用[浏览器钱包](wallet.md#浏览器钱包)而不是 `--key` 签名。你的密钥从不进入桥接，超出你所设限额的签名会在钱包中等待你批准 |
+| `--wallet <ip:port>` 和 `--wallet-token-file <file>` | — | 使用[本地网页钱包](cli-wallet.md#本地网页钱包)而不是 `--key` 签名。你的密钥从不进入桥接，超出你所设限额的签名会在钱包中等待你批准 |
 | `--manual-accept` | 关闭 | 付款前审核每个结果。参见[付款前审核结果](#付款前审核结果) |
 | `--deliver-in <blocks>` | `120` | 每个微批次的截止时间，以从当前起算的区块数计。请保持在 90 以上 |
 | `--challenge-blocks`、`--review-blocks`、`--arb-blocks` | `720`、`360`、`720` | 关闭、审核和仲裁的时间窗口 |

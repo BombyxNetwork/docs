@@ -32,13 +32,7 @@ In the SDKs, use `pda(program, seeds)`.
 
 ## Storage deposit
 
-An account must hold a minimum balance for its size:
-
-```text
-(400 + data bytes) × 1,000 atoms
-```
-
-The counter uses 40 bytes, so it needs 440,000 atoms (0.0044 BOMX). The caller pays it in the same call that creates the account:
+An account must hold a minimum balance for its size; see [Storage deposit](limits.md#storage-deposit) for the formula. The 40-byte counter needs 0.0044 BOMX. The caller pays it in the same call that creates the account:
 
 ```bash
 reel call counter init owner='$signer' --deposit counter:min:40

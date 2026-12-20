@@ -60,21 +60,13 @@ A handler takes `ctx: &Ctx`, then the instruction's accounts, then its arguments
 
 ## Accounts
 
-`#[derive(Accounts)]` lists the accounts an instruction expects, in order. They are checked before the handler runs.
-
-| Field type | Is |
-|---|---|
-| `Account<T>` | An account this program owns, holding a `T` |
-| `Uninit<T>` | An account the handler creates with `.init(seeds, value)` |
-| `Acc` | Any account, unchecked |
-
-Changes to an `Account<T>` are saved when the handler returns. See [Syntax](../developers/syntax.md) for `#[account(...)]` constraints.
+`#[derive(Accounts)]` lists the accounts an instruction expects, in order. They are checked before the handler runs. `Account<T>` is an account this program owns, holding a `T`; changes to it are saved when the handler returns. Field types and `#[account(...)]` constraints are listed in [Macros and types](../developers/syntax.md#deriveaccounts).
 
 ## State, events and errors
 
 - `#[state]` makes a struct account data. Its fields are stored in order, with no padding.
-- `#[event]` structs are emitted with `emit!`. `BumpedEvent` is the event `bumped`.
-- `#[error_code]` variants return `100 + n`, so `NotOwner` is exit code `100`.
+- `#[event]` structs are emitted with `emit!`. See [event names and size](../developers/syntax.md#event-and-emit).
+- `#[error_code]` variants become exit codes. See [error codes](../developers/syntax.md#error_code).
 
 ## Rules
 

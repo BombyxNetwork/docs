@@ -1,13 +1,13 @@
 # Smart contract tutorials
 
-After [Installation](../developers/installation.md), work through the five tutorials in order in one Bash session.
+Install [Reel](../developers/installation.md), then start with the token. Each tutorial builds a complete program on a local chain.
 
 | Tutorial | What you build |
 |---|---|
-| [Write a token contract](01-token.md) | A BRC-1 token on a local node: mint and transfer |
-| [Test contracts in the sandbox](02-testing.md) | Sandbox tests for the token's state transitions |
-| [Events, IDL and generated clients](03-events-and-clients.md) | A TypeScript client generated from the IDL that decodes transfer events |
-| [Call another program](04-cross-program-calls.md) | An escrow swap that calls BRC-1 |
+| [Write a token contract](01-token.md) | A token with mint and transfer, deployed and called with Reel |
+| [Test the token in the sandbox](02-testing.md) | Sandbox tests for the token |
+| [Events, IDL and generated clients](03-events-and-clients.md) | A generated TypeScript client that reads accounts and decodes events |
+| [Call another program](04-cross-program-calls.md) | An escrow that calls the token program |
 | [A multisig vault](05-multisig-vault.md) | A two-of-three vault with proposals and approvals |
 
 ## More examples

@@ -66,4 +66,4 @@ Bombyx 是一条面向 AI 推理的区块链，采用有用工作量证明（Pro
 - [密钥与交易](keys-and-transactions.md)：后量子密钥、地址与手续费
 - [合约](contracts.md)：账户、程序与燃料
 - [术语表](glossary.md)
-- [快速开始](../guides/quickstart.md)：运行节点并发送第一笔交易
+- [快速上手](../guides/quickstart.md)：领取 BOMX 并完成第一笔转账

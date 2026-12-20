@@ -76,7 +76,7 @@ curl -s --user "$(cat node.cookie)" -H 'content-type: application/json' \
     "peers": 0,
     "state_root": "534a82a8c81be27781c28b4218c1a8600b4e10cd35148aea7d7eaed04d6a517420d52b9245de46d123e2630d45f8949b",
     "tip": "89c89b7acefc811b2b2248c6228be42b71cfbf59264c01703c8ef3c58712812f876902516602aa9e053765a9610419e0",
-    "version": "0.1.0"
+    "version": "0.3.1"
   }
 }
 ```
@@ -256,7 +256,7 @@ Response:
     "peers": 0,
     "state_root": "534a82a8c81be27781c28b4218c1a8600b4e10cd35148aea7d7eaed04d6a517420d52b9245de46d123e2630d45f8949b",
     "tip": "89c89b7acefc811b2b2248c6228be42b71cfbf59264c01703c8ef3c58712812f876902516602aa9e053765a9610419e0",
-    "version": "0.1.0"
+    "version": "0.3.1"
   }
 }
 ```
@@ -1854,8 +1854,20 @@ The string `"stopping"`.
 
 **Example**
 
+Request:
+
 ```json
-{"jsonrpc":"2.0","id":1,"method":"stop"}
+{"jsonrpc": "2.0", "id": 1, "method": "stop"}
+```
+
+Response:
+
+```json
+{
+  "id": 1,
+  "jsonrpc": "2.0",
+  "result": "stopping"
+}
 ```
 
 ## Subscriptions
@@ -1944,8 +1956,20 @@ boolean: `true` if the subscription existed.
 
 **Example**
 
+Request:
+
 ```json
-{"jsonrpc":"2.0","id":3,"method":"unsubscribe","params":["1"]}
+{"jsonrpc": "2.0", "id": 3, "method": "unsubscribe", "params": ["1"]}
+```
+
+Response:
+
+```json
+{
+  "id": 3,
+  "jsonrpc": "2.0",
+  "result": true
+}
 ```
 
 ### Notifications

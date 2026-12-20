@@ -1,20 +1,21 @@
 [package]
-name = "tutorial-escrow"
+name = "escrow"
 version = "0.1.0"
 edition = "2024"
-license = "Apache-2.0"
 publish = false
 
 [lib]
 crate-type = ["cdylib"]
 
 [dependencies]
-bombyx-contract = { version = "0.3.0" }
+bombyx-contract = { version = "0.3.1" }
 
 [dev-dependencies]
-bombyx-contract-test = { version = "0.3.0" }
+bombyx-contract-test = { version = "0.3.1" }
 
 [workspace]
+members = ["token"]
+default-members = [".", "token"]
 
 [profile.release]
 opt-level = "z"

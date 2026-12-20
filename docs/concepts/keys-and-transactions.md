@@ -105,6 +105,6 @@ Bech32m 能检测最多四个输错的字符。属于错误网络的地址会被
 
 ## 下一步
 
-- [钱包](../guides/wallet.md)：创建钱包、发送资金和使用多签
+- [命令行钱包](../guides/cli-wallet.md)和[多签](../guides/multisig.md)：创建钱包、发送资金和共同控制地址
 - [节点 RPC](../specs/node-rpc.md)：以编程方式构建和提交交易
 - [合约](contracts.md)

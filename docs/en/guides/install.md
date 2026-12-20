@@ -6,7 +6,7 @@ Install `reel` to develop smart contracts, along with the node, wallet and AI se
 
 On [Releases](https://github.com/BombyxNetwork/bombyx/releases), choose a release with `install.sh`, `SHA256SUMS` and three archives for your platform, one each for `reel`, `bombyxd` and `bombyx-client`. Download that release’s `install.sh`. For older releases, use the installer attached to the same release. Versions without a Reel archive won’t install Reel.
 
-Open Bash in the download directory. At the prompt, enter the release tag, for example `v0.3.0`.
+Open Bash in the download directory. At the prompt, enter the release tag, for example `v0.3.1`.
 
 ```bash
 read -r -p 'Release tag: ' VERSION
@@ -28,8 +28,8 @@ The installer checks all three archives against the release’s SHA-256 list bef
 | Command | Use |
 |---|---|
 | `reel` | Create, test, deploy and call contracts. Start with the [contract quickstart](contract-quickstart.md) or see the [Reel guide](reel.md). |
-| `bombyxd` | Run a [local node](quickstart.md) or use the lower-level contract commands. |
-| `bombyx-wallet` | Run [wallet commands](wallet.md) through a shortcut to `bombyxd wallet`. |
+| `bombyxd` | Run a [local node](node-operations.md#start-an-isolated-network) or use the lower-level contract commands. |
+| `bombyx-wallet` | Run [wallet commands](cli-wallet.md) through a shortcut to `bombyxd wallet`. |
 | `bombyx-client` | Run the [AI service bridge](ai-service-customer.md). |
 
-Prebuilt tools can run without Rust. For contract development, [set up Reel, Rust and the WebAssembly target](../developers/installation.md). To validate public mining proofs, follow the [PoUW node instructions](public-devnet.md#connect-a-node).
+Prebuilt tools can run without Rust. For contract development, [set up Reel, Rust and the WebAssembly target](../developers/installation.md). To validate public mining proofs, follow the [PoUW node instructions](node-operations.md#connect-to-the-public-devnet).

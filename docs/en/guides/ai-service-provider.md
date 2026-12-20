@@ -39,7 +39,7 @@ bombyx-gw provider work --network bombyx-devnet-pouw --gateway "$GATEWAY" --key 
   --cmd "bombyx-worker run --model ./qwen3-1.7b --max-output-tokens 512 --pool $POOL --pool-id dbx1qpv08lejtyr5wtznyqdqc5wmqdt4hwa7r2r4tntqsle0gmde8z78q9ulp4l --key miner.key --worker rig-a"
 ```
 
-Find your address on the [provider dashboard](https://provider.devnet.bombyx.network). This command leaves acceptance manual. To accept automatically, review the policy below and set `--arbitrator` to an address you trust. The [public devnet](public-devnet.md) lists the official arbitrator.
+Find your address on the [provider dashboard](https://provider.devnet.bombyx.network). This command leaves acceptance manual. To accept automatically, review the policy below and set `--arbitrator` to an address you trust. [Network information](public-devnet.md#official-services) lists the official arbitrator.
 
 ## Host your own gateway
 

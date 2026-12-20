@@ -1,8 +1,34 @@
 [project]
-name = "tutorial-escrow"
+name = "escrow"
 default_network = "local"
 
 [networks.local]
 rpc = "http://127.0.0.1:18545"
 chain = "devnet"
 key = "dev:0"
+
+[networks.devnet]
+rpc = "https://rpc.devnet.bombyx.network"
+chain = "devnet-pouw"
+key = "wallet.json:0"
+explorer = "https://explorer.devnet.bombyx.network"
+
+[accounts.mint]
+program = "token"
+seeds = ["text:mint", "id:dev:0"]
+
+[accounts.alice]
+program = "token"
+seeds = ["text:holder", "id:$mint", "id:dev:1"]
+
+[accounts.bob]
+program = "token"
+seeds = ["text:holder", "id:$mint", "id:dev:2"]
+
+[accounts.offer]
+program = "escrow"
+seeds = ["text:offer", "id:dev:1"]
+
+[accounts.vault]
+program = "token"
+seeds = ["text:holder", "id:$mint", "id:$offer"]

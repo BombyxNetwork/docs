@@ -105,6 +105,6 @@ Every input carries a public key and a signature, about 7.2 KB, so each input ad
 
 ## Next steps
 
-- [Wallet](../guides/wallet.md): create a wallet, send, and use multisig
+- [Command-line wallet](../guides/cli-wallet.md) and [multisig](../guides/multisig.md): create a wallet, send, and share control of an address
 - [Node RPC](../specs/node-rpc.md): build and submit transactions programmatically
 - [Contracts](contracts.md)

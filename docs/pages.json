@@ -18,10 +18,26 @@
           "source": "guides/public-devnet.md",
           "route": "/guides/public-devnet",
           "oldRoute": null
-        },
+        }
+      ]
+    },
+    {
+      "en": "Wallets",
+      "zh": "钱包",
+      "pages": [
         {
           "source": "guides/wallet.md",
           "route": "/guides/wallet",
+          "oldRoute": null
+        },
+        {
+          "source": "guides/cli-wallet.md",
+          "route": "/guides/cli-wallet",
+          "oldRoute": null
+        },
+        {
+          "source": "guides/multisig.md",
+          "route": "/guides/multisig",
           "oldRoute": null
         }
       ]
@@ -211,6 +227,11 @@
         {
           "source": "developers/rust.md",
           "route": "/rust",
+          "oldRoute": null
+        },
+        {
+          "source": "developers/wallet-integration.md",
+          "route": "/wallet-integration",
           "oldRoute": null
         }
       ]

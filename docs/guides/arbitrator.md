@@ -25,20 +25,17 @@
 ## 查找争议
 
 ```bash
-AV=(--gateway <gateway host:port> --key arb.key --dir evidence)
-bombyx-gw arbitrator disputes "${AV[@]}"
+bombyx-gw arbitrator disputes --gateway <gateway-host:port> --key arb.key
 ```
 
 ```
-3163afc0f9c535ef2d86484cf8624ff4315601a1a676aa78f8b02586a2d9b753cf8308b0572db17d2e4a385f04833ee2 2 price 100000000 cumulative 470000000 arb_deadline 1994 ruled false
+<order-id> 2 price 100000000 cumulative 470000000 arb_deadline 1994 ruled false
 ```
 
 每一行是一个有争议的微批次：订单、微批次编号、价格，以及你必须在其之前作出裁决的区块高度。你也可以在链上查看订单：
 
 ```bash
-RPC=(--rpc 127.0.0.1:18911 --rpc-cookie node.cookie)
-ORDER=3163afc0f9c535ef2d86484cf8624ff4315601a1a676aa78f8b02586a2d9b753cf8308b0572db17d2e4a385f04833ee2
-bombyxd order show "${RPC[@]}" --order "$ORDER"
+bombyxd order show --rpc 127.0.0.1:18911 --rpc-cookie node.cookie --order <order-id>
 ```
 
 `pending` 行显示有争议的微批次及其 `arb_deadline`。
@@ -46,37 +43,38 @@ bombyxd order show "${RPC[@]}" --order "$ORDER"
 ## 审查证据
 
 ```bash
-bombyx-gw arbitrator evidence "${AV[@]}" "${RPC[@]}" --order "$ORDER" --seq 2
+bombyx-gw arbitrator evidence --gateway <gateway-host:port> --key arb.key --dir evidence \
+  --rpc 127.0.0.1:18911 --rpc-cookie node.cookie --order <order-id> --seq 2
 ```
 
-该命令会将客户的输入和服务商的结果下载到 `evidence/<order>-2.input` 和 `evidence/<order>-2.result`。两者都会与交付结果时记录在链上的指纹进行核对，因此网关和任何一方都无法调包。
+该命令会将客户的输入和服务商的结果下载到 `evidence/<order-id>-2.input` 和 `evidence/<order-id>-2.result`。两者都会与交付结果时记录在链上的指纹进行核对，因此网关和任何一方都无法调包。
 
-`evidence/<order>-2.view.json` 保存着网关的事件日志：批次何时上传、服务商何时获取输入、结果何时可用，以及客户何时下载结果。该日志是网关自己的记录，并不在链上，请据此权衡其可信度。
+`evidence/<order-id>-2.view.json` 保存着网关的事件日志：批次何时上传、服务商何时获取输入、结果何时可用，以及客户何时下载结果。该日志是网关自己的记录，并不在链上，请据此权衡其可信度。
 
 ## 裁决
 
 用你的密钥签署裁决：
 
 ```bash
-bombyxd order sign --key arb.key --order "$ORDER" --out ruling.auth ruling --seq 2 --for-provider
+bombyxd order sign --key arb.key --order <order-id> --out ruling.auth ruling --seq 2 --for-provider
 ```
 
 或者裁定客户胜诉，并从保证金中判给 0.5 BOMX：
 
 ```bash
-bombyxd order sign --key arb.key --order "$ORDER" --out ruling.auth ruling --seq 2 --penalty 0.5
+bombyxd order sign --key arb.key --order <order-id> --out ruling.auth ruling --seq 2 --penalty 0.5
 ```
 
 将其提交上链：
 
 ```bash
-bombyxd order act "${RPC[@]}" --order "$ORDER" --wait ruling --auth ruling.auth
+bombyxd order act --rpc 127.0.0.1:18911 --rpc-cookie node.cookie --order <order-id> --wait ruling --auth ruling.auth
 ```
 
 客户或服务商也可以提交该文件。如需通过网关将其交给他们：
 
 ```bash
-bombyx-gw arbitrator post-ruling "${AV[@]}" --order "$ORDER" --seq 2 --auth ruling.auth
+bombyx-gw arbitrator post-ruling --gateway <gateway-host:port> --key arb.key --order <order-id> --seq 2 --auth ruling.auth
 ```
 
 网关在存储裁决前会检查其有效性，但仍需有人在截止时间之前将其提交上链。
@@ -88,7 +86,7 @@ bombyx-gw arbitrator post-ruling "${AV[@]}" --order "$ORDER" --seq 2 --auth ruli
 如果截止时间之前没有任何裁决被打包进区块，任何人都可以结算：
 
 ```bash
-bombyxd order act "${RPC[@]}" --order "$ORDER" --wait expire
+bombyxd order act --rpc 127.0.0.1:18911 --rpc-cookie node.cookie --order <order-id> --wait expire
 ```
 
 ## 故障排查

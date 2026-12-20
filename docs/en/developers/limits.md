@@ -19,7 +19,7 @@
 
 ## Fees
 
-A call pays fuel limit × fuel price up front. Unused fuel is not refunded. `reel call` and the SDKs simulate first and set the limit for you. A failed call still pays its fee.
+A call pays its whole fee up front, as described in [Fees](../concepts/keys-and-transactions.md#fees). Unused fuel is not refunded, and a failed call still pays. `reel call` and the SDKs simulate first and set the fuel limit for you.
 
 ## Storage deposit
 

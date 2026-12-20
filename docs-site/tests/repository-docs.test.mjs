@@ -53,13 +53,14 @@ test('tutorials use standalone Reel projects and the published SDK', () => {
     const dir = path.join(code, project);
     const manifest = readFileSync(path.join(dir, 'Cargo.toml'), 'utf8');
     for (const crate of ['bombyx-contract', 'bombyx-contract-test']) {
-      assert.ok(manifest.includes(crate + ' = { version = "0.3.0" }'), project);
+      assert.ok(manifest.includes(crate + ' = { version = "0.3.1" }'), project);
     }
     const name = manifest.match(/^name = "([^"]+)"/m)[1];
     assert.ok(readFileSync(path.join(dir, 'reel.toml'), 'utf8').includes('name = "' + name + '"'));
-    for (const file of ['src/lib.rs', 'tests/sandbox.rs']) assert.ok(existsSync(path.join(dir, file)));
+    assert.ok(existsSync(path.join(dir, 'src/lib.rs')));
   }
-  const client = readFileSync(path.join(code, '03-events-and-clients/client.mjs'), 'utf8');
+  assert.ok(existsSync(path.join(code, '02-testing/tests/sandbox.rs')));
+  const client = readFileSync(path.join(code, '03-events-and-clients/read.ts'), 'utf8');
   assert.match(client, /from "@bombyx\/sdk"/);
   assert.match(client, /from "@bombyx\/sdk\/node"/);
 });
@@ -162,11 +163,11 @@ test('sidebar order and language pairs follow page ownership', () => {
     const groups = navigationGroups(docs, language, site);
     assert.deepEqual(groups.map(g => g.title), catalog[site].map(g => g[language]));
     const all = groups.flatMap(g => g.documents);
-    assert.equal(all.length, site === 'docs' ? 14 : 36);
+    assert.equal(all.length, site === 'docs' ? 16 : 37);
     assert.equal(new Set(all.map(d => d.href)).size, all.length);
     assert.deepEqual(all, docs.filter(d => d.language === language));
     for (const doc of all) assert.ok(docs.some(d => d.language !== language && d.slug === doc.slug && d.group === doc.group));
-    if (site === 'docs') assert.deepEqual(groups[0].documents.map(d => d.slug), ['quickstart', 'install', 'public-devnet', 'wallet']);
+    if (site === 'docs') assert.deepEqual(groups[0].documents.map(d => d.slug), ['quickstart', 'install', 'public-devnet']);
     else assert.deepEqual(groups[2].documents.map(d => d.slug), ['index', ...all.filter(d => d.group === 'tutorials' && d.slug !== 'index').map(d => d.slug).sort()]);
   }
 });

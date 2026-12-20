@@ -66,4 +66,4 @@ The provider's inference also produces candidate mining work. A **pool** collect
 - [Keys and transactions](keys-and-transactions.md): post-quantum keys, addresses, and fees
 - [Contracts](contracts.md): accounts, programs, and fuel
 - [Glossary](glossary.md)
-- [Quickstart](../guides/quickstart.md): run a node and send your first transaction
+- [Quickstart](../guides/quickstart.md): get BOMX and send your first transfer

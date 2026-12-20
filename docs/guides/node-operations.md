@@ -51,7 +51,16 @@ printf 'user = "%s"\n' "$(cat "$DATA/node.cookie")" | curl -fsS -K - \
 
 ## 启动独立网络
 
-从 bombyx 仓库源码构建的 `bombyxd` 用于运行本地开发网。如果你还没有构建，请按照[快速上手](quickstart.md)的第 1–2 步操作。
+从 bombyx 仓库源码构建的 `bombyxd` 用于运行本地开发网。用 Git 和 Rust 1.85 或更高版本构建：
+
+```bash
+git clone https://github.com/BombyxNetwork/bombyx.git
+cd bombyx/chain
+cargo build --release -p bombyxd
+export PATH="$PWD/target/release:$PATH"
+```
+
+本地节点和公共开发网节点都使用宿主机端口 `18911`。启动本地节点前，请先停止 `bombyx-devnet`。
 
 ```bash
 bombyxd --data node.redb run --listen 127.0.0.1:18901 --json-rpc 127.0.0.1:18911
@@ -194,7 +203,7 @@ RPC 结果中的金额是以 atom 为单位的十进制字符串。1 BOMX = 100,
 
 ## 使用单个密钥转账
 
-[钱包](wallet.md)指南介绍了如何从钱包付款。要从单个密钥文件付款：
+[命令行钱包](cli-wallet.md)指南介绍了如何从钱包付款。要从单个密钥文件付款：
 
 ```bash
 read -r -p "Recipient address: " RECIPIENT
