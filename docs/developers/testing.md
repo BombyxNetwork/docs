@@ -6,27 +6,22 @@
 reel test
 ```
 
+测试直接导入合约 crate，所以 `Cargo.toml` 在 `cdylib` 之外还列了 `rlib`。`reel build` 只构建 cdylib。
+
 ## 测试被拒绝的调用
 
-检查调用失败的原因正确，并且状态没有改变。把下面的测试加到 `tests/sandbox.rs`。`counter_of`、`value`、`COUNTER_LEN` 和 `NOT_OWNER` 来自模板。
+检查调用失败的原因正确，并且状态没有改变。把下面的测试加到 `tests/sandbox.rs`，`setup` 来自模板。
 
 ```rust
 #[test]
 fn rejected_bump_keeps_value() {
-    let mut sb = Sandbox::new();
-    let program = sb.deploy(&wasm!()).expect("deploy");
-    let (alice, mallory) = (user(1), user(2));
-    let counter = counter_of(&program, &alice);
+    let (mut sb, program, alice, counter) = setup();
+    assert!(sb.send(program, ix::bump(counter, 5), &[alice]).ok());
 
-    let init = call(program, vec![w(counter)], Ix::op(0).id(&alice.0).0, Some((0, min_balance(COUNTER_LEN))));
-    assert!(sb.call(&init, &[alice]).ok());
+    let rep = sb.send(program, ix::bump(counter, 1), &[user(2)]);
 
-    let bump = call(program, vec![w(counter)], Ix::op(1).u64(5).0, None);
-    assert!(sb.call(&bump, &[alice]).ok());
-
-    let rejected = sb.call(&bump, &[mallory]);
-    assert_eq!(rejected.failure, Some(Failure::Exit(NOT_OWNER)));
-    assert_eq!(value(&sb, &counter), 5);
+    assert_eq!(rep.failure, fail(CounterError::NotOwner));
+    assert_eq!(sb.state::<Counter>(counter), Some(Counter { owner: alice.into(), value: 5 }));
 }
 ```
 
@@ -35,11 +30,13 @@ fn rejected_bump_keeps_value() {
 | 调用 | 作用 |
 |---|---|
 | `sb.deploy(&wasm!())` | 部署本 crate 的 Wasm，返回程序 ID |
-| `call(program, accounts, data, deposit)` | 构造调用。`w(id)` 可写，`r(id)` 只读 |
-| `Ix::op(tag).u64(..).id(..)` | 编码指令数据 |
-| `sb.call(&body, &[signers])` | 执行调用并返回报告 |
-| `report.ok()`、`report.failure` | 结果 |
-| `events(&report, "name")` | 按名称取事件数据 |
-| `sb.account(&id)` | 账户状态 |
+| `ix::bump(counter, 5)` | 构造指令：先按顺序传账户，再传参数。`#[program]` 为每条指令生成一个 |
+| `.deposit(id, atoms)` | 向指令的某个可写账户存入 BOMX |
+| `sb.send(program, ix, &[signers])` | 执行调用并返回报告 |
+| `rep.ok()`、`rep.failure`、`fail(error)` | 结果 |
+| `rep.events::<E>()` | 类型为 `E` 的事件 |
+| `rep.appended` | 付到地址的款项 |
+| `sb.state::<T>(id)` | 按 `#[state]` 类型 `T` 解码的账户 |
+| `sb.account(&id)` | 原始账户 |
 
-更长的例子见[代币测试教程](../tutorials/02-testing.md)。
+更完整的示例见[代币测试教程](../tutorials/02-testing.md)。

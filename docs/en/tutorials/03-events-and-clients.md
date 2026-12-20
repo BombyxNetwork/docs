@@ -59,13 +59,10 @@ Add `read.ts`:
 
 ```typescript
 import { decodeTx, fromHex, toHex } from "@bombyx/sdk";
-import { rpcFromCookie } from "@bombyx/sdk/node";
-import { homedir } from "node:os";
-import { join } from "node:path";
+import { localNode } from "@bombyx/sdk/node";
 import { decodeAccount, decodeEvent, TRANSFER_ACCOUNTS } from "./token.js";
 
-const cache = process.env.XDG_CACHE_HOME ?? join(homedir(), process.platform === "darwin" ? "Library/Caches" : ".cache");
-const rpc = rpcFromCookie("http://127.0.0.1:18545", join(cache, "bombyx/reel/rpc-18545.cookie"));
+const rpc = localNode();
 
 async function latestTransfer() {
   const { height } = await rpc.getInfo();
@@ -96,7 +93,7 @@ console.log(`${holder.name} ${to}`);
 console.log(`  amount ${holder.fields.amount}`);
 ```
 
-- `reel node` writes its RPC password to a cookie file in your cache directory; `rpcFromCookie` reads it.
+- `localNode()` connects to the node started by `reel node`, using the RPC password it saved in your cache directory.
 - The script walks back from the chain tip. A block's receipts hold the event logs of its contract calls.
 - `block.txs[receipt.tx]` is the transaction behind a receipt. `decodeTx` returns its program, accounts and data.
 - `TRANSFER_ACCOUNTS` gives the position of the `to` account, and `decodeAccount` decodes the holder stored there.

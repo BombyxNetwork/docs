@@ -59,13 +59,10 @@ reel gen --lang ts --out token.ts
 
 ```typescript
 import { decodeTx, fromHex, toHex } from "@bombyx/sdk";
-import { rpcFromCookie } from "@bombyx/sdk/node";
-import { homedir } from "node:os";
-import { join } from "node:path";
+import { localNode } from "@bombyx/sdk/node";
 import { decodeAccount, decodeEvent, TRANSFER_ACCOUNTS } from "./token.js";
 
-const cache = process.env.XDG_CACHE_HOME ?? join(homedir(), process.platform === "darwin" ? "Library/Caches" : ".cache");
-const rpc = rpcFromCookie("http://127.0.0.1:18545", join(cache, "bombyx/reel/rpc-18545.cookie"));
+const rpc = localNode();
 
 async function latestTransfer() {
   const { height } = await rpc.getInfo();
@@ -96,7 +93,7 @@ console.log(`${holder.name} ${to}`);
 console.log(`  amount ${holder.fields.amount}`);
 ```
 
-- `reel node` 把 RPC 密码写入缓存目录中的 cookie 文件，`rpcFromCookie` 读取它。
+- `localNode()` 连接 `reel node` 启动的节点，使用它保存在缓存目录中的 RPC 密码。
 - 脚本从链顶向回查找。区块的回执中包含其中合约调用的事件日志。
 - `block.txs[receipt.tx]` 是回执对应的交易，`decodeTx` 返回它的程序、账户和数据。
 - `TRANSFER_ACCOUNTS` 给出 `to` 账户的位置，`decodeAccount` 解码该位置的持有账户。

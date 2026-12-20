@@ -51,9 +51,9 @@ Bech32m detects up to four mistyped characters. An address for the wrong network
 
 Contracts and contract accounts use the same address space and the same text format.
 
-## Unspent outputs
+## Unspent outputs (UTXO)
 
-Payments work like Bitcoin. Each transaction spends **outputs** of earlier transactions and creates new ones. Your balance is the sum of the unspent outputs your keys can spend.
+Payments use the UTXO model, like Bitcoin. Each transaction spends **outputs** of earlier transactions and creates new ones. Your balance is the sum of the unspent outputs your keys can spend.
 
 - The wallet sends change to a new address of yours every time.
 - When it scans for your balance, it checks every address it has issued and then 20 more. If you used addresses far beyond that, raise the gap when restoring.
@@ -66,7 +66,7 @@ Orders use two special kinds of output, whose rules are fixed by consensus:
 | Escrow | An order's locked budget and its current state | Only the order actions described in [AI service orders](ai-orders.md) |
 | Bond | A provider's bond | The provider, while it is not tied to an order; otherwise only order actions |
 
-Contracts keep their state in **accounts** instead; see [Contracts](contracts.md). BOMX moves between outputs and accounts through deposits and withdrawals.
+Contracts keep their state in **accounts** instead. BOMX moves between the two through deposits and withdrawals; see [Outputs and accounts](ledger.md).
 
 ## Transactions
 
@@ -107,4 +107,4 @@ Every input carries a public key and a signature, about 7.2 KB, so each input ad
 
 - [Command-line wallet](../guides/cli-wallet.md) and [multisig](../guides/multisig.md): create a wallet, send, and share control of an address
 - [Node RPC](../specs/node-rpc.md): build and submit transactions programmatically
-- [Contracts](contracts.md)
+- [Outputs and accounts](ledger.md)

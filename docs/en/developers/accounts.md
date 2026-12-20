@@ -2,6 +2,8 @@
 
 All state lives in accounts. Only the account's owner program can change its data or take its BOMX. Any program can add BOMX to it.
 
+Wallet balances are not accounts: BOMX in a wallet sits in unspent outputs (UTXOs). See [Outputs and accounts](../concepts/ledger.md).
+
 | Field | Meaning |
 |---|---|
 | ID | 32 bytes |
@@ -39,6 +41,22 @@ reel call counter init owner='$signer' --deposit counter:min:40
 ```
 
 The deposit returns when the account is closed. There is no rent.
+
+## Move BOMX in and out
+
+A call deposits BOMX into one writable account, paid from the signer's outputs:
+
+```bash
+reel call vault deposit --deposit vault:1.5bomx
+```
+
+A program pays BOMX out to an address with `withdraw`. The address receives a new output it can spend right away:
+
+```rust
+vault.withdraw(&owner, amount)?;
+```
+
+`transfer` moves BOMX between accounts. Never send a wallet transfer to an account ID: no key can spend it, and the account's balance does not change.
 
 ## Read untrusted accounts safely
 

@@ -26,6 +26,7 @@ pub mod token {
 | Tag | Position among the `pub fn`s, from 0. `#[ix(n)]` sets it |
 | Handler | `ctx: &Ctx`, then `accounts: &mut T` if it has accounts, then the arguments |
 | Decoding | Arguments in declaration order. Trailing bytes are rejected |
+| Builders | Outside Wasm, `ix::transfer(from, to, amount)` builds the instruction for [tests](testing.md): accounts in order, then arguments |
 
 ## `#[derive(Accounts)]`
 

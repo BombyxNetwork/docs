@@ -39,8 +39,11 @@ export function headingIds(tree: Root) {
   const headings: { id: string; title: string; depth: number }[] = [];
   function walk(node: Node) {
     if (node.type === 'heading') {
+      const tail = node.children?.at(-1);
+      const explicit = tail?.type === 'text' && tail.value?.match(/\s+\{#([\w$.-]+)\}$/);
+      if (explicit) tail.value = tail.value!.slice(0, explicit.index);
       const title = textOf(node);
-      const base = title.toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, '').trim().replace(/\s+/g, '-') || 'section';
+      const base = (explicit && explicit[1]) || title.toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, '').trim().replace(/\s+/g, '-') || 'section';
       let id = base, suffix = 1;
       while (seen.has(id)) id = `${base}-${suffix++}`;
       seen.add(id);

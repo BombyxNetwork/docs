@@ -5,7 +5,7 @@
     "start": "tsc --module nodenext --target es2022 --outDir dist read.ts && node dist/read.js"
   },
   "dependencies": {
-    "@bombyx/sdk": "^0.3.0"
+    "@bombyx/sdk": "^0.3.2"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

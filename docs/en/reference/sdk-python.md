@@ -1,54 +1,52 @@
 # Python SDK reference
 
-The Python SDK uses only the standard library and needs Python 3.10 or later. Import it as `bombyx`. To install it and for a guided introduction, see the [Python SDK guide](../developers/python.md).
-
-This page is generated from the SDK source. The [TypeScript SDK reference](sdk-typescript.md) has the same sections.
+The Python SDK requires Python 3.10 or later and uses only the standard library. Import it as `bombyx`. See the [Python SDK guide](../developers/python.md) and the [TypeScript SDK reference](sdk-typescript.md).
 
 ## Addresses
 
-### NETWORKS
-
-*constant*
+### NETWORKS {#NETWORKS}
 
 ```python
-NETWORKS: tuple
+NETWORKS: tuple[str, ...] = ('main', 'test', 'dev')
 ```
 
-### NETWORK_NAME
+Supported network classes: `main`, `test`, and `dev`.
 
-*constant*
+### NETWORK_NAME {#NETWORK_NAME}
 
 ```python
-NETWORK_NAME: dict
+NETWORK_NAME: dict[str, str] = (
+    {'main': 'bombyx-mainnet', 'test': 'bombyx-testnet', 'dev': 'bombyx-devnet'}
+)
 ```
 
-### HRP
+Base chain name for each network class.
 
-*constant*
+### HRP {#HRP}
 
 ```python
-HRP: dict
+HRP: dict[str, str] = {'main': 'bx', 'test': 'tbx', 'dev': 'dbx'}
 ```
 
-### POLICY_LEN
+Address prefix for each network class: `bx`, `tbx`, and `dbx`.
 
-*constant*
+### POLICY_LEN {#POLICY_LEN}
 
 ```python
-POLICY_LEN = 2594
+POLICY_LEN: int = 2594
 ```
 
-### SIG_LEN
+Single-key spending policy length in bytes, including its prefix.
 
-*constant*
+### SIG_LEN {#SIG_LEN}
 
 ```python
-SIG_LEN = 4627
+SIG_LEN: int = 4627
 ```
 
-### chain_id
+Signature length in bytes.
 
-*function*
+### chain_id {#chain_id}
 
 ```python
 def chain_id(name: str) -> bytes
@@ -62,9 +60,7 @@ Derive a chain identifier from its full chain name.
 
 **Returns** The 48-byte domain-separated hash of the UTF-8 chain name.
 
-### network_of
-
-*function*
+### network_of {#network_of}
 
 ```python
 def network_of(name: str) -> str
@@ -78,13 +74,11 @@ Identify the address network class for a chain name.
 
 **Returns** `main`, `test`, or `dev`; main requires exactly `bombyx-mainnet`.
 
-**Raises**
+**Throws**
 
 - `BombyxError`: If the name does not identify a supported network class.
 
-### address_of_policy
-
-*function*
+### address_of_policy {#address_of_policy}
 
 ```python
 def address_of_policy(policy: bytes) -> bytes
@@ -98,13 +92,11 @@ Derive the raw address of a validated single-key or threshold spending policy.
 
 **Returns** The 32-byte domain-separated hash of the policy.
 
-**Raises**
+**Throws**
 
 - `BombyxError`: If the policy has an unsupported format, invalid key count or threshold, incorrect length, or non-increasing threshold keys.
 
-### address_to_text
-
-*function*
+### address_to_text {#address_to_text}
 
 ```python
 def address_to_text(net: str, addr: bytes) -> str
@@ -119,14 +111,12 @@ Encode a raw address as lowercase Bech32m text for a network.
 
 **Returns** Address text with the network prefix and checksum.
 
-**Raises**
+**Throws**
 
 - `BombyxError`: If the address is not exactly 32 bytes.
 - `KeyError`: If `net` is not a supported network class.
 
-### address_from_text
-
-*function*
+### address_from_text {#address_from_text}
 
 ```python
 def address_from_text(text: str) -> tuple[str, bytes]
@@ -140,13 +130,11 @@ Decode and validate Bech32m address text.
 
 **Returns** A pair containing the network class and the raw 32-byte address.
 
-**Raises**
+**Throws**
 
 - `BombyxError`: If the text has invalid characters, mixed case, length, separator, checksum, network prefix, version, or padding.
 
-### parse_address
-
-*function*
+### parse_address {#parse_address}
 
 ```python
 def parse_address(s: str, net: str) -> bytes
@@ -161,23 +149,13 @@ Parse a raw hexadecimal address or network-matching Bech32m address text.
 
 **Returns** The raw 32-byte address.
 
-**Raises**
+**Throws**
 
 - `BombyxError`: If address text is malformed or belongs to another network.
 
 ## Transactions
 
-### OUTPUT
-
-*constant*
-
-```python
-OUTPUT: tuple
-```
-
-### encode_tx
-
-*function*
+### encode_tx {#encode_tx}
 
 ```python
 def encode_tx(tx: dict) -> bytes
@@ -191,7 +169,7 @@ Encode a transaction dictionary, including all signing witnesses.
 
 **Returns** Canonical full transaction bytes, including the version byte.
 
-**Raises**
+**Throws**
 
 - `BombyxError`: If fields, ranges, witness formats, or size limits are invalid.
 
@@ -206,9 +184,7 @@ raw = encode_tx(tx)
 assert decode_tx(raw) == tx
 ```
 
-### encode_stripped
-
-*function*
+### encode_stripped {#encode_stripped}
 
 ```python
 def encode_stripped(tx: dict) -> bytes
@@ -222,13 +198,11 @@ Encode the transaction prefix used for its identifier and signing digest.
 
 **Returns** Versioned transaction bytes with all witnesses omitted.
 
-**Raises**
+**Throws**
 
 - `BombyxError`: If the full transaction, including its witnesses, fails encoding.
 
-### decode_tx
-
-*function*
+### decode_tx {#decode_tx}
 
 ```python
 def decode_tx(b: bytes | str) -> dict
@@ -244,13 +218,11 @@ Signature validity and multisignature key-index ordering are not checked.
 
 **Returns** A transaction dictionary with hexadecimal byte fields and decimal strings for unsigned 64-bit integers and amounts in atoms.
 
-**Raises**
+**Throws**
 
 - `BombyxError`: If the input has invalid hex, version, flags, tags, lengths, amounts, witness format, truncated data, or trailing bytes.
 
-### txid
-
-*function*
+### txid {#txid}
 
 ```python
 def txid(tx: dict) -> str
@@ -264,13 +236,11 @@ Compute the transaction identifier excluding witnesses.
 
 **Returns** The 48-byte transaction identifier as 96 lowercase hexadecimal characters.
 
-**Raises**
+**Throws**
 
 - `BombyxError`: If the transaction or its witnesses cannot be encoded.
 
-### wtxid
-
-*function*
+### wtxid {#wtxid}
 
 ```python
 def wtxid(tx: dict) -> str
@@ -284,13 +254,11 @@ Compute the transaction identifier including witnesses.
 
 **Returns** The 48-byte witness transaction identifier as lowercase hexadecimal text.
 
-**Raises**
+**Throws**
 
 - `BombyxError`: If the transaction or its witnesses cannot be encoded.
 
-### signed_inputs
-
-*function*
+### signed_inputs {#signed_inputs}
 
 ```python
 def signed_inputs(tx: dict) -> list
@@ -304,13 +272,11 @@ Select the transaction inputs that carry signing witnesses.
 
 **Returns** A new empty list for coinbase, the original `inputs` list for transfer, or the original `funding` list for other kinds; no validation is performed.
 
-**Raises**
+**Throws**
 
 - `KeyError`: If kind or the selected input field is missing.
 
-### encode_output
-
-*function*
+### encode_output {#encode_output}
 
 ```python
 def encode_output(o: dict) -> bytes
@@ -324,13 +290,11 @@ Encode a transaction output containing an amount and a lock.
 
 **Returns** Canonical output bytes without a transaction envelope.
 
-**Raises**
+**Throws**
 
 - `BombyxError`: If the output fields, lock, amount, or byte fields are invalid.
 
-### decode_output
-
-*function*
+### decode_output {#decode_output}
 
 ```python
 def decode_output(b: bytes | str) -> dict
@@ -344,13 +308,11 @@ Decode one transaction output and reject trailing bytes.
 
 **Returns** A dictionary with `value` as a decimal string in atoms and a decoded lock.
 
-**Raises**
+**Throws**
 
 - `BombyxError`: If hex, flags, lock tags, or amounts are invalid, or input is truncated or has trailing bytes.
 
-### sighash
-
-*function*
+### sighash {#sighash}
 
 ```python
 def sighash(chain: bytes, tx: dict, spent: list, index: int) -> bytes
@@ -367,64 +329,14 @@ Build the domain-separated digest signed by one transaction input.
 
 **Returns** A 48-byte digest binding the chain, stripped transaction, all spent outputs, and input index.
 
-**Raises**
+**Throws**
 
 - `BombyxError`: If counts differ, index is invalid, or encoding fails.
 - `KeyError`: If the transaction lacks kind or its signing-input field.
 
 ## Order authorizations
 
-### MAX_AMOUNT
-
-*constant*
-
-```python
-MAX_AMOUNT = 100000000000000000
-```
-
-### U64_MAX
-
-*constant*
-
-```python
-U64_MAX = 18446744073709551615
-```
-
-### AUTH
-
-*constant*
-
-```python
-AUTH: tuple
-```
-
-### PREV
-
-*constant*
-
-```python
-PREV: tuple
-```
-
-### TERMS
-
-*constant*
-
-```python
-TERMS: tuple
-```
-
-### AUTH_KINDS
-
-*constant*
-
-```python
-AUTH_KINDS: tuple
-```
-
-### order_id
-
-*function*
+### order_id {#order_id}
 
 ```python
 def order_id(terms: dict, first_input: dict) -> str
@@ -439,13 +351,11 @@ Derive the ID of an AI service order from its terms and first funding input.
 
 **Returns** The 48-byte order ID as lowercase hexadecimal.
 
-**Raises**
+**Throws**
 
 - `BombyxError`: If fields are missing, unexpected, malformed, or out of range.
 
-### encode_terms
-
-*function*
+### encode_terms {#encode_terms}
 
 ```python
 def encode_terms(t: dict) -> bytes
@@ -459,13 +369,11 @@ Encode the terms of an AI service order in canonical binary form.
 
 **Returns** Encoded terms as bytes.
 
-**Raises**
+**Throws**
 
 - `BombyxError`: If keys, encodings, or numeric ranges are invalid.
 
-### decode_terms
-
-*function*
+### decode_terms {#decode_terms}
 
 ```python
 def decode_terms(b: bytes) -> dict
@@ -479,13 +387,21 @@ Decode AI service order terms and reject trailing bytes.
 
 **Returns** Terms mapping with lowercase hex addresses, decimal-string amounts in atoms, and integer durations in blocks.
 
-**Raises**
+**Throws**
 
 - `BombyxError`: If input is truncated, has trailing bytes, or contains an amount exceeding `MAX_AMOUNT`.
 
-### auth_message
+### AUTH_KINDS {#AUTH_KINDS}
 
-*function*
+```python
+AUTH_KINDS: tuple[str, ...] = (
+    ('receipt', 'batch', 'close', 'start', 'avail', 'dispute', 'ruling')
+)
+```
+
+Supported authorization kinds: receipt, batch, close, start, avail, dispute, and ruling.
+
+### auth_message {#auth_message}
 
 ```python
 def auth_message(chain: bytes, order: str, kind: str, fields: dict) -> bytes
@@ -502,7 +418,7 @@ Compute the 48-byte digest signed by an AI service order authorization.
 
 **Returns** Domain-separated message digest as bytes, ready for a signer.
 
-**Raises**
+**Throws**
 
 - `BombyxError`: If kind, field names, field values, or order encoding are invalid. The chain ID length is not checked.
 
@@ -517,9 +433,7 @@ digest = auth_message(
 )
 ```
 
-### encode_auth
-
-*function*
+### encode_auth {#encode_auth}
 
 ```python
 def encode_auth(a: dict) -> bytes
@@ -533,13 +447,11 @@ Encode a single-key policy and signature as an order authorization.
 
 **Returns** Length-prefixed policy bytes followed by length-prefixed signature bytes.
 
-**Raises**
+**Throws**
 
 - `BombyxError`: If fields, hex, policy prefix, or lengths are invalid.
 
-### decode_auth
-
-*function*
+### decode_auth {#decode_auth}
 
 ```python
 def decode_auth(b: bytes | str) -> dict
@@ -553,13 +465,11 @@ Decode a single-key order authorization without verifying its signature.
 
 **Returns** Mapping with lowercase hex `policy` and `signature` fields.
 
-**Raises**
+**Throws**
 
 - `BombyxError`: If hex, policy prefix, lengths, or binary encoding are invalid, including truncated input or trailing bytes.
 
-### auth_signer
-
-*function*
+### auth_signer {#auth_signer}
 
 ```python
 def auth_signer(a: dict) -> str
@@ -573,20 +483,25 @@ Derive the address hash of an authorization's single-key policy.
 
 **Returns** The signer's 32-byte address hash as lowercase hexadecimal.
 
-**Raises**
+**Throws**
 
 - `KeyError`: If `policy` is missing.
 - `BombyxError`: If the policy hex, length, or prefix is invalid.
 
-### AuthFile
-
-*class*
+### AuthFile {#AuthFile}
 
 ```python
-class AuthFile
+AuthFile(kind: str, order: str, fields: dict, auth: dict)
 ```
 
 Hold an AI service order authorization and the fields it authorizes.
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `kind` | `str` | Authorization kind; construction does not validate it. |
+| `order` | `str` | ID of the authorized AI service order. |
+| `fields` | `dict` | Message fields, excluding kind, order, and auth. |
+| `auth` | `dict` | Policy and signature associated with the message. |
 
 **Parameters**
 
@@ -595,20 +510,7 @@ Hold an AI service order authorization and the fields it authorizes.
 - `fields`: Kind-specific string fields accepted by `auth_message`; amounts are decimal atoms.
 - `auth`: Mapping containing lowercase hex policy and signature.
 
-**Attributes**
-
-- `kind`: Authorization kind; construction does not validate it.
-- `order`: ID of the authorized AI service order.
-- `fields`: Message fields, excluding kind, order, and auth.
-- `auth`: Policy and signature associated with the message.
-
-#### AuthFile()
-
-```python
-AuthFile(kind: str, order: str, fields: dict, auth: dict) -> None
-```
-
-#### AuthFile.format
+#### AuthFile.format {#AuthFile.format}
 
 ```python
 def format() -> str
@@ -621,11 +523,11 @@ are emitted without message validation.
 
 **Returns** File contents with header, kind, order, sorted fields, and encoded auth.
 
-**Raises**
+**Throws**
 
 - `BombyxError`: If the authorization policy or signature cannot be encoded.
 
-#### AuthFile.check
+#### AuthFile.check {#AuthFile.check}
 
 ```python
 def check(chain: bytes, signer: str, order: str, kind: str, fields: dict) -> bytes
@@ -645,14 +547,12 @@ This checks policy ownership, not cryptographic signature validity.
 
 **Returns** The 48-byte digest for independent signature verification.
 
-**Raises**
+**Throws**
 
 - `BombyxError`: If kind, order, fields, or signer differ, or message or policy encoding is invalid.
 - `KeyError`: If this authorization has no policy.
 
-### parse_auth_file
-
-*function*
+### parse_auth_file {#parse_auth_file}
 
 ```python
 def parse_auth_file(text: str) -> AuthFile
@@ -666,15 +566,13 @@ Parse and validate a `bombyx-auth v1` authorization file.
 
 **Returns** An `AuthFile` with validated fields and authorization encoding; signature validity is not checked.
 
-**Raises**
+**Throws**
 
 - `BombyxError`: If the header, line format, key set, kind, values, order ID, policy, or signature encoding is invalid.
 
 ## Contracts
 
-### min_balance
-
-*function*
+### min_balance {#min_balance}
 
 ```python
 def min_balance(length: int) -> int
@@ -688,13 +586,11 @@ Calculate the storage deposit for an account data length.
 
 **Returns** Integer atoms equal to `(400 + length) * 1000`.
 
-**Raises**
+**Throws**
 
 - `BombyxError`: length is negative or not an integer.
 
-### deploy_deposit
-
-*function*
+### deploy_deposit {#deploy_deposit}
 
 ```python
 def deploy_deposit(code_len: int) -> int
@@ -708,37 +604,29 @@ Calculate the combined storage deposits for program code and its metadata.
 
 **Returns** Integer atoms for the code account and a 33-byte metadata account.
 
-**Raises**
+**Throws**
 
 - `BombyxError`: code_len is negative or not an integer.
 
-### IdlType
-
-*class*
+### IdlType {#IdlType}
 
 ```python
-class IdlType
+IdlType(t: str, n: int = 0)
 ```
 
 Describe an IDL value type and its encoded size constraint.
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `t` | `str` | IDL type name. |
+| `n` | `int` | Byte length constraint for `bytes` or `array`. |
 
 **Parameters**
 
 - `t`: Type name: `u8`, `u16`, `u32`, `u64`, `bool`, `id`, `bytes`, or `array`; construction does not validate the name.
 - `n`: Maximum byte length for `bytes` or exact byte length for `array`; ignored for other types.
 
-**Attributes**
-
-- `t`: IDL type name.
-- `n`: Byte length constraint for `bytes` or `array`.
-
-#### IdlType()
-
-```python
-IdlType(t: str, n: int = 0) -> None
-```
-
-#### IdlType.fixed_len
+#### IdlType.fixed_len {#IdlType.fixed_len}
 
 ```python
 def fixed_len() -> int | None
@@ -748,19 +636,33 @@ Return the encoded byte width when this type has a fixed size.
 
 **Returns** The fixed byte width, or `None` for a length-prefixed `bytes` value.
 
-**Raises**
+**Throws**
 
 - `KeyError`: If the type name is unsupported.
 
-### Idl
-
-*class*
+### Idl {#Idl}
 
 ```python
-class Idl
+Idl(
+    name: str,
+    version: str,
+    instructions: list,
+    events: list,
+    errors: list,
+    accounts: list = field(default_factory=list),
+)
 ```
 
 Hold a contract interface description without validating constructor inputs.
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `name` | `str` | Contract package name. |
+| `version` | `str` | Contract package version. |
+| `instructions` | `list` | Instructions and their account and argument definitions. |
+| `events` | `list` | Event topics and ordered field definitions. |
+| `errors` | `list` | Named program error codes. |
+| `accounts` | `list` | Account data layouts declared with `#[state]`. |
 
 **Parameters**
 
@@ -769,22 +671,9 @@ Hold a contract interface description without validating constructor inputs.
 - `instructions`: Instruction dictionaries with `tag`, `name`, `accounts` (name, writable, signer), and `args` (name, IdlType pairs).
 - `events`: Event dictionaries with `name`, hexadecimal `topic`, and `fields` (name, IdlType pairs).
 - `errors`: Program error dictionaries with `name` and integer `code`.
+- `accounts`: State dictionaries with `name`, `tag` (int or None), `trailing`, and `fields` (name, IdlType pairs); empty for format 1.
 
-**Attributes**
-
-- `name`: Contract package name.
-- `version`: Contract package version.
-- `instructions`: Instructions and their account and argument definitions.
-- `events`: Event topics and ordered field definitions.
-- `errors`: Named program error codes.
-
-#### Idl()
-
-```python
-Idl(name: str, version: str, instructions: list, events: list, errors: list) -> None
-```
-
-#### Idl.error_name
+#### Idl.error_name {#Idl.error_name}
 
 ```python
 def error_name(code: int) -> str | None
@@ -798,15 +687,13 @@ Find the first named program error with the given code.
 
 **Returns** The matching error name, or `None` when the code is absent.
 
-### parse_idl
-
-*function*
+### parse_idl {#parse_idl}
 
 ```python
 def parse_idl(text: str) -> Idl
 ```
 
-Parse and validate a version 1 contract IDL JSON document.
+Parse and validate a contract IDL JSON document in format 1 or 2.
 
 **Parameters**
 
@@ -814,7 +701,7 @@ Parse and validate a version 1 contract IDL JSON document.
 
 **Returns** An `Idl` with validated instructions, fixed-size events, and named errors.
 
-**Raises**
+**Throws**
 
 - `BombyxError`: If JSON, keys, types, names, lengths, tags, topics, error codes, or uniqueness constraints are invalid.
 
@@ -824,17 +711,15 @@ Parse and validate a version 1 contract IDL JSON document.
 from bombyx import encode_instruction, parse_idl
 
 idl = parse_idl('''{
-    "bombyx_idl": 1, "name": "counter", "version": "1.0.0",
+    "bombyx_idl": 2, "name": "counter", "version": "1.0.0",
     "instructions": [{"tag": 0, "name": "increment", "accounts": [],
                       "args": [{"name": "amount", "type": "u64"}]}],
-    "events": [], "errors": []
+    "accounts": [], "events": [], "errors": []
 }''')
 data = encode_instruction(idl, "increment", {"amount": "1"})
 ```
 
-### encode_instruction
-
-*function*
+### encode_instruction {#encode_instruction}
 
 ```python
 def encode_instruction(idl: Idl, ix: str, args: dict, network: str | None = None) -> bytes
@@ -851,13 +736,29 @@ Encode an instruction tag followed by its arguments in IDL order.
 
 **Returns** Instruction data bytes, starting with the one-byte tag.
 
-**Raises**
+**Throws**
 
 - `BombyxError`: If the instruction or argument names are unknown, arguments are missing, or a value has an invalid type, range, size, or address.
 
-### decode_event
+### decode_account {#decode_account}
 
-*function*
+```python
+def decode_account(idl: Idl, data: bytes) -> dict | None
+```
+
+Decode account data by the IDL state layout it matches.
+
+A single tagged layout whose type byte matches wins; otherwise exactly one
+untagged layout must match the length.
+
+**Parameters**
+
+- `idl`: Validated interface containing account layouts.
+- `data`: Raw account data.
+
+**Returns** A dictionary with the state `name` and ordered `fields` pairs. Integers are decimal strings, booleans are `true`/`false`, IDs and arrays are hex, and bytes are `text:` or `hex:`. Returns `None` if no single layout matches.
+
+### decode_event {#decode_event}
 
 ```python
 def decode_event(idl: Idl, log: bytes) -> dict | None
@@ -872,9 +773,7 @@ Decode a recognized contract event log into named string values.
 
 **Returns** A dictionary with `name` and ordered `fields` pairs. Integers are decimal strings, booleans are `true`/`false`, and other values are hex. Returns `None` for an unrecognized prefix or topic, wrong data length, or invalid boolean byte.
 
-### loader_id
-
-*function*
+### loader_id {#loader_id}
 
 ```python
 def loader_id() -> str
@@ -882,9 +781,7 @@ def loader_id() -> str
 
 Return the contract loader's 32-byte identifier as lowercase hex.
 
-### program_meta_id
-
-*function*
+### program_meta_id {#program_meta_id}
 
 ```python
 def program_meta_id(program: str) -> str
@@ -898,13 +795,11 @@ Derive the metadata account identifier for a program.
 
 **Returns** The metadata account identifier as 64 lowercase hexadecimal digits.
 
-**Raises**
+**Throws**
 
 - `BombyxError`: If the program identifier is not valid 32-byte lowercase hex.
 
-### program_id
-
-*function*
+### program_id {#program_id}
 
 ```python
 def program_id(txid: str, index: int) -> str
@@ -919,13 +814,11 @@ Derive a program identifier from its deployment transaction and index.
 
 **Returns** The program identifier as 64 lowercase hexadecimal digits.
 
-**Raises**
+**Throws**
 
 - `BombyxError`: If the transaction identifier or index is invalid.
 
-### encode_seeds
-
-*function*
+### encode_seeds {#encode_seeds}
 
 ```python
 def encode_seeds(seeds: list) -> bytes
@@ -939,13 +832,11 @@ Encode an ordered list of seeds with one-byte count and length prefixes.
 
 **Returns** Encoded seed bytes, including the count even for an empty list.
 
-**Raises**
+**Throws**
 
 - `BombyxError`: If there are too many seeds or a seed exceeds 32 bytes.
 
-### decode_seeds
-
-*function*
+### decode_seeds {#decode_seeds}
 
 ```python
 def decode_seeds(b: bytes) -> list
@@ -959,13 +850,11 @@ Decode one complete length-prefixed seed list.
 
 **Returns** A list of seed byte strings in encoded order.
 
-**Raises**
+**Throws**
 
 - `BombyxError`: If the input is empty, truncated, has trailing bytes, contains more than 16 seeds, or contains a seed longer than 32 bytes.
 
-### pda
-
-*function*
+### pda {#pda}
 
 ```python
 def pda(program: str, seeds: list) -> str
@@ -980,21 +869,41 @@ Derive a program-derived account identifier from ordered seeds.
 
 **Returns** The account identifier as 64 lowercase hexadecimal digits.
 
-**Raises**
+**Throws**
 
 - `BombyxError`: If the program identifier or seed count or lengths are invalid.
 
 ## Verification
 
-### Checked
-
-*class*
+### Checked {#Checked}
 
 ```python
-class Checked
+Checked(
+    tx: dict,
+    txid: str,
+    spent: list,
+    inputs_total: int,
+    paid: int,
+    locked: int,
+    change: int,
+    change_address: str | None,
+    fee: int,
+)
 ```
 
 Hold a decoded transaction and the accounting derived by an intent check.
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `tx` | `dict` | Decoded transaction, with encoded amounts as decimal atom strings. |
+| `txid` | `str` | Recomputed transaction identifier. |
+| `spent` | `list` | Decoded spent outputs used for the check. |
+| `inputs_total` | `int` | Total input value in integer atoms. |
+| `paid` | `int` | Integer atoms paid to the intended recipient. |
+| `locked` | `int` | Integer atoms reserved for contract storage deposits. |
+| `change` | `int` | Integer atoms returned as change. |
+| `change_address` | `str \| None` | Change destination; ownership is not checked here. |
+| `fee` | `int` | Calculated transaction fee in integer atoms. |
 
 **Parameters**
 
@@ -1008,27 +917,7 @@ Hold a decoded transaction and the accounting derived by an intent check.
 - `change_address`: Raw hexadecimal change address, or `None` without change.
 - `fee`: Input total minus outputs and deposits, in integer atoms.
 
-**Attributes**
-
-- `tx`: Decoded transaction, with encoded amounts as decimal atom strings.
-- `txid`: Recomputed transaction identifier.
-- `spent`: Decoded spent outputs used for the check.
-- `inputs_total`: Total input value in integer atoms.
-- `paid`: Integer atoms paid to the intended recipient.
-- `locked`: Integer atoms reserved for contract storage deposits.
-- `change`: Integer atoms returned as change.
-- `change_address`: Change destination; ownership is not checked here.
-- `fee`: Calculated transaction fee in integer atoms.
-
-#### Checked()
-
-```python
-Checked(tx: dict, txid: str, spent: list, inputs_total: int, paid: int, locked: int, change: int, change_address: str | None, fee: int) -> None
-```
-
-### check_payment
-
-*function*
+### check_payment {#check_payment}
 
 ```python
 def check_payment(p: dict, to: str, amount: int, max_fee: int | None = None) -> Checked
@@ -1045,17 +934,24 @@ Check that a prepared transfer pays the requested amount to one recipient.
 
 **Returns** Decoded transaction and accounting; other outputs may pay one change address, whose ownership is not checked.
 
-**Raises**
+**Throws**
 
 - `BombyxError`: If encoding, transaction kind or identifier, supplied spent outputs, recipient total, output locks, or accounting do not match, or the calculated fee exceeds `max_fee`.
 - `KeyError`: If required preparation or transaction fields are absent.
 
-### check_call
-
-*function*
+### check_call {#check_call}
 
 ```python
-def check_call(p: dict, program: str, accounts: list, data: str, deposit: dict | None = None, fuel_limit: int | None = None, fuel_price: int | None = None, max_fee: int | None = None) -> Checked
+def check_call(
+    p: dict,
+    program: str,
+    accounts: list,
+    data: str,
+    deposit: dict | None = None,
+    fuel_limit: int | None = None,
+    fuel_price: int | None = None,
+    max_fee: int | None = None,
+) -> Checked
 ```
 
 Check that a prepared contract call matches the requested call and deposit.
@@ -1073,14 +969,12 @@ Check that a prepared contract call matches the requested call and deposit.
 
 **Returns** Decoded transaction and accounting with the deposit recorded as locked; outputs may pay one change address, whose ownership is not checked.
 
-**Raises**
+**Throws**
 
 - `BombyxError`: If encoding, transaction identity, supplied spent outputs, call fields, deposit, output locks, or accounting do not match, or the calculated fee exceeds `max_fee`.
 - `KeyError`: If required preparation, account, or deposit fields are absent.
 
-### check_deploy
-
-*function*
+### check_deploy {#check_deploy}
 
 ```python
 def check_deploy(p: dict, code: str, max_fee: int | None = None) -> Checked
@@ -1096,16 +990,14 @@ Check that a prepared deployment contains the requested program code.
 
 **Returns** Decoded transaction and accounting, with code and metadata storage deposits recorded as locked. Outputs may pay one change address, whose ownership is not checked.
 
-**Raises**
+**Throws**
 
 - `BombyxError`: If encoding, transaction identity, supplied spent outputs, code, output locks, or accounting do not match, or the calculated fee exceeds `max_fee`.
 - `KeyError`: If required preparation or transaction fields are absent.
 
 ## Node RPC
 
-### RpcError
-
-*class*
+### RpcError {#RpcError}
 
 ```python
 class RpcError(Exception)
@@ -1113,16 +1005,10 @@ class RpcError(Exception)
 
 Represent an error returned by node RPC.
 
-**Attributes**
-
-- `code`: Numeric JSON-RPC error code.
-- `message`: Error description from the node or local response validation.
-- `data`: Optional error details.
-
-#### RpcError()
+#### RpcError() {#RpcError.constructor}
 
 ```python
-RpcError(code: int, message: str, data=None)
+RpcError(code: int, message: str, data: object = None)
 ```
 
 Create a node RPC error.
@@ -1133,9 +1019,13 @@ Create a node RPC error.
 - `message`: Human-readable description.
 - `data`: Optional error details.
 
-### read_cookie
+**Attributes**
 
-*function*
+- `code`: Numeric JSON-RPC error code.
+- `message`: Error description from the node or local response validation.
+- `data`: Optional error details.
+
+### read_cookie {#read_cookie}
 
 ```python
 def read_cookie(path: str) -> tuple[str, str]
@@ -1149,15 +1039,55 @@ Read node RPC credentials from a UTF-8 cookie file.
 
 **Returns** A (username, password) pair with surrounding file whitespace removed.
 
-**Raises**
+**Throws**
 
 - `BombyxError`: A colon, username, or password is missing.
 - `OSError`: The file cannot be read.
 - `UnicodeDecodeError`: The file is not UTF-8.
 
-### NodeRpc
+### local_node_cookie {#local_node_cookie}
 
-*class*
+```python
+def local_node_cookie(port: int = 18545) -> str
+```
+
+Return the cookie file that `reel node` writes for its RPC port.
+
+**Parameters**
+
+- `port`: RPC port of the local node; `reel node` uses 18545.
+
+**Returns** `$XDG_CACHE_HOME/bombyx/reel/rpc-<port>.cookie` when `XDG_CACHE_HOME` is absolute, otherwise the same path under `~/Library/Caches` on macOS or `~/.cache` elsewhere.
+
+### local_node {#local_node}
+
+```python
+def local_node(port: int = 18545, timeout: float = 30.0) -> NodeRpc
+```
+
+Create a client for the local devnet started by `reel node`.
+
+**Parameters**
+
+- `port`: RPC port of the local node; `reel node` uses 18545.
+- `timeout`: HTTP and WebSocket connection timeout in seconds.
+
+**Returns** A client for `http://127.0.0.1:<port>` authenticated with the node's cookie. Creating it does not contact the node.
+
+**Throws**
+
+- `FileNotFoundError`: No `reel node` cookie exists for that port.
+- `BombyxError`: The cookie is malformed.
+
+**Example**
+
+```python
+from bombyx import local_node
+
+height = local_node().getinfo()["height"]
+```
+
+### NodeRpc {#NodeRpc}
 
 ```python
 class NodeRpc
@@ -1166,13 +1096,6 @@ class NodeRpc
 Call node RPC methods and create WebSocket subscriptions.
 
 Amounts in JSON results are decimal atom strings; 1 BOMX = 100 000 000 atoms. Convenience methods return the node result without additional validation unless stated.
-
-**Attributes**
-
-- `url`: Normalized HTTP endpoint with a trailing slash.
-- `host`: Host used for WebSocket connections.
-- `port`: TCP port used for WebSocket connections.
-- `timeout`: HTTP and WebSocket connection timeout in seconds.
 
 **Example**
 
@@ -1183,33 +1106,47 @@ rpc = NodeRpc("http://127.0.0.1:18911", cookie_file="node.cookie")
 height = rpc.getinfo()["height"]
 ```
 
-#### NodeRpc()
+#### NodeRpc() {#NodeRpc.constructor}
 
 ```python
-NodeRpc(url: str, user: str | None = None, password: str | None = None, cookie_file: str | None = None, timeout: float = 30.0)
+NodeRpc(
+    url: str,
+    user: str | None = None,
+    password: str | None = None,
+    cookie_file: str | None = None,
+    timeout: float = 30.0,
+)
 ```
 
 Configure a node RPC client without connecting.
 
 **Parameters**
 
-- `url`: HTTP endpoint; HTTPS is not supported.
+- `url`: HTTP or HTTPS endpoint.
 - `user`: Optional HTTP Basic authentication username.
 - `password`: Password paired with user.
 - `cookie_file`: Optional credential file, mutually exclusive with user/password.
 - `timeout`: HTTP and WebSocket connection timeout in seconds.
 
-**Raises**
+**Throws**
 
 - `ValueError`: The URL is invalid or both credential forms are supplied.
 - `BombyxError`: The cookie has missing credentials.
 - `OSError`: The cookie file cannot be read.
 - `UnicodeDecodeError`: The cookie file is not UTF-8.
 
-#### NodeRpc.call
+**Attributes**
+
+- `url`: Normalized HTTP endpoint with a trailing slash.
+- `tls`: Whether the connection uses TLS.
+- `host`: Host used for WebSocket connections.
+- `port`: TCP port used for WebSocket connections.
+- `timeout`: HTTP and WebSocket connection timeout in seconds.
+
+#### NodeRpc.call {#NodeRpc.call}
 
 ```python
-def call(method: str, params: list | dict | None = None)
+def call(method: str, params: list | dict | None = None) -> object
 ```
 
 Call one node RPC method.
@@ -1221,7 +1158,7 @@ Call one node RPC method.
 
 **Returns** The decoded JSON result, or None if the result field is absent.
 
-**Raises**
+**Throws**
 
 - `RpcError`: The node rejects the request or returns a malformed RPC response.
 - `ApiError`: The HTTP request is rejected.
@@ -1229,7 +1166,7 @@ Call one node RPC method.
 - `ValueError`: The response is not valid JSON.
 - `TypeError`: Parameters cannot be serialized as JSON.
 
-#### NodeRpc.batch
+#### NodeRpc.batch {#NodeRpc.batch}
 
 ```python
 def batch(calls: list) -> list
@@ -1243,7 +1180,7 @@ Execute 1 to 50 node RPC calls in one HTTP request.
 
 **Returns** Results in input order; individual errors and missing replies are RpcError objects.
 
-**Raises**
+**Throws**
 
 - `ValueError`: Batch size is outside 1..50, a pair is malformed, or JSON decoding fails.
 - `RpcError`: The server rejects the entire batch or returns a single response.
@@ -1251,7 +1188,7 @@ Execute 1 to 50 node RPC calls in one HTTP request.
 - `OSError`: The connection fails or times out.
 - `TypeError`: Parameters cannot be serialized or the response is not iterable.
 
-#### NodeRpc.websocket
+#### NodeRpc.websocket {#NodeRpc.websocket}
 
 ```python
 def websocket(timeout: float | None = None) -> RpcSocket
@@ -1265,13 +1202,13 @@ Open a WebSocket for node RPC calls and subscriptions.
 
 **Returns** An open RpcSocket; close it when finished or use it as a context manager.
 
-**Raises**
+**Throws**
 
 - `ApiError`: The server refuses the WebSocket upgrade.
 - `WsClosed`: The opening handshake is invalid.
 - `OSError`: Connecting or completing the handshake fails or times out.
 
-#### NodeRpc.subscribe
+#### NodeRpc.subscribe {#NodeRpc.subscribe}
 
 ```python
 def subscribe(topic: str, timeout: float | None = None) -> Subscription
@@ -1286,7 +1223,7 @@ Open a dedicated WebSocket and subscribe to a topic.
 
 **Returns** A Subscription that closes its connection when closed.
 
-**Raises**
+**Throws**
 
 - `RpcError`: The node rejects the request or returns a malformed RPC response.
 - `WsClosed`: The connection closes or a WebSocket protocol check fails.
@@ -1294,44 +1231,44 @@ Open a dedicated WebSocket and subscribe to a topic.
 - `ValueError`: The response is not valid JSON.
 - `ApiError`: The server refuses the WebSocket upgrade.
 
-#### NodeRpc.getinfo
+#### NodeRpc.getinfo {#NodeRpc.getinfo}
 
 ```python
-def getinfo()
+def getinfo() -> dict
 ```
 
 Fetch node and chain status.
 
 **Returns** Network, ledger and mining heights of the tip, the latest final ledger height, peer, and mempool status.
 
-**Raises**
+**Throws**
 
 - `RpcError`: The node rejects the request or returns a malformed RPC response.
 - `ApiError`: The HTTP request is rejected.
 - `OSError`: The connection fails or times out.
 - `ValueError`: The response is not valid JSON.
 
-#### NodeRpc.getpeers
+#### NodeRpc.getpeers {#NodeRpc.getpeers}
 
 ```python
-def getpeers()
+def getpeers() -> dict
 ```
 
 Fetch peer connection information.
 
 **Returns** The node peer list and address-book statistics.
 
-**Raises**
+**Throws**
 
 - `RpcError`: The node rejects the request or returns a malformed RPC response.
 - `ApiError`: The HTTP request is rejected.
 - `OSError`: The connection fails or times out.
 - `ValueError`: The response is not valid JSON.
 
-#### NodeRpc.getblockhash
+#### NodeRpc.getblockhash {#NodeRpc.getblockhash}
 
 ```python
-def getblockhash(height: int)
+def getblockhash(height: int) -> str | None
 ```
 
 Find a best-chain block ID by height.
@@ -1342,17 +1279,17 @@ Find a best-chain block ID by height.
 
 **Returns** The hexadecimal block ID, or None if absent.
 
-**Raises**
+**Throws**
 
 - `RpcError`: The node rejects the request or returns a malformed RPC response.
 - `ApiError`: The HTTP request is rejected.
 - `OSError`: The connection fails or times out.
 - `ValueError`: The response is not valid JSON.
 
-#### NodeRpc.getseat
+#### NodeRpc.getseat {#NodeRpc.getseat}
 
 ```python
-def getseat(mining_height: int)
+def getseat(mining_height: int) -> dict | None
 ```
 
 Fetch the seat of the best-chain mining block at a mining height.
@@ -1363,17 +1300,17 @@ Fetch the seat of the best-chain mining block at a mining height.
 
 **Returns** The mining block ID, mining height, and status `pending`, `paid`, or `burned`; None if absent. The status is decided when the reward settles, 500 mining blocks later.
 
-**Raises**
+**Throws**
 
 - `RpcError`: The node rejects the request or returns a malformed RPC response.
 - `ApiError`: The HTTP request is rejected.
 - `OSError`: The connection fails or times out.
 - `ValueError`: The response is not valid JSON.
 
-#### NodeRpc.getsettlement
+#### NodeRpc.getsettlement {#NodeRpc.getsettlement}
 
 ```python
-def getsettlement(block)
+def getsettlement(block: int | str) -> list[dict] | None
 ```
 
 List the seats a best-chain ledger block settles, in ascending mining height.
@@ -1384,17 +1321,17 @@ List the seats a best-chain ledger block settles, in ascending mining height.
 
 **Returns** Settled seats with status, reward and fees in decimal atoms, and the outputs this block creates; None if the block is not on the best chain.
 
-**Raises**
+**Throws**
 
 - `RpcError`: The node rejects the request or returns a malformed RPC response.
 - `ApiError`: The HTTP request is rejected.
 - `OSError`: The connection fails or times out.
 - `ValueError`: The response is not valid JSON.
 
-#### NodeRpc.getblock
+#### NodeRpc.getblock {#NodeRpc.getblock}
 
 ```python
-def getblock(block, verbosity: int = 1)
+def getblock(block: int | str, verbosity: int = 1) -> str | dict | None
 ```
 
 Fetch an encoded block or its decoded summary.
@@ -1406,17 +1343,17 @@ Fetch an encoded block or its decoded summary.
 
 **Returns** Block hex or a summary dictionary with ledger and mining heights, finality, included mining blocks, and transaction IDs (mining-block coinbases first), or None if absent.
 
-**Raises**
+**Throws**
 
 - `RpcError`: The node rejects the request or returns a malformed RPC response.
 - `ApiError`: The HTTP request is rejected.
 - `OSError`: The connection fails or times out.
 - `ValueError`: The response is not valid JSON.
 
-#### NodeRpc.getblockheader
+#### NodeRpc.getblockheader {#NodeRpc.getblockheader}
 
 ```python
-def getblockheader(block)
+def getblockheader(block: int | str) -> dict | None
 ```
 
 Fetch a block header.
@@ -1427,17 +1364,17 @@ Fetch a block header.
 
 **Returns** A header dictionary with chain position, finality, and encoded hex, or None if absent.
 
-**Raises**
+**Throws**
 
 - `RpcError`: The node rejects the request or returns a malformed RPC response.
 - `ApiError`: The HTTP request is rejected.
 - `OSError`: The connection fails or times out.
 - `ValueError`: The response is not valid JSON.
 
-#### NodeRpc.gettx
+#### NodeRpc.gettx {#NodeRpc.gettx}
 
 ```python
-def gettx(txid: str)
+def gettx(txid: str) -> dict | None
 ```
 
 Fetch a transaction from the best-chain index.
@@ -1448,17 +1385,17 @@ Fetch a transaction from the best-chain index.
 
 **Returns** Transaction hex, ledger and mining heights, block, position, and `final`, or None if absent.
 
-**Raises**
+**Throws**
 
 - `RpcError`: The node rejects the request or returns a malformed RPC response.
 - `ApiError`: The HTTP request is rejected.
 - `OSError`: The connection fails or times out.
 - `ValueError`: The response is not valid JSON.
 
-#### NodeRpc.txstatus
+#### NodeRpc.txstatus {#NodeRpc.txstatus}
 
 ```python
-def txstatus(txid: str, hex: str | None = None)
+def txstatus(txid: str, hex: str | None = None) -> dict
 ```
 
 Query transaction confirmation or mempool status.
@@ -1470,17 +1407,17 @@ Query transaction confirmation or mempool status.
 
 **Returns** A status dictionary; `confirmed` includes `height`, `final`, and `block`. Without hex an unlocated transaction is unknown.
 
-**Raises**
+**Throws**
 
 - `RpcError`: The node rejects the request or returns a malformed RPC response.
 - `ApiError`: The HTTP request is rejected.
 - `OSError`: The connection fails or times out.
 - `ValueError`: The response is not valid JSON.
 
-#### NodeRpc.getutxos
+#### NodeRpc.getutxos {#NodeRpc.getutxos}
 
 ```python
-def getutxos(address: str)
+def getutxos(address: str) -> list[dict]
 ```
 
 List unspent payment outputs for an address.
@@ -1491,17 +1428,17 @@ List unspent payment outputs for an address.
 
 **Returns** Spendable output dictionaries with decimal atom amounts and mining heights; unsettled rewards are not included (see `getseat`).
 
-**Raises**
+**Throws**
 
 - `RpcError`: The node rejects the request or returns a malformed RPC response.
 - `ApiError`: The HTTP request is rejected.
 - `OSError`: The connection fails or times out.
 - `ValueError`: The response is not valid JSON.
 
-#### NodeRpc.getaddresstxs
+#### NodeRpc.getaddresstxs {#NodeRpc.getaddresstxs}
 
 ```python
-def getaddresstxs(address: str, before: str | None = None, limit: int = 50)
+def getaddresstxs(address: str, before: str | None = None, limit: int = 50) -> dict
 ```
 
 Page through best-chain transactions involving an address.
@@ -1514,17 +1451,17 @@ Page through best-chain transactions involving an address.
 
 **Returns** A dictionary containing txs and the next cursor; excludes the mempool.
 
-**Raises**
+**Throws**
 
 - `RpcError`: The node rejects the request or returns a malformed RPC response.
 - `ApiError`: The HTTP request is rejected.
 - `OSError`: The connection fails or times out.
 - `ValueError`: The response is not valid JSON.
 
-#### NodeRpc.addressesused
+#### NodeRpc.addressesused {#NodeRpc.addressesused}
 
 ```python
-def addressesused(addresses: list)
+def addressesused(addresses: list) -> list[bool]
 ```
 
 Check which addresses have best-chain payment history.
@@ -1535,14 +1472,14 @@ Check which addresses have best-chain payment history.
 
 **Returns** Boolean values in input order, including True for fully spent addresses.
 
-**Raises**
+**Throws**
 
 - `RpcError`: The node rejects the request or returns a malformed RPC response.
 - `ApiError`: The HTTP request is rejected.
 - `OSError`: The connection fails or times out.
 - `ValueError`: The response is not valid JSON.
 
-#### NodeRpc.sendrawtx
+#### NodeRpc.sendrawtx {#NodeRpc.sendrawtx}
 
 ```python
 def sendrawtx(hex: str) -> str
@@ -1556,7 +1493,7 @@ Submit a transaction and verify the transaction ID returned by the node.
 
 **Returns** The transaction ID as 96 lowercase hexadecimal digits.
 
-**Raises**
+**Throws**
 
 - `RpcError`: The node rejects the request or returns a malformed RPC response.
 - `ApiError`: The HTTP request is rejected.
@@ -1564,10 +1501,10 @@ Submit a transaction and verify the transaction ID returned by the node.
 - `ValueError`: The response is not valid JSON.
 - `BombyxError`: Transaction decoding fails or the returned transaction ID differs.
 
-#### NodeRpc.testtx
+#### NodeRpc.testtx {#NodeRpc.testtx}
 
 ```python
-def testtx(hex: str)
+def testtx(hex: str) -> dict
 ```
 
 Validate a transaction through the node without broadcasting it.
@@ -1578,17 +1515,17 @@ Validate a transaction through the node without broadcasting it.
 
 **Returns** A dictionary with ok and either fee/size information or an error description.
 
-**Raises**
+**Throws**
 
 - `RpcError`: The node rejects the request or returns a malformed RPC response.
 - `ApiError`: The HTTP request is rejected.
 - `OSError`: The connection fails or times out.
 - `ValueError`: The response is not valid JSON.
 
-#### NodeRpc.estimatefee
+#### NodeRpc.estimatefee {#NodeRpc.estimatefee}
 
 ```python
-def estimatefee(target_blocks: int = 6)
+def estimatefee(target_blocks: int = 6) -> dict
 ```
 
 Request an estimated transaction fee rate.
@@ -1599,34 +1536,34 @@ Request an estimated transaction fee rate.
 
 **Returns** A dictionary containing atoms_per_byte and the number of sampled blocks.
 
-**Raises**
+**Throws**
 
 - `RpcError`: The node rejects the request or returns a malformed RPC response.
 - `ApiError`: The HTTP request is rejected.
 - `OSError`: The connection fails or times out.
 - `ValueError`: The response is not valid JSON.
 
-#### NodeRpc.getmempool
+#### NodeRpc.getmempool {#NodeRpc.getmempool}
 
 ```python
-def getmempool()
+def getmempool() -> list[str]
 ```
 
 List transaction IDs in the node mempool.
 
 **Returns** A list of hexadecimal transaction IDs.
 
-**Raises**
+**Throws**
 
 - `RpcError`: The node rejects the request or returns a malformed RPC response.
 - `ApiError`: The HTTP request is rejected.
 - `OSError`: The connection fails or times out.
 - `ValueError`: The response is not valid JSON.
 
-#### NodeRpc.getmempooltx
+#### NodeRpc.getmempooltx {#NodeRpc.getmempooltx}
 
 ```python
-def getmempooltx(txid: str)
+def getmempooltx(txid: str) -> str | None
 ```
 
 Fetch an encoded transaction from the mempool.
@@ -1637,17 +1574,17 @@ Fetch an encoded transaction from the mempool.
 
 **Returns** Transaction hex, or None if absent.
 
-**Raises**
+**Throws**
 
 - `RpcError`: The node rejects the request or returns a malformed RPC response.
 - `ApiError`: The HTTP request is rejected.
 - `OSError`: The connection fails or times out.
 - `ValueError`: The response is not valid JSON.
 
-#### NodeRpc.getorder
+#### NodeRpc.getorder {#NodeRpc.getorder}
 
 ```python
-def getorder(order_id: str)
+def getorder(order_id: str) -> dict
 ```
 
 Fetch the current escrow and bond for an AI service order.
@@ -1658,17 +1595,17 @@ Fetch the current escrow and bond for an AI service order.
 
 **Returns** Mining height, escrow, bond, and mempool-spend status; output hex is not decoded.
 
-**Raises**
+**Throws**
 
 - `RpcError`: The node rejects the request or returns a malformed RPC response.
 - `ApiError`: The HTTP request is rejected.
 - `OSError`: The connection fails or times out.
 - `ValueError`: The response is not valid JSON.
 
-#### NodeRpc.getordersof
+#### NodeRpc.getordersof {#NodeRpc.getordersof}
 
 ```python
-def getordersof(address: str)
+def getordersof(address: str) -> dict
 ```
 
 List unsettled AI service orders involving an address.
@@ -1679,17 +1616,17 @@ List unsettled AI service orders involving an address.
 
 **Returns** The tip mining height and orders with roles and escrow details.
 
-**Raises**
+**Throws**
 
 - `RpcError`: The node rejects the request or returns a malformed RPC response.
 - `ApiError`: The HTTP request is rejected.
 - `OSError`: The connection fails or times out.
 - `ValueError`: The response is not valid JSON.
 
-#### NodeRpc.getaccount
+#### NodeRpc.getaccount {#NodeRpc.getaccount}
 
 ```python
-def getaccount(id: str)
+def getaccount(id: str) -> dict | None
 ```
 
 Fetch a contract account.
@@ -1700,17 +1637,57 @@ Fetch a contract account.
 
 **Returns** Ownership, balance in decimal atoms, executable flag, and data hex, or None.
 
-**Raises**
+**Throws**
 
 - `RpcError`: The node rejects the request or returns a malformed RPC response.
 - `ApiError`: The HTTP request is rejected.
 - `OSError`: The connection fails or times out.
 - `ValueError`: The response is not valid JSON.
 
-#### NodeRpc.getreceipts
+#### NodeRpc.program_idl {#NodeRpc.program_idl}
 
 ```python
-def getreceipts(block_id: str)
+def program_idl(program: str) -> Idl | None
+```
+
+Fetch the IDL registered for a program.
+
+**Parameters**
+
+- `program`: Program ID as 64 hexadecimal digits.
+
+**Returns** The parsed Idl, or None if the program has no registered IDL.
+
+**Throws**
+
+- `BombyxError`: The registered IDL is invalid.
+
+#### NodeRpc.fetch_account {#NodeRpc.fetch_account}
+
+```python
+def fetch_account(id: str, idl: Idl | None = None) -> dict | None
+```
+
+Fetch an account and decode its data with the owning program's IDL.
+
+**Parameters**
+
+- `id`: Account ID as 64 hexadecimal digits.
+- `idl`: Idl to decode with; defaults to the one registered for the owner.
+
+**Returns** The getaccount result with `state` set to the decoded data (None when no layout matches), or None if the account does not exist.
+
+**Example**
+
+```python
+counter = rpc.fetch_account(counter_id)
+print(counter["state"]["fields"])  # [["owner", "…"], ["value", "5"]]
+```
+
+#### NodeRpc.getreceipts {#NodeRpc.getreceipts}
+
+```python
+def getreceipts(block_id: str) -> list[dict] | None
 ```
 
 Fetch contract execution receipts for a best-chain block.
@@ -1721,17 +1698,24 @@ Fetch contract execution receipts for a best-chain block.
 
 **Returns** Execution results and logs, or None outside the best chain.
 
-**Raises**
+**Throws**
 
 - `RpcError`: The node rejects the request or returns a malformed RPC response.
 - `ApiError`: The HTTP request is rejected.
 - `OSError`: The connection fails or times out.
 - `ValueError`: The response is not valid JSON.
 
-#### NodeRpc.simulatecall
+#### NodeRpc.simulatecall {#NodeRpc.simulatecall}
 
 ```python
-def simulatecall(program: str, accounts: list, data_hex: str, fuel: int, deposit: dict | None = None, signers: list | None = None)
+def simulatecall(
+    program: str,
+    accounts: list,
+    data_hex: str,
+    fuel: int,
+    deposit: dict | None = None,
+    signers: list | None = None,
+) -> dict
 ```
 
 Simulate a contract call without submitting a transaction.
@@ -1747,7 +1731,7 @@ Simulate a contract call without submitting a transaction.
 
 **Returns** Execution results, logs, appended outputs, and changed accounts.
 
-**Raises**
+**Throws**
 
 - `RpcError`: The node rejects the request or returns a malformed RPC response.
 - `ApiError`: The HTTP request is rejected.
@@ -1755,10 +1739,10 @@ Simulate a contract call without submitting a transaction.
 - `ValueError`: The response is not valid JSON.
 - `KeyError`: deposit has no amount field.
 
-#### NodeRpc.gettemplate
+#### NodeRpc.gettemplate {#NodeRpc.gettemplate}
 
 ```python
-def gettemplate(payee: str)
+def gettemplate(payee: str) -> dict
 ```
 
 Request a mining template paying rewards to an address.
@@ -1769,17 +1753,17 @@ Request a mining template paying rewards to an address.
 
 **Returns** Template ID, mining height, header hex, reward in decimal atoms, anchor, and vote key.
 
-**Raises**
+**Throws**
 
 - `RpcError`: The node rejects the request or returns a malformed RPC response.
 - `ApiError`: The HTTP request is rejected.
 - `OSError`: The connection fails or times out.
 - `ValueError`: The response is not valid JSON.
 
-#### NodeRpc.submitwork
+#### NodeRpc.submitwork {#NodeRpc.submitwork}
 
 ```python
-def submitwork(header_hex: str, cert_version: int, cert_hex: str)
+def submitwork(header_hex: str, cert_version: int, cert_hex: str) -> dict
 ```
 
 Submit a mined header and certificate to the node.
@@ -1792,17 +1776,17 @@ Submit a mined header and certificate to the node.
 
 **Returns** Mining block ID and result `accepted` or `already_known`; the ID is not recomputed locally.
 
-**Raises**
+**Throws**
 
 - `RpcError`: The node rejects the request or returns a malformed RPC response.
 - `ApiError`: The HTTP request is rejected.
 - `OSError`: The connection fails or times out.
 - `ValueError`: The response is not valid JSON.
 
-#### NodeRpc.validateaddress
+#### NodeRpc.validateaddress {#NodeRpc.validateaddress}
 
 ```python
-def validateaddress(s: str)
+def validateaddress(s: str) -> dict
 ```
 
 Ask the node whether an address is valid for its network.
@@ -1813,17 +1797,17 @@ Ask the node whether an address is valid for its network.
 
 **Returns** A dictionary with valid and any available network, hex, or error fields.
 
-**Raises**
+**Throws**
 
 - `RpcError`: The node rejects the request or returns a malformed RPC response.
 - `ApiError`: The HTTP request is rejected.
 - `OSError`: The connection fails or times out.
 - `ValueError`: The response is not valid JSON.
 
-#### NodeRpc.ban
+#### NodeRpc.ban {#NodeRpc.ban}
 
 ```python
-def ban(ip: str, seconds: int = 86400)
+def ban(ip: str, seconds: int = 86400) -> bool
 ```
 
 Ask the node to ban and disconnect an IP address.
@@ -1835,17 +1819,17 @@ Ask the node to ban and disconnect an IP address.
 
 **Returns** True on success.
 
-**Raises**
+**Throws**
 
 - `RpcError`: The node rejects the request or returns a malformed RPC response.
 - `ApiError`: The HTTP request is rejected.
 - `OSError`: The connection fails or times out.
 - `ValueError`: The response is not valid JSON.
 
-#### NodeRpc.unban
+#### NodeRpc.unban {#NodeRpc.unban}
 
 ```python
-def unban(ip: str)
+def unban(ip: str) -> bool
 ```
 
 Remove a node IP ban.
@@ -1856,50 +1840,48 @@ Remove a node IP ban.
 
 **Returns** Whether the IP address was banned.
 
-**Raises**
+**Throws**
 
 - `RpcError`: The node rejects the request or returns a malformed RPC response.
 - `ApiError`: The HTTP request is rejected.
 - `OSError`: The connection fails or times out.
 - `ValueError`: The response is not valid JSON.
 
-#### NodeRpc.listbanned
+#### NodeRpc.listbanned {#NodeRpc.listbanned}
 
 ```python
-def listbanned()
+def listbanned() -> list[dict]
 ```
 
 List node IP bans.
 
 **Returns** Dictionaries containing ip and until, where until is Unix time in seconds.
 
-**Raises**
+**Throws**
 
 - `RpcError`: The node rejects the request or returns a malformed RPC response.
 - `ApiError`: The HTTP request is rejected.
 - `OSError`: The connection fails or times out.
 - `ValueError`: The response is not valid JSON.
 
-#### NodeRpc.stop
+#### NodeRpc.stop {#NodeRpc.stop}
 
 ```python
-def stop()
+def stop() -> str
 ```
 
 Request node shutdown.
 
 **Returns** The node acknowledgment, normally "stopping".
 
-**Raises**
+**Throws**
 
 - `RpcError`: The node rejects the request or returns a malformed RPC response.
 - `ApiError`: The HTTP request is rejected.
 - `OSError`: The connection fails or times out.
 - `ValueError`: The response is not valid JSON.
 
-### WsClosed
-
-*class*
+### WsClosed {#WsClosed}
 
 ```python
 class WsClosed(ConnectionError)
@@ -1907,12 +1889,7 @@ class WsClosed(ConnectionError)
 
 Indicate a closed or invalid WebSocket connection.
 
-**Attributes**
-
-- `code`: WebSocket close code; 1006 indicates abnormal closure.
-- `reason`: Human-readable close reason.
-
-#### WsClosed()
+#### WsClosed() {#WsClosed.constructor}
 
 ```python
 WsClosed(code: int, reason: str = '')
@@ -1925,9 +1902,12 @@ Create a WebSocket closure error.
 - `code`: WebSocket close code.
 - `reason`: Optional close reason.
 
-### RpcSocket
+**Attributes**
 
-*class*
+- `code`: WebSocket close code; 1006 indicates abnormal closure.
+- `reason`: Human-readable close reason.
+
+### RpcSocket {#RpcSocket}
 
 ```python
 class RpcSocket
@@ -1937,14 +1917,17 @@ Exchange node RPC requests and queue subscription events on one WebSocket.
 
 Events received while waiting for a call are queued in arrival order.
 
-**Attributes**
-
-- `ws`: Underlying WebSocket transport, closed by close().
-
-#### RpcSocket()
+#### RpcSocket() {#RpcSocket.constructor}
 
 ```python
-RpcSocket(host: str, port: int, auth: str | None, connect_timeout: float = 10.0, timeout: float | None = None)
+RpcSocket(
+    host: str,
+    port: int,
+    auth: str | None,
+    connect_timeout: float = 10.0,
+    timeout: float | None = None,
+    tls: bool = False,
+)
 ```
 
 Connect to the node and complete the WebSocket handshake.
@@ -1956,17 +1939,22 @@ Connect to the node and complete the WebSocket handshake.
 - `auth`: Complete Authorization header value, or None.
 - `connect_timeout`: Connection and handshake timeout in seconds.
 - `timeout`: Subsequent read timeout in seconds; None waits indefinitely.
+- `tls`: Connect with TLS (wss).
 
-**Raises**
+**Throws**
 
 - `ApiError`: The node refuses the WebSocket upgrade.
 - `WsClosed`: The opening handshake is invalid.
 - `OSError`: The connection or handshake fails or times out.
 
-#### RpcSocket.call
+**Attributes**
+
+- `ws`: Underlying WebSocket transport, closed by close().
+
+#### RpcSocket.call {#RpcSocket.call}
 
 ```python
-def call(method: str, params: list | dict | None = None)
+def call(method: str, params: list | dict | None = None) -> object
 ```
 
 Call node RPC while queueing incoming subscription events.
@@ -1978,7 +1966,7 @@ Call node RPC while queueing incoming subscription events.
 
 **Returns** The matching result, or None if its result field is absent.
 
-**Raises**
+**Throws**
 
 - `RpcError`: The node rejects the request or returns a malformed RPC response.
 - `WsClosed`: The connection closes or a WebSocket protocol check fails.
@@ -1986,7 +1974,7 @@ Call node RPC while queueing incoming subscription events.
 - `ValueError`: The response is not valid JSON.
 - `TypeError`: Parameters cannot be serialized as JSON.
 
-#### RpcSocket.subscribe
+#### RpcSocket.subscribe {#RpcSocket.subscribe}
 
 ```python
 def subscribe(topic: str) -> Subscription
@@ -2000,14 +1988,14 @@ Subscribe to node notifications on this connection.
 
 **Returns** A Subscription sharing this connection; closing it leaves the connection open.
 
-**Raises**
+**Throws**
 
 - `RpcError`: The node rejects the request or returns a malformed RPC response.
 - `WsClosed`: The connection closes or a WebSocket protocol check fails.
 - `OSError`: The connection fails or times out.
 - `ValueError`: The response is not valid JSON.
 
-#### RpcSocket.unsubscribe
+#### RpcSocket.unsubscribe {#RpcSocket.unsubscribe}
 
 ```python
 def unsubscribe(subscription: str) -> bool
@@ -2021,17 +2009,17 @@ Discard queued events and request cancellation of a subscription.
 
 **Returns** Whether the node reports that the subscription existed.
 
-**Raises**
+**Throws**
 
 - `RpcError`: The node rejects the request or returns a malformed RPC response.
 - `WsClosed`: The connection closes or a WebSocket protocol check fails.
 - `OSError`: The connection fails or times out.
 - `ValueError`: The response is not valid JSON.
 
-#### RpcSocket.next_event
+#### RpcSocket.next_event {#RpcSocket.next_event}
 
 ```python
-def next_event(subscription: str | None = None)
+def next_event(subscription: str | None = None) -> dict | tuple[str, dict]
 ```
 
 Wait for the next matching subscription event.
@@ -2042,40 +2030,38 @@ Wait for the next matching subscription event.
 
 **Returns** An event when an ID is supplied, otherwise a (subscription ID, event) pair.
 
-**Raises**
+**Throws**
 
 - `WsClosed`: The connection closes or a WebSocket protocol check fails.
 - `OSError`: Reading fails or times out.
 - `ValueError`: A received message is not valid JSON.
 
-#### RpcSocket.events
+#### RpcSocket.events {#RpcSocket.events}
 
 ```python
-def events()
+def events() -> Iterator[tuple[str, dict]]
 ```
 
 Iterate over events from all subscriptions until the WebSocket closes.
 
 **Returns** An iterator of (subscription ID, event) pairs; WsClosed ends iteration.
 
-**Raises**
+**Throws**
 
 - `OSError`: Reading fails or times out.
 - `ValueError`: A received message is not valid JSON.
 
-#### RpcSocket.close
+#### RpcSocket.close {#RpcSocket.close}
 
 ```python
-def close()
+def close() -> None
 ```
 
 Send a WebSocket close frame and close this connection.
 
 **Returns** None; socket errors while sending the close frame are ignored.
 
-### Subscription
-
-*class*
+### Subscription {#Subscription}
 
 ```python
 class Subscription
@@ -2092,39 +2078,23 @@ Iteration ends when the WebSocket closes.
 - `topic`: Topic associated with this subscription.
 - `owns_socket`: Whether close() also closes sock; initially False.
 
-#### Subscription()
+#### Subscription.close {#Subscription.close}
 
 ```python
-Subscription(sock: RpcSocket, id: str, topic: str)
-```
-
-Wrap an existing subscription without creating a new one.
-
-**Parameters**
-
-- `sock`: Connected RpcSocket.
-- `id`: Node-issued subscription ID.
-- `topic`: Subscription topic.
-
-#### Subscription.close
-
-```python
-def close()
+def close() -> None
 ```
 
 Unsubscribe and close the connection if this subscription owns it.
 
 **Returns** None; node RPC, socket, and WebSocket closure errors are ignored.
 
-**Raises**
+**Throws**
 
 - `ValueError`: An unsubscribe response is not valid JSON.
 
 ## Explorer
 
-### Explorer
-
-*class*
+### Explorer {#Explorer}
 
 ```python
 class Explorer(JsonApi)
@@ -2138,11 +2108,6 @@ raise `urllib.error.URLError`, socket timeouts raise `TimeoutError`,
 and malformed responses raise `json.JSONDecodeError` or
 `UnicodeDecodeError`. Responses are not locally schema-validated.
 
-**Attributes**
-
-- `base_url`: Explorer URL without trailing slashes.
-- `timeout`: HTTP operation timeout in seconds.
-
 **Example**
 
 ```python
@@ -2153,7 +2118,7 @@ latest = explorer.blocks(limit=5)
 details = explorer.block(latest[0]["height"])
 ```
 
-#### Explorer()
+#### Explorer() {#Explorer.constructor}
 
 ```python
 Explorer(base_url: str = 'http://127.0.0.1:8094', timeout: float = 30.0)
@@ -2166,17 +2131,22 @@ Configure an explorer client without making a request.
 - `base_url`: Base HTTP URL of the explorer.
 - `timeout`: Timeout in seconds for each HTTP operation.
 
-#### Explorer.stats
+**Attributes**
+
+- `base_url`: Explorer URL without trailing slashes.
+- `timeout`: HTTP operation timeout in seconds.
+
+#### Explorer.stats {#Explorer.stats}
 
 ```python
-def stats()
+def stats() -> dict
 ```
 
 Fetch chain and explorer indexing statistics.
 
 **Returns** The decoded statistics response: indexed ledger and mining heights, the node's final height, and atom/BOMX amounts. Circulating supply excludes rewards awaiting settlement.
 
-**Raises**
+**Throws**
 
 - `ApiError`: If the service rejects the HTTP request; see the class error behavior.
 - `urllib.error.URLError`: If the connection fails.
@@ -2184,10 +2154,10 @@ Fetch chain and explorer indexing statistics.
 - `json.JSONDecodeError`: If the response is not valid JSON.
 - `UnicodeDecodeError`: If the response has invalid text encoding.
 
-#### Explorer.blocks
+#### Explorer.blocks {#Explorer.blocks}
 
 ```python
-def blocks(before: int | None = None, limit: int | None = None)
+def blocks(before: int | None = None, limit: int | None = None) -> list[dict]
 ```
 
 List indexed ledger blocks in descending height order.
@@ -2199,7 +2169,7 @@ List indexed ledger blocks in descending height order.
 
 **Returns** The decoded list of block summaries unchanged.
 
-**Raises**
+**Throws**
 
 - `ApiError`: If the service rejects the HTTP request; see the class error behavior.
 - `urllib.error.URLError`: If the connection fails.
@@ -2207,10 +2177,10 @@ List indexed ledger blocks in descending height order.
 - `json.JSONDecodeError`: If the response is not valid JSON.
 - `UnicodeDecodeError`: If the response has invalid text encoding.
 
-#### Explorer.block
+#### Explorer.block {#Explorer.block}
 
 ```python
-def block(height_or_id)
+def block(height_or_id: int | str) -> dict
 ```
 
 Fetch an indexed block by height or ID.
@@ -2221,7 +2191,7 @@ Fetch an indexed block by height or ID.
 
 **Returns** The decoded block details unchanged, including the included mining blocks and the settlement entries this block creates.
 
-**Raises**
+**Throws**
 
 - `ApiError`: If the service rejects the HTTP request; see the class error behavior.
 - `urllib.error.URLError`: If the connection fails.
@@ -2229,10 +2199,10 @@ Fetch an indexed block by height or ID.
 - `json.JSONDecodeError`: If the response is not valid JSON.
 - `UnicodeDecodeError`: If the response has invalid text encoding.
 
-#### Explorer.tx
+#### Explorer.tx {#Explorer.tx}
 
 ```python
-def tx(txid: str)
+def tx(txid: str) -> dict
 ```
 
 Fetch transaction details from the explorer.
@@ -2243,7 +2213,7 @@ Fetch transaction details from the explorer.
 
 **Returns** The decoded transaction details unchanged, including `final`. Coinbases and settlement entries (`kind == "settlement"`) carry a `seat` with its settlement status.
 
-**Raises**
+**Throws**
 
 - `ApiError`: If the service rejects the HTTP request; see the class error behavior.
 - `urllib.error.URLError`: If the connection fails.
@@ -2251,10 +2221,10 @@ Fetch transaction details from the explorer.
 - `json.JSONDecodeError`: If the response is not valid JSON.
 - `UnicodeDecodeError`: If the response has invalid text encoding.
 
-#### Explorer.account
+#### Explorer.account {#Explorer.account}
 
 ```python
-def account(id: str)
+def account(id: str) -> dict
 ```
 
 Fetch a contract account state and its indexed transaction history.
@@ -2265,7 +2235,7 @@ Fetch a contract account state and its indexed transaction history.
 
 **Returns** The decoded account response; current state comes from the node tip and may be newer than the indexed history.
 
-**Raises**
+**Throws**
 
 - `ApiError`: If the service rejects the HTTP request; see the class error behavior.
 - `urllib.error.URLError`: If the connection fails.
@@ -2273,10 +2243,10 @@ Fetch a contract account state and its indexed transaction history.
 - `json.JSONDecodeError`: If the response is not valid JSON.
 - `UnicodeDecodeError`: If the response has invalid text encoding.
 
-#### Explorer.address
+#### Explorer.address {#Explorer.address}
 
 ```python
-def address(addr: str, before: int | None = None, limit: int | None = None)
+def address(addr: str, before: int | None = None, limit: int | None = None) -> dict
 ```
 
 Fetch address balances and paginated transaction history.
@@ -2289,7 +2259,7 @@ Fetch address balances and paginated transaction history.
 
 **Returns** The decoded address response with balances in atoms and BOMX; `pending_atoms` holds rewards of included mining blocks whose seats have not settled.
 
-**Raises**
+**Throws**
 
 - `ApiError`: If the service rejects the HTTP request; see the class error behavior.
 - `urllib.error.URLError`: If the connection fails.
@@ -2297,10 +2267,10 @@ Fetch address balances and paginated transaction history.
 - `json.JSONDecodeError`: If the response is not valid JSON.
 - `UnicodeDecodeError`: If the response has invalid text encoding.
 
-#### Explorer.order
+#### Explorer.order {#Explorer.order}
 
 ```python
-def order(order_id: str)
+def order(order_id: str) -> dict
 ```
 
 Fetch an AI service order and its indexed events.
@@ -2311,7 +2281,7 @@ Fetch an AI service order and its indexed events.
 
 **Returns** The decoded order details, including escrow amounts, status, and events.
 
-**Raises**
+**Throws**
 
 - `ApiError`: If the service rejects the HTTP request; see the class error behavior.
 - `urllib.error.URLError`: If the connection fails.
@@ -2319,10 +2289,10 @@ Fetch an AI service order and its indexed events.
 - `json.JSONDecodeError`: If the response is not valid JSON.
 - `UnicodeDecodeError`: If the response has invalid text encoding.
 
-#### Explorer.mempool
+#### Explorer.mempool {#Explorer.mempool}
 
 ```python
-def mempool(limit: int | None = None)
+def mempool(limit: int | None = None) -> list[dict]
 ```
 
 List transactions currently reported in the node mempool.
@@ -2333,7 +2303,7 @@ List transactions currently reported in the node mempool.
 
 **Returns** The decoded transaction summaries; fees are present only when available.
 
-**Raises**
+**Throws**
 
 - `ApiError`: If the service rejects the HTTP request; see the class error behavior.
 - `urllib.error.URLError`: If the connection fails.
@@ -2341,10 +2311,10 @@ List transactions currently reported in the node mempool.
 - `json.JSONDecodeError`: If the response is not valid JSON.
 - `UnicodeDecodeError`: If the response has invalid text encoding.
 
-#### Explorer.supply
+#### Explorer.supply {#Explorer.supply}
 
 ```python
-def supply(from_height: int | None = None, to_height: int | None = None)
+def supply(from_height: int | None = None, to_height: int | None = None) -> list[dict]
 ```
 
 Fetch block-reward schedule segments over a mining-height range.
@@ -2356,7 +2326,7 @@ Fetch block-reward schedule segments over a mining-height range.
 
 **Returns** The decoded schedule segments, with reward amounts in atoms and BOMX.
 
-**Raises**
+**Throws**
 
 - `ApiError`: If the service rejects the HTTP request; see the class error behavior.
 - `urllib.error.URLError`: If the connection fails.
@@ -2364,10 +2334,10 @@ Fetch block-reward schedule segments over a mining-height range.
 - `json.JSONDecodeError`: If the response is not valid JSON.
 - `UnicodeDecodeError`: If the response has invalid text encoding.
 
-#### Explorer.search
+#### Explorer.search {#Explorer.search}
 
 ```python
-def search(q: str)
+def search(q: str) -> dict
 ```
 
 Resolve a block height, address, or hash through the explorer.
@@ -2378,7 +2348,7 @@ Resolve a block height, address, or hash through the explorer.
 
 **Returns** The decoded match with kind and key; an absent match raises ApiError.
 
-**Raises**
+**Throws**
 
 - `ApiError`: If the service rejects the HTTP request; see the class error behavior.
 - `urllib.error.URLError`: If the connection fails.
@@ -2388,46 +2358,19 @@ Resolve a block height, address, or hash through the explorer.
 
 ## Wallet
 
-### ATOMS_PER_BOMX
-
-*constant*
+### SentTx {#SentTx}
 
 ```python
-ATOMS_PER_BOMX = 100000000
-```
-
-### format_bomx
-
-*function*
-
-```python
-def format_bomx(atoms: int, fixed: bool = False) -> str
-```
-
-Format integer atoms as decimal BOMX without floating-point arithmetic.
-
-One BOMX equals 100 000 000 atoms; format_bomx(150000000) returns "1.5".
-
-**Parameters**
-
-- `atoms`: Integer amount from zero through MAX_AMOUNT, inclusive.
-- `fixed`: Whether to retain exactly eight fractional decimal places.
-
-**Returns** BOMX text, with trailing fractional zeros removed unless fixed is True.
-
-**Raises**
-
-- `BombyxError`: atoms is not an integer in the supported amount range.
-
-### SentTx
-
-*class*
-
-```python
-class SentTx
+SentTx(txid: str, checked: Checked, prepared: dict)
 ```
 
 Hold the result of a transaction checked and confirmed through the wallet.
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `txid` | `str` | Confirmed transaction ID. |
+| `checked` | `Checked` | Checked transaction, fee, inputs, and outputs. |
+| `prepared` | `dict` | Wallet preparation response, including its confirmation ID. |
 
 **Parameters**
 
@@ -2435,29 +2378,22 @@ Hold the result of a transaction checked and confirmed through the wallet.
 - `checked`: Locally checked transaction details with integer atom amounts.
 - `prepared`: Original wallet prepare response.
 
-**Attributes**
-
-- `txid`: Confirmed transaction ID.
-- `checked`: Checked transaction, fee, inputs, and outputs.
-- `prepared`: Wallet preparation response, including its confirmation ID.
-
-#### SentTx()
+### Authorized {#Authorized}
 
 ```python
-SentTx(txid: str, checked: Checked, prepared: dict) -> None
-```
-
-### Authorized
-
-*class*
-
-```python
-class Authorized
+Authorized(file: AuthFile, text: str, preview: dict, message: bytes)
 ```
 
 Hold a checked AI service order authorization and its signed message digest.
 
 The authorization signature is not cryptographically verified by this object.
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `file` | `AuthFile` | Parsed authorization kind, order, fields, policy, and signature. |
+| `text` | `str` | Original authorization file text. |
+| `preview` | `dict` | Checked wallet authorization preview. |
+| `message` | `bytes` | Signed message digest as bytes. |
 
 **Parameters**
 
@@ -2466,22 +2402,7 @@ The authorization signature is not cryptographically verified by this object.
 - `preview`: Wallet preview checked against the request.
 - `message`: Message digest for independent ML-DSA signature verification.
 
-**Attributes**
-
-- `file`: Parsed authorization kind, order, fields, policy, and signature.
-- `text`: Original authorization file text.
-- `preview`: Checked wallet authorization preview.
-- `message`: Signed message digest as bytes.
-
-#### Authorized()
-
-```python
-Authorized(file: AuthFile, text: str, preview: dict, message: bytes) -> None
-```
-
-### Wallet
-
-*class*
+### Wallet {#Wallet}
 
 ```python
 class Wallet(JsonApi)
@@ -2490,11 +2411,6 @@ class Wallet(JsonApi)
 Use the wallet API to prepare, check, and confirm signed operations.
 
 High-level methods check transaction contents or authorization fields before confirmation. An optional approve callback runs after those checks; a false result raises BombyxError without confirming.
-
-**Attributes**
-
-- `base_url`: Wallet API URL without a trailing slash.
-- `timeout`: HTTP timeout in seconds.
 
 **Example**
 
@@ -2506,7 +2422,7 @@ wallet = Wallet("http://127.0.0.1:8091", os.environ["BOMBYX_WALLET_TOKEN"])
 balance = wallet.balance()
 ```
 
-#### Wallet()
+#### Wallet() {#Wallet.constructor}
 
 ```python
 Wallet(base_url: str, token: str, timeout: float = 60.0)
@@ -2520,46 +2436,31 @@ Configure a wallet API client without making a request.
 - `token`: Wallet session bearer token.
 - `timeout`: HTTP timeout in seconds.
 
-#### Wallet.from_url
+**Attributes**
 
-```python
-@classmethod
-def from_url(url: str, timeout: float = 60.0) -> Wallet
-```
-
-Create a client from a wallet URL containing its session token.
-
-**Parameters**
-
-- `url`: Wallet URL with a nonempty #token= fragment parameter; its path is discarded.
+- `base_url`: Wallet API URL without a trailing slash.
 - `timeout`: HTTP timeout in seconds.
 
-**Returns** A Wallet configured with the URL origin and token.
-
-**Raises**
-
-- `ValueError`: The URL is malformed or has no nonempty token fragment parameter.
-
-#### Wallet.status
+#### Wallet.status {#Wallet.status}
 
 ```python
-def status()
+def status() -> dict
 ```
 
 Fetch wallet lock, network, and node-connection status.
 
 **Returns** The wallet status dictionary.
 
-**Raises**
+**Throws**
 
 - `ApiError`: The wallet API rejects the request.
 - `OSError`: The connection fails or times out.
 - `ValueError`: The response is not valid JSON.
 
-#### Wallet.unlock
+#### Wallet.unlock {#Wallet.unlock}
 
 ```python
-def unlock(password: str)
+def unlock(password: str) -> dict
 ```
 
 Request that the wallet unlock its keys.
@@ -2570,96 +2471,96 @@ Request that the wallet unlock its keys.
 
 **Returns** The wallet unlock response, normally {"locked": False}.
 
-**Raises**
+**Throws**
 
 - `ApiError`: The wallet API rejects the request.
 - `OSError`: The connection fails or times out.
 - `ValueError`: The response is not valid JSON.
 
-#### Wallet.lock
+#### Wallet.lock {#Wallet.lock}
 
 ```python
-def lock()
+def lock() -> dict
 ```
 
 Request immediate wallet locking.
 
 **Returns** The wallet API lock response.
 
-**Raises**
+**Throws**
 
 - `ApiError`: The wallet API rejects the request.
 - `OSError`: The connection fails or times out.
 - `ValueError`: The response is not valid JSON.
 
-#### Wallet.balance
+#### Wallet.balance {#Wallet.balance}
 
 ```python
-def balance()
+def balance() -> dict
 ```
 
 Fetch wallet balances.
 
 **Returns** Total and per-address balance information from the wallet.
 
-**Raises**
+**Throws**
 
 - `ApiError`: The wallet API rejects the request.
 - `OSError`: The connection fails or times out.
 - `ValueError`: The response is not valid JSON.
 
-#### Wallet.addresses
+#### Wallet.addresses {#Wallet.addresses}
 
 ```python
-def addresses()
+def addresses() -> dict
 ```
 
 Fetch allocated wallet addresses.
 
 **Returns** A dictionary containing addresses with their derivation indices.
 
-**Raises**
+**Throws**
 
 - `ApiError`: The wallet API rejects the request.
 - `OSError`: The connection fails or times out.
 - `ValueError`: The response is not valid JSON.
 
-#### Wallet.new_address
+#### Wallet.new_address {#Wallet.new_address}
 
 ```python
-def new_address()
+def new_address() -> dict
 ```
 
 Allocate a new wallet address.
 
 **Returns** The new address and its derivation index.
 
-**Raises**
+**Throws**
 
 - `ApiError`: The wallet API rejects the request.
 - `OSError`: The connection fails or times out.
 - `ValueError`: The response is not valid JSON.
 
-#### Wallet.history
+#### Wallet.history {#Wallet.history}
 
 ```python
-def history()
+def history() -> dict
 ```
 
 Fetch the wallet transaction history.
 
 **Returns** History from the explorer or the node, as returned by the wallet.
 
-**Raises**
+**Throws**
 
 - `ApiError`: The wallet API rejects the request.
 - `OSError`: The connection fails or times out.
 - `ValueError`: The response is not valid JSON.
 
-#### Wallet.send_prepare
+#### Wallet.send_prepare {#Wallet.send_prepare}
 
 ```python
-def send_prepare(to: str, amount: str, fee_atoms: int | None = None)
+def send_prepare(to: str, amount: str, fee_atoms: int | None = None) -> dict
 ```
 
 Prepare a payment without local intent checks.
@@ -2674,16 +2575,16 @@ Use send() to check the transaction and displayed amounts before confirmation.
 
 **Returns** The preparation response including the signed transaction, spent outputs, and summary.
 
-**Raises**
+**Throws**
 
 - `ApiError`: The wallet API rejects the request.
 - `OSError`: The connection fails or times out.
 - `ValueError`: The response is not valid JSON.
 
-#### Wallet.send_confirm
+#### Wallet.send_confirm {#Wallet.send_confirm}
 
 ```python
-def send_confirm(id: str)
+def send_confirm(id: str) -> dict
 ```
 
 Confirm a prepared payment without local intent checks.
@@ -2694,32 +2595,32 @@ Confirm a prepared payment without local intent checks.
 
 **Returns** The wallet confirmation response containing txid.
 
-**Raises**
+**Throws**
 
 - `ApiError`: The wallet API rejects the request.
 - `OSError`: The connection fails or times out.
 - `ValueError`: The response is not valid JSON.
 
-#### Wallet.orders
+#### Wallet.orders {#Wallet.orders}
 
 ```python
-def orders()
+def orders() -> dict
 ```
 
 Fetch unfinished AI service orders involving wallet addresses.
 
 **Returns** Order terms, roles, state, and signed records returned by the wallet.
 
-**Raises**
+**Throws**
 
 - `ApiError`: The wallet API rejects the request.
 - `OSError`: The connection fails or times out.
 - `ValueError`: The response is not valid JSON.
 
-#### Wallet.authorize_prepare
+#### Wallet.authorize_prepare {#Wallet.authorize_prepare}
 
 ```python
-def authorize_prepare(order_id: str, req: dict)
+def authorize_prepare(order_id: str, req: dict) -> dict
 ```
 
 Prepare an AI service order authorization without local intent checks.
@@ -2731,17 +2632,17 @@ Prepare an AI service order authorization without local intent checks.
 
 **Returns** A confirmation ID, authorization preview, and expiry in seconds.
 
-**Raises**
+**Throws**
 
 - `ApiError`: The wallet API rejects the request.
 - `OSError`: The connection fails or times out.
 - `ValueError`: The response is not valid JSON.
 - `BombyxError`: order_id is not 96 lowercase hexadecimal digits.
 
-#### Wallet.authorize_confirm
+#### Wallet.authorize_confirm {#Wallet.authorize_confirm}
 
 ```python
-def authorize_confirm(order_id: str, id: str)
+def authorize_confirm(order_id: str, id: str) -> dict
 ```
 
 Sign a prepared AI service order authorization without local intent checks.
@@ -2753,17 +2654,17 @@ Sign a prepared AI service order authorization without local intent checks.
 
 **Returns** Authorization file text and the wallet preview.
 
-**Raises**
+**Throws**
 
 - `ApiError`: The wallet API rejects the request.
 - `OSError`: The connection fails or times out.
 - `ValueError`: The response is not valid JSON.
 - `BombyxError`: order_id is not 96 lowercase hexadecimal digits.
 
-#### Wallet.call_prepare
+#### Wallet.call_prepare {#Wallet.call_prepare}
 
 ```python
-def call_prepare(req: dict)
+def call_prepare(req: dict) -> dict
 ```
 
 Prepare a contract call without local intent checks.
@@ -2774,16 +2675,16 @@ Prepare a contract call without local intent checks.
 
 **Returns** The prepared signed transaction, spent outputs, summary, and simulation information.
 
-**Raises**
+**Throws**
 
 - `ApiError`: The wallet API rejects the request.
 - `OSError`: The connection fails or times out.
 - `ValueError`: The response is not valid JSON.
 
-#### Wallet.deploy_prepare
+#### Wallet.deploy_prepare {#Wallet.deploy_prepare}
 
 ```python
-def deploy_prepare(req: dict)
+def deploy_prepare(req: dict) -> dict
 ```
 
 Prepare a contract deployment without local intent checks.
@@ -2794,16 +2695,16 @@ Prepare a contract deployment without local intent checks.
 
 **Returns** The prepared signed transaction, spent outputs, program ID, and deposit summary.
 
-**Raises**
+**Throws**
 
 - `ApiError`: The wallet API rejects the request.
 - `OSError`: The connection fails or times out.
 - `ValueError`: The response is not valid JSON.
 
-#### Wallet.call_confirm
+#### Wallet.call_confirm {#Wallet.call_confirm}
 
 ```python
-def call_confirm(id: str)
+def call_confirm(id: str) -> dict
 ```
 
 Confirm a prepared contract call without local intent checks.
@@ -2814,16 +2715,16 @@ Confirm a prepared contract call without local intent checks.
 
 **Returns** The wallet confirmation response containing txid.
 
-**Raises**
+**Throws**
 
 - `ApiError`: The wallet API rejects the request.
 - `OSError`: The connection fails or times out.
 - `ValueError`: The response is not valid JSON.
 
-#### Wallet.deploy_confirm
+#### Wallet.deploy_confirm {#Wallet.deploy_confirm}
 
 ```python
-def deploy_confirm(id: str)
+def deploy_confirm(id: str) -> dict
 ```
 
 Confirm a prepared deployment without local intent checks.
@@ -2834,16 +2735,16 @@ Confirm a prepared deployment without local intent checks.
 
 **Returns** The wallet confirmation response containing txid.
 
-**Raises**
+**Throws**
 
 - `ApiError`: The wallet API rejects the request.
 - `OSError`: The connection fails or times out.
 - `ValueError`: The response is not valid JSON.
 
-#### Wallet.bridge_pair
+#### Wallet.bridge_pair {#Wallet.bridge_pair}
 
 ```python
-def bridge_pair(gateway: str, index: int, cap: int, ttl_secs: int | None = None)
+def bridge_pair(gateway: str, index: int, cap: int, ttl_secs: int | None = None) -> dict
 ```
 
 Create a limited gateway signing pairing for one wallet address.
@@ -2857,33 +2758,33 @@ Create a limited gateway signing pairing for one wallet address.
 
 **Returns** A pairing bearer token and pairing metadata.
 
-**Raises**
+**Throws**
 
 - `ApiError`: The wallet API rejects the request.
 - `OSError`: The connection fails or times out.
 - `ValueError`: The response is not valid JSON.
 - `BombyxError`: cap is not a positive integer within MAX_AMOUNT.
 
-#### Wallet.bridge_pairings
+#### Wallet.bridge_pairings {#Wallet.bridge_pairings}
 
 ```python
-def bridge_pairings()
+def bridge_pairings() -> dict
 ```
 
 List active gateway signing pairings.
 
 **Returns** A dictionary containing pairings with allowances in decimal atoms and expiry in seconds.
 
-**Raises**
+**Throws**
 
 - `ApiError`: The wallet API rejects the request.
 - `OSError`: The connection fails or times out.
 - `ValueError`: The response is not valid JSON.
 
-#### Wallet.bridge_unpair
+#### Wallet.bridge_unpair {#Wallet.bridge_unpair}
 
 ```python
-def bridge_unpair(id: str)
+def bridge_unpair(id: str) -> dict
 ```
 
 Revoke a gateway pairing and its pending approval requests.
@@ -2894,32 +2795,32 @@ Revoke a gateway pairing and its pending approval requests.
 
 **Returns** The wallet API revocation response.
 
-**Raises**
+**Throws**
 
 - `ApiError`: The wallet API rejects the request.
 - `OSError`: The connection fails or times out.
 - `ValueError`: The response is not valid JSON.
 
-#### Wallet.bridge_pending
+#### Wallet.bridge_pending {#Wallet.bridge_pending}
 
 ```python
-def bridge_pending()
+def bridge_pending() -> dict
 ```
 
 List gateway requests awaiting approval.
 
 **Returns** A dictionary containing pending requests, costs in decimal atoms, and ages in seconds.
 
-**Raises**
+**Throws**
 
 - `ApiError`: The wallet API rejects the request.
 - `OSError`: The connection fails or times out.
 - `ValueError`: The response is not valid JSON.
 
-#### Wallet.bridge_approve
+#### Wallet.bridge_approve {#Wallet.bridge_approve}
 
 ```python
-def bridge_approve(id: str, approve: bool)
+def bridge_approve(id: str, approve: bool) -> dict
 ```
 
 Approve or reject a pending gateway request.
@@ -2931,13 +2832,13 @@ Approve or reject a pending gateway request.
 
 **Returns** A result of approved, rejected, or failed, with an optional error description.
 
-**Raises**
+**Throws**
 
 - `ApiError`: The wallet API rejects the request.
 - `OSError`: The connection fails or times out.
 - `ValueError`: The response is not valid JSON.
 
-#### Wallet.network
+#### Wallet.network {#Wallet.network}
 
 ```python
 def network() -> tuple[str, str]
@@ -2947,7 +2848,7 @@ Fetch and cache the wallet network identity.
 
 **Returns** A pair of (full network name, short network name: main, test, or dev).
 
-**Raises**
+**Throws**
 
 - `ApiError`: The wallet API rejects the request.
 - `OSError`: The connection fails or times out.
@@ -2955,10 +2856,16 @@ Fetch and cache the wallet network identity.
 - `BombyxError`: The wallet reports an unrecognized network.
 - `KeyError`: The wallet status omits network.
 
-#### Wallet.send
+#### Wallet.send {#Wallet.send}
 
 ```python
-def send(to: str, amount_atoms: int, fee_atoms: int | None = None, max_fee: int | None = None, approve=None) -> SentTx
+def send(
+    to: str,
+    amount_atoms: int,
+    fee_atoms: int | None = None,
+    max_fee: int | None = None,
+    approve: Callable[[dict, Checked], bool] | None = None,
+) -> SentTx
 ```
 
 Check and confirm a payment to a specific recipient.
@@ -2975,7 +2882,7 @@ The SDK decodes the transaction and checks amounts and policy ownership; it does
 
 **Returns** A SentTx with the confirmed transaction ID and local intent checks.
 
-**Raises**
+**Throws**
 
 - `ApiError`: The wallet API rejects the request.
 - `OSError`: The connection fails or times out.
@@ -2983,10 +2890,21 @@ The SDK decodes the transaction and checks amounts and policy ownership; it does
 - `BombyxError`: An amount or address is invalid, transaction or preview checks fail, the fee exceeds max_fee, or approval is declined.
 - `KeyError`: A required wallet response field is missing.
 
-#### Wallet.call_contract
+#### Wallet.call_contract {#Wallet.call_contract}
 
 ```python
-def call_contract(program: str, accounts: list, data_hex: str, deposit: dict | None = None, fuel_limit: int | None = None, fuel_price: int | None = None, fee_atoms: int | None = None, max_fee: int | None = None, approve=None, from_index: int | None = None) -> SentTx
+def call_contract(
+    program: str,
+    accounts: list,
+    data_hex: str,
+    deposit: dict | None = None,
+    fuel_limit: int | None = None,
+    fuel_price: int | None = None,
+    fee_atoms: int | None = None,
+    max_fee: int | None = None,
+    approve: Callable[[dict, Checked], bool] | None = None,
+    from_index: int | None = None,
+) -> SentTx
 ```
 
 Check and confirm a contract call prepared by the wallet.
@@ -3008,7 +2926,7 @@ When fee_atoms is given, the verified fee must equal it; max_fee bounds the fee 
 
 **Returns** A SentTx containing the confirmed transaction and checked amounts.
 
-**Raises**
+**Throws**
 
 - `ApiError`: The wallet API rejects the request.
 - `OSError`: The connection fails or times out.
@@ -3016,10 +2934,16 @@ When fee_atoms is given, the verified fee must equal it; max_fee bounds the fee 
 - `BombyxError`: The deposit or index is invalid, transaction or preview checks fail, the fee differs from fee_atoms or exceeds max_fee, or approval is declined.
 - `KeyError`: Required account, deposit, or wallet response fields are missing.
 
-#### Wallet.deploy
+#### Wallet.deploy {#Wallet.deploy}
 
 ```python
-def deploy(code_hex: str, fee_atoms: int | None = None, max_fee: int | None = None, approve=None, from_index: int | None = None) -> SentTx
+def deploy(
+    code_hex: str,
+    fee_atoms: int | None = None,
+    max_fee: int | None = None,
+    approve: Callable[[dict, Checked], bool] | None = None,
+    from_index: int | None = None,
+) -> SentTx
 ```
 
 Check and confirm deployment of contract code.
@@ -3036,7 +2960,7 @@ The expected program ID is program_id(txid, 0). When fee_atoms is given, the ver
 
 **Returns** A SentTx after checking the code, deposit, program ID, and wallet summary.
 
-**Raises**
+**Throws**
 
 - `ApiError`: The wallet API rejects the request.
 - `OSError`: The connection fails or times out.
@@ -3044,15 +2968,37 @@ The expected program ID is program_id(txid, 0). When fee_atoms is given, the ver
 - `BombyxError`: The index is invalid, transaction or preview checks fail, the fee differs from fee_atoms or exceeds max_fee, or approval is declined.
 - `KeyError`: A required wallet response field is missing.
 
-#### Wallet.authorize
+#### Wallet.authorize {#Wallet.authorize}
 
 ```python
-def authorize(order_id: str, kind: str, approve=None, **req) -> Authorized
+def authorize(
+    order_id: str,
+    kind: str,
+    approve: Callable[[dict, dict], bool] | None = None,
+    **req: str | int,
+) -> Authorized
 ```
 
 Check and sign an AI service order authorization through the wallet.
 
 Checks bind the authorization to the request and wallet signer policy; ML-DSA signatures are not verified. Exceptions from approve propagate.
+
+**Parameters**
+
+- `order_id`: AI service order ID as 96 lowercase hexadecimal digits.
+- `kind`: receipt, batch (preauthorization), close, start, or dispute.
+- `approve`: Optional callback (prepared, preview) -> bool; false declines signing.
+- `**req`: Authorization fields: seq, cumulative, price, deliver_by, input, or role as required by kind; cumulative and price accept integer atoms or decimal atom strings. deliver_by is a block height; role is customer or provider.
+
+**Returns** An Authorized containing checked file fields and the message digest for independent signature verification.
+
+**Throws**
+
+- `ApiError`: The wallet API rejects the request.
+- `OSError`: The connection fails or times out.
+- `ValueError`: The response is not valid JSON.
+- `BombyxError`: The kind or order ID is invalid, preview/file checks fail, the signer is not a wallet address, or approval is declined.
+- `KeyError`: A required authorization or wallet response field is missing.
 
 **Example**
 
@@ -3064,28 +3010,29 @@ authorization = wallet.authorize(
 authorization_text = authorization.text
 ```
 
+#### Wallet.from_url {#Wallet.from_url}
+
+```python
+@classmethod
+def from_url(url: str, timeout: float = 60.0) -> Wallet
+```
+
+Create a client from a wallet URL containing its session token.
+
 **Parameters**
 
-- `order_id`: AI service order ID as 96 lowercase hexadecimal digits.
-- `kind`: receipt, batch (preauthorization), close, start, or dispute.
-- `approve`: Optional callback (prepared, preview) -> bool; false declines signing.
-- `**req`: Authorization fields: seq, cumulative, price, deliver_by, input, or role as required by kind; cumulative and price accept integer atoms or decimal atom strings. deliver_by is a block height; role is customer or provider.
+- `url`: Wallet URL with a nonempty #token= fragment parameter; its path is discarded.
+- `timeout`: HTTP timeout in seconds.
 
-**Returns** An Authorized containing checked file fields and the message digest for independent signature verification.
+**Returns** A Wallet configured with the URL origin and token.
 
-**Raises**
+**Throws**
 
-- `ApiError`: The wallet API rejects the request.
-- `OSError`: The connection fails or times out.
-- `ValueError`: The response is not valid JSON.
-- `BombyxError`: The kind or order ID is invalid, preview/file checks fail, the signer is not a wallet address, or approval is declined.
-- `KeyError`: A required authorization or wallet response field is missing.
+- `ValueError`: The URL is malformed or has no nonempty token fragment parameter.
 
 ## AI batch client
 
-### BatchClient
-
-*class*
+### BatchClient {#BatchClient}
 
 ```python
 class BatchClient(JsonApi)
@@ -3097,11 +3044,6 @@ Request methods raise `ApiError` for HTTP errors, including rejected
 redirects, `urllib.error.URLError` for connection failures, and
 `TimeoutError` for socket timeouts. JSON methods also propagate
 `json.JSONDecodeError` and `UnicodeDecodeError` for malformed responses.
-
-**Attributes**
-
-- `base_url`: Service URL without trailing slashes.
-- `timeout`: HTTP operation timeout in seconds.
 
 **Example**
 
@@ -3116,10 +3058,14 @@ finished = client.wait_batch(batch["id"], timeout=3600)
 output_jsonl, error_jsonl = client.results(finished)
 ```
 
-#### BatchClient()
+#### BatchClient() {#BatchClient.constructor}
 
 ```python
-BatchClient(base_url: str = 'http://127.0.0.1:8090', api_key: str = '', timeout: float = 120.0)
+BatchClient(
+    base_url: str = 'http://127.0.0.1:8090',
+    api_key: str = '',
+    timeout: float = 120.0,
+)
 ```
 
 Configure an authenticated batch client without making a request.
@@ -3130,17 +3076,22 @@ Configure an authenticated batch client without making a request.
 - `api_key`: Bearer API key; an empty value still sends a Bearer header.
 - `timeout`: Timeout in seconds for each HTTP operation.
 
-#### BatchClient.models
+**Attributes**
+
+- `base_url`: Service URL without trailing slashes.
+- `timeout`: HTTP operation timeout in seconds.
+
+#### BatchClient.models {#BatchClient.models}
 
 ```python
-def models()
+def models() -> dict
 ```
 
 List the models available from the service.
 
 **Returns** The decoded model-list response unchanged.
 
-**Raises**
+**Throws**
 
 - `ApiError`: If the service rejects the HTTP request; see the class error behavior.
 - `urllib.error.URLError`: If the connection fails.
@@ -3148,10 +3099,10 @@ List the models available from the service.
 - `json.JSONDecodeError`: If the response is not valid JSON.
 - `UnicodeDecodeError`: If the response has invalid text encoding.
 
-#### BatchClient.model
+#### BatchClient.model {#BatchClient.model}
 
 ```python
-def model(id: str)
+def model(id: str) -> dict
 ```
 
 Fetch one model from the service.
@@ -3162,7 +3113,7 @@ Fetch one model from the service.
 
 **Returns** The decoded model response unchanged.
 
-**Raises**
+**Throws**
 
 - `ApiError`: If the service rejects the HTTP request; see the class error behavior.
 - `urllib.error.URLError`: If the connection fails.
@@ -3170,10 +3121,14 @@ Fetch one model from the service.
 - `json.JSONDecodeError`: If the response is not valid JSON.
 - `UnicodeDecodeError`: If the response has invalid text encoding.
 
-#### BatchClient.upload_file
+#### BatchClient.upload_file {#BatchClient.upload_file}
 
 ```python
-def upload_file(data: bytes | str | os.PathLike, filename: str | None = None, purpose: str = 'batch')
+def upload_file(
+    data: bytes | str | os.PathLike,
+    filename: str | None = None,
+    purpose: str = 'batch',
+) -> dict
 ```
 
 Upload a JSONL input file as multipart form data.
@@ -3186,7 +3141,7 @@ Upload a JSONL input file as multipart form data.
 
 **Returns** The decoded uploaded-file object unchanged.
 
-**Raises**
+**Throws**
 
 - `ApiError`: If the service rejects the HTTP request; see the class error behavior.
 - `urllib.error.URLError`: If the connection fails.
@@ -3195,17 +3150,17 @@ Upload a JSONL input file as multipart form data.
 - `UnicodeDecodeError`: If the response has invalid text encoding.
 - `OSError`: If a local file cannot be opened or read.
 
-#### BatchClient.files
+#### BatchClient.files {#BatchClient.files}
 
 ```python
-def files()
+def files() -> dict
 ```
 
 List files stored by the service.
 
 **Returns** The decoded file-list response unchanged.
 
-**Raises**
+**Throws**
 
 - `ApiError`: If the service rejects the HTTP request; see the class error behavior.
 - `urllib.error.URLError`: If the connection fails.
@@ -3213,10 +3168,10 @@ List files stored by the service.
 - `json.JSONDecodeError`: If the response is not valid JSON.
 - `UnicodeDecodeError`: If the response has invalid text encoding.
 
-#### BatchClient.file
+#### BatchClient.file {#BatchClient.file}
 
 ```python
-def file(id: str)
+def file(id: str) -> dict
 ```
 
 Fetch metadata for an uploaded file.
@@ -3227,7 +3182,7 @@ Fetch metadata for an uploaded file.
 
 **Returns** The decoded file metadata unchanged.
 
-**Raises**
+**Throws**
 
 - `ApiError`: If the service rejects the HTTP request; see the class error behavior.
 - `urllib.error.URLError`: If the connection fails.
@@ -3235,7 +3190,7 @@ Fetch metadata for an uploaded file.
 - `json.JSONDecodeError`: If the response is not valid JSON.
 - `UnicodeDecodeError`: If the response has invalid text encoding.
 
-#### BatchClient.file_content
+#### BatchClient.file_content {#BatchClient.file_content}
 
 ```python
 def file_content(id: str) -> bytes
@@ -3249,16 +3204,16 @@ Download an uploaded or generated file as raw bytes.
 
 **Returns** File content without JSON parsing or text decoding.
 
-**Raises**
+**Throws**
 
 - `ApiError`: If the service rejects the request, including an unknown file.
 - `urllib.error.URLError`: If the connection fails.
 - `TimeoutError`: If the HTTP operation times out.
 
-#### BatchClient.quote
+#### BatchClient.quote {#BatchClient.quote}
 
 ```python
-def quote(input_file_id: str)
+def quote(input_file_id: str) -> dict
 ```
 
 Request a price quote for an uploaded batch input.
@@ -3269,7 +3224,7 @@ Request a price quote for an uploaded batch input.
 
 **Returns** The decoded quote, including its maximum price in decimal-string atoms.
 
-**Raises**
+**Throws**
 
 - `ApiError`: If the service rejects the HTTP request; see the class error behavior.
 - `urllib.error.URLError`: If the connection fails.
@@ -3277,10 +3232,17 @@ Request a price quote for an uploaded batch input.
 - `json.JSONDecodeError`: If the response is not valid JSON.
 - `UnicodeDecodeError`: If the response has invalid text encoding.
 
-#### BatchClient.create_batch
+#### BatchClient.create_batch {#BatchClient.create_batch}
 
 ```python
-def create_batch(input_file_id: str, metadata: dict | None = None, max_price_atoms: int | None = None, endpoint: str = '/v1/chat/completions', completion_window: str = '24h', idempotency_key: str | None = None)
+def create_batch(
+    input_file_id: str,
+    metadata: dict | None = None,
+    max_price_atoms: int | None = None,
+    endpoint: str = '/v1/chat/completions',
+    completion_window: str = '24h',
+    idempotency_key: str | None = None,
+) -> dict
 ```
 
 Create a batch from an uploaded JSONL input file.
@@ -3296,7 +3258,7 @@ Create a batch from an uploaded JSONL input file.
 
 **Returns** The decoded batch response unchanged.
 
-**Raises**
+**Throws**
 
 - `ApiError`: If the service rejects the HTTP request; see the class error behavior.
 - `urllib.error.URLError`: If the connection fails.
@@ -3306,10 +3268,10 @@ Create a batch from an uploaded JSONL input file.
 - `BombyxError`: If max_price_atoms is not an integer in 0..MAX_AMOUNT.
 - `TypeError`: If metadata or the request body cannot be converted or JSON encoded.
 
-#### BatchClient.batches
+#### BatchClient.batches {#BatchClient.batches}
 
 ```python
-def batches(limit: int | None = None, after: str | None = None)
+def batches(limit: int | None = None, after: str | None = None) -> dict
 ```
 
 List batches with optional pagination.
@@ -3321,7 +3283,7 @@ List batches with optional pagination.
 
 **Returns** The decoded batch-list response unchanged.
 
-**Raises**
+**Throws**
 
 - `ApiError`: If the service rejects the HTTP request; see the class error behavior.
 - `urllib.error.URLError`: If the connection fails.
@@ -3329,10 +3291,10 @@ List batches with optional pagination.
 - `json.JSONDecodeError`: If the response is not valid JSON.
 - `UnicodeDecodeError`: If the response has invalid text encoding.
 
-#### BatchClient.batch
+#### BatchClient.batch {#BatchClient.batch}
 
 ```python
-def batch(id: str)
+def batch(id: str) -> dict
 ```
 
 Fetch the current state of a batch.
@@ -3343,7 +3305,7 @@ Fetch the current state of a batch.
 
 **Returns** The decoded batch response unchanged.
 
-**Raises**
+**Throws**
 
 - `ApiError`: If the service rejects the HTTP request; see the class error behavior.
 - `urllib.error.URLError`: If the connection fails.
@@ -3351,10 +3313,10 @@ Fetch the current state of a batch.
 - `json.JSONDecodeError`: If the response is not valid JSON.
 - `UnicodeDecodeError`: If the response has invalid text encoding.
 
-#### BatchClient.cancel_batch
+#### BatchClient.cancel_batch {#BatchClient.cancel_batch}
 
 ```python
-def cancel_batch(id: str)
+def cancel_batch(id: str) -> dict
 ```
 
 Request cancellation of a batch.
@@ -3365,7 +3327,7 @@ Request cancellation of a batch.
 
 **Returns** The decoded batch response; cancellation may still be in progress.
 
-**Raises**
+**Throws**
 
 - `ApiError`: If the service rejects the HTTP request; see the class error behavior.
 - `urllib.error.URLError`: If the connection fails.
@@ -3373,10 +3335,10 @@ Request cancellation of a batch.
 - `json.JSONDecodeError`: If the response is not valid JSON.
 - `UnicodeDecodeError`: If the response has invalid text encoding.
 
-#### BatchClient.review
+#### BatchClient.review {#BatchClient.review}
 
 ```python
-def review(id: str)
+def review(id: str) -> dict
 ```
 
 Fetch the result preview awaiting customer acceptance.
@@ -3387,7 +3349,7 @@ Fetch the result preview awaiting customer acceptance.
 
 **Returns** The decoded preview, including order, seq, receipt_cumulative, and metered; amounts are decimal strings in atoms.
 
-**Raises**
+**Throws**
 
 - `ApiError`: If the service rejects the HTTP request; see the class error behavior.
 - `urllib.error.URLError`: If the connection fails.
@@ -3395,10 +3357,10 @@ Fetch the result preview awaiting customer acceptance.
 - `json.JSONDecodeError`: If the response is not valid JSON.
 - `UnicodeDecodeError`: If the response has invalid text encoding.
 
-#### BatchClient.accept_batch
+#### BatchClient.accept_batch {#BatchClient.accept_batch}
 
 ```python
-def accept_batch(id: str, seen: dict)
+def accept_batch(id: str, seen: dict) -> dict
 ```
 
 Accept the exact result preview checked by the customer.
@@ -3410,7 +3372,7 @@ Accept the exact result preview checked by the customer.
 
 **Returns** The decoded batch response unchanged; HTTP 409 is raised as ApiError if the service reports that the preview changed.
 
-**Raises**
+**Throws**
 
 - `ApiError`: If the service rejects the HTTP request; see the class error behavior.
 - `urllib.error.URLError`: If the connection fails.
@@ -3420,10 +3382,10 @@ Accept the exact result preview checked by the customer.
 - `KeyError`: If seen lacks a required preview field.
 - `TypeError`: If preview fields cannot be JSON encoded.
 
-#### BatchClient.dispute_batch
+#### BatchClient.dispute_batch {#BatchClient.dispute_batch}
 
 ```python
-def dispute_batch(id: str, seen: dict)
+def dispute_batch(id: str, seen: dict) -> dict
 ```
 
 Dispute the exact result preview checked by the customer.
@@ -3435,7 +3397,7 @@ Dispute the exact result preview checked by the customer.
 
 **Returns** The decoded batch response unchanged.
 
-**Raises**
+**Throws**
 
 - `ApiError`: If the service rejects the HTTP request; see the class error behavior.
 - `urllib.error.URLError`: If the connection fails.
@@ -3445,17 +3407,17 @@ Dispute the exact result preview checked by the customer.
 - `KeyError`: If seen lacks a required preview field.
 - `TypeError`: If preview fields cannot be JSON encoded.
 
-#### BatchClient.billing
+#### BatchClient.billing {#BatchClient.billing}
 
 ```python
-def billing()
+def billing() -> dict
 ```
 
 Fetch the customer billing summary.
 
 **Returns** The decoded billing response unchanged, with amounts as decimal strings in atoms.
 
-**Raises**
+**Throws**
 
 - `ApiError`: If the service rejects the HTTP request; see the class error behavior.
 - `urllib.error.URLError`: If the connection fails.
@@ -3463,10 +3425,15 @@ Fetch the customer billing summary.
 - `json.JSONDecodeError`: If the response is not valid JSON.
 - `UnicodeDecodeError`: If the response has invalid text encoding.
 
-#### BatchClient.wait_batch
+#### BatchClient.wait_batch {#BatchClient.wait_batch}
 
 ```python
-def wait_batch(id: str, interval: float = 2.0, timeout: float | None = None, until=None)
+def wait_batch(
+    id: str,
+    interval: float = 2.0,
+    timeout: float | None = None,
+    until: Callable[[dict], bool] | None = None,
+) -> dict
 ```
 
 Poll a batch until it reaches the requested stopping condition.
@@ -3480,7 +3447,7 @@ Poll a batch until it reaches the requested stopping condition.
 
 **Returns** The first batch response satisfying the predicate or default terminal status check, even if that response arrives after the polling deadline.
 
-**Raises**
+**Throws**
 
 - `TimeoutError`: If a nonmatching response arrives at or after the polling deadline, or an HTTP operation times out.
 - `ApiError`: If a batch query is rejected by the service.
@@ -3489,7 +3456,7 @@ Poll a batch until it reaches the requested stopping condition.
 - `UnicodeDecodeError`: If a query response has invalid text encoding.
 - `ValueError`: If interval is negative and another poll is needed.
 
-#### BatchClient.results
+#### BatchClient.results {#BatchClient.results}
 
 ```python
 def results(batch: dict) -> tuple[str | None, str | None]
@@ -3503,19 +3470,21 @@ Download a batch's output and error files as UTF-8 JSONL text.
 
 **Returns** A pair of output and error text; each is None when its file ID is absent or false-valued. An ID that refers to a missing remote file raises an error.
 
-**Raises**
+**Throws**
 
 - `ApiError`: If a requested file cannot be retrieved, including HTTP 404.
 - `urllib.error.URLError`: If a file request cannot connect.
 - `TimeoutError`: If a file request times out.
 - `UnicodeDecodeError`: If file contents are not valid UTF-8.
 
-### openai_client
-
-*function*
+### openai_client {#openai_client}
 
 ```python
-def openai_client(base_url: str = 'http://127.0.0.1:8090', api_key: str = '', **kw)
+def openai_client(
+    base_url: str = 'http://127.0.0.1:8090',
+    api_key: str = '',
+    **kw: Any,
+) -> openai.OpenAI
 ```
 
 Create an OpenAI client configured for the Bombyx AI service API.
@@ -3528,7 +3497,7 @@ Create an OpenAI client configured for the Bombyx AI service API.
 
 **Returns** An `openai.OpenAI` instance; no request is made by this helper.
 
-**Raises**
+**Throws**
 
 - `ImportError`: If the optional openai package cannot be imported.
 - `TypeError`: If additional arguments are not accepted by the OpenAI constructor.
@@ -3544,9 +3513,7 @@ print([model.id for model in models.data])
 
 ## Bytes and amounts
 
-### BombyxError
-
-*class*
+### BombyxError {#BombyxError}
 
 ```python
 class BombyxError(ValueError)
@@ -3554,11 +3521,7 @@ class BombyxError(ValueError)
 
 Report a failed SDK format, range, or consistency check.
 
-**Attributes**
-
-- `code`: Machine-readable reason, such as `format`, `range`, or `mismatch`. The exception text is `code: detail`.
-
-#### BombyxError()
+#### BombyxError() {#BombyxError.constructor}
 
 ```python
 BombyxError(code: str, detail: str)
@@ -3571,12 +3534,59 @@ Create a validation error with a reason code and explanation.
 - `code`: Machine-readable reason code.
 - `detail`: Human-readable explanation of the failed check.
 
-### from_hex
+**Attributes**
 
-*function*
+- `code`: Machine-readable reason, such as `format`, `range`, or `mismatch`. The exception text is `code: detail`.
+
+### U64_MAX {#U64_MAX}
 
 ```python
-def from_hex(s, n: int | None = None, what: str = 'hex') -> bytes
+U64_MAX: int = 18446744073709551615
+```
+
+Largest unsigned 64-bit integer, 18 446 744 073 709 551 615.
+
+### MAX_AMOUNT {#MAX_AMOUNT}
+
+```python
+MAX_AMOUNT: int = 100000000000000000
+```
+
+Largest encoded amount, 100 000 000 000 000 000 integer atoms.
+
+### ATOMS_PER_BOMX {#ATOMS_PER_BOMX}
+
+```python
+ATOMS_PER_BOMX: int = 100000000
+```
+
+Number of atoms in one BOMX, 100 000 000.
+
+### format_bomx {#format_bomx}
+
+```python
+def format_bomx(atoms: int, fixed: bool = False) -> str
+```
+
+Format integer atoms as decimal BOMX without floating-point arithmetic.
+
+One BOMX equals 100 000 000 atoms; format_bomx(150000000) returns "1.5".
+
+**Parameters**
+
+- `atoms`: Integer amount from zero through MAX_AMOUNT, inclusive.
+- `fixed`: Whether to retain exactly eight fractional decimal places.
+
+**Returns** BOMX text, with trailing fractional zeros removed unless fixed is True.
+
+**Throws**
+
+- `BombyxError`: atoms is not an integer in the supported amount range.
+
+### from_hex {#from_hex}
+
+```python
+def from_hex(s: str, n: int | None = None, what: str = 'hex') -> bytes
 ```
 
 Parse strictly lowercase, even-length hexadecimal text into bytes.
@@ -3589,13 +3599,11 @@ Parse strictly lowercase, even-length hexadecimal text into bytes.
 
 **Returns** Decoded bytes.
 
-**Raises**
+**Throws**
 
 - `BombyxError`: If s is not lowercase hexadecimal text or its length differs from n.
 
-### tagged_hash
-
-*function*
+### tagged_hash {#tagged_hash}
 
 ```python
 def tagged_hash(tag: str, *data: bytes) -> bytes
@@ -3610,14 +3618,12 @@ Compute a SHA-384 digest prefixed by a length-delimited domain tag.
 
 **Returns** The 48-byte digest.
 
-**Raises**
+**Throws**
 
 - `BombyxError`: If the encoded tag exceeds 255 bytes.
 - `TypeError`: If a data chunk is not bytes-like.
 
-### tagged_hash32
-
-*function*
+### tagged_hash32 {#tagged_hash32}
 
 ```python
 def tagged_hash32(tag: str, *data: bytes) -> bytes
@@ -3634,14 +3640,12 @@ Addresses, program IDs and program-derived account IDs use this hash.
 
 **Returns** The 32-byte digest.
 
-**Raises**
+**Throws**
 
 - `BombyxError`: If the encoded tag exceeds 255 bytes.
 - `TypeError`: If a data chunk is not bytes-like.
 
-### Tag
-
-*class*
+### Tag {#Tag}
 
 ```python
 class Tag
@@ -3649,45 +3653,252 @@ class Tag
 
 Name the domain tags used by Bombyx hashes.
 
-**Attributes**
+#### Tag.CHAIN_ID {#Tag.CHAIN_ID}
 
-- `CHAIN_ID`: Network chain identifier.
-- `ADDRESS`: Spend-policy address.
-- `TX_ID`: Transaction identifier excluding witnesses.
-- `WTX_ID`: Transaction identifier including witnesses.
-- `SIGHASH`: Transaction input signature digest.
-- `ORDER_ID`: AI service order identifier.
-- `ORDER_MSG`: AI service order authorization digest.
-- `RECEIPT`: Receipt commitment.
-- `LOADER`: Contract loader identifier.
-- `PROGRAM_META`: Program metadata account identifier.
-- `PROGRAM`: Deployed program identifier.
-- `PDA`: Program-derived account identifier.
+```python
+CHAIN_ID: str = 'bombyx/v1/chain-id'
+```
+
+Network chain identifier.
+
+#### Tag.ADDRESS {#Tag.ADDRESS}
+
+```python
+ADDRESS: str = 'bombyx/v1/address32'
+```
+
+Spend-policy address.
+
+#### Tag.TX_ID {#Tag.TX_ID}
+
+```python
+TX_ID: str = 'bombyx/v1/tx-id'
+```
+
+Transaction identifier excluding witnesses.
+
+#### Tag.WTX_ID {#Tag.WTX_ID}
+
+```python
+WTX_ID: str = 'bombyx/v1/wtx-id'
+```
+
+Transaction identifier including witnesses.
+
+#### Tag.SIGHASH {#Tag.SIGHASH}
+
+```python
+SIGHASH: str = 'bombyx/v1/sighash'
+```
+
+Transaction input signature digest.
+
+#### Tag.ORDER_ID {#Tag.ORDER_ID}
+
+```python
+ORDER_ID: str = 'bombyx/v1/order-id'
+```
+
+AI service order identifier.
+
+#### Tag.ORDER_MSG {#Tag.ORDER_MSG}
+
+```python
+ORDER_MSG: str = 'bombyx/v1/order-msg'
+```
+
+AI service order authorization digest.
+
+#### Tag.RECEIPT {#Tag.RECEIPT}
+
+```python
+RECEIPT: str = 'bombyx/v1/receipt'
+```
+
+Receipt commitment.
+
+#### Tag.LOADER {#Tag.LOADER}
+
+```python
+LOADER: str = 'bombyx/v1/loader32'
+```
+
+Contract loader identifier.
+
+#### Tag.PROGRAM_META {#Tag.PROGRAM_META}
+
+```python
+PROGRAM_META: str = 'bombyx/v1/program-meta32'
+```
+
+Program metadata account identifier.
+
+#### Tag.PROGRAM {#Tag.PROGRAM}
+
+```python
+PROGRAM: str = 'bombyx/v1/program32'
+```
+
+Deployed program identifier.
+
+#### Tag.PDA {#Tag.PDA}
+
+```python
+PDA: str = 'bombyx/v1/pda32'
+```
+
+Program-derived account identifier.
 
 ## Binary codec
 
-### LOCK
-
-*constant*
+### PREV {#PREV}
 
 ```python
-LOCK: tuple
+PREV: tuple[str, tuple[tuple[str, object], ...]] = (
+    ('struct', (('txid', 'hash'), ('index', 'u16')))
+)
 ```
 
-### TX
+Schema for a previous output's transaction ID and u16 output index.
 
-*constant*
+### TERMS {#TERMS}
 
 ```python
-TX: tuple
+TERMS: tuple[str, tuple[tuple[str, object], ...]] = (
+    ('struct',
+     (('customer', 'id'), ('provider', 'id'), ('gateway', 'id'), ('arbitrator', 'id'),
+      ('budget', 'amt'), ('bond_required', 'amt'), ('dispute_deposit', 'amt'),
+      ('max_penalty', 'amt'), ('challenge_blocks', 'u32'), ('review_blocks', 'u32'),
+      ('arb_blocks', 'u32')))
+)
 ```
 
-### encode
+Schema for AI service order participants, amounts, and block durations.
 
-*function*
+### LOCK {#LOCK}
 
 ```python
-def encode(spec, v, what: str = 'value') -> bytes
+LOCK: tuple[str, str, dict[str, tuple[int, list]]] = (
+    ('union', 'type',
+     {'pay': (0, [('address', 'id')]),
+      'bond': (1, [('provider', 'id'), ('order', ('opt', 'hash'))]),
+      'escrow': (2,
+                 [('order_id', 'hash'), ('terms', TERMS), ('settled', 'amt'),
+                  ('seq', 'u64'), ('penalty', 'amt'),
+                  ('closing',
+                   ('opt',
+                    ('struct',
+                     (('cumulative', 'amt'), ('seq', 'u64'), ('deadline', 'u64'))))),
+                  ('pending',
+                   ('opt',
+                    ('struct',
+                     (('seq', 'u64'), ('cumulative', 'amt'), ('price', 'amt'),
+                      ('input_commitment', 'hash'), ('result_commitment', 'hash'),
+                      ('review_deadline', 'u64'),
+                      ('arb_deadline', ('opt', 'u64'))))))])})
+)
+```
+
+Tagged schema for pay, bond, and AI service order escrow locks.
+
+### OUTPUT {#OUTPUT}
+
+```python
+OUTPUT: tuple[str, tuple[tuple[str, object], ...]] = (
+    ('struct', (('value', 'amt'), ('lock', LOCK)))
+)
+```
+
+Schema for an amount in atoms and its output lock.
+
+### AUTH {#AUTH}
+
+```python
+AUTH: tuple[str, tuple[tuple[str, object], ...]] = (
+    ('struct',
+     (('policy', ('bytes', 2594, 'policy')), ('signature', ('bytes', 4627, 'sig'))))
+)
+```
+
+Schema for a single-key authorization's policy and signature.
+
+### TX {#TX}
+
+```python
+TX: tuple[str, str, dict[str, tuple[int, list]]] = (
+    ('union', 'kind',
+     {'coinbase': (0, [('height', 'u64'), ('outputs', ('list', OUTPUT, 256))]),
+      'transfer': (1, [('inputs', ('ins', 1000)), ('outputs', ('list', OUTPUT, 4000))]),
+      'order': (2,
+                [('escrow_in', PREV), ('bond_in', ('opt', PREV)),
+                 ('action',
+                  ('union', 'type',
+                   {'checkpoint': (0,
+                                   [('receipt',
+                                     ('struct',
+                                      (('seq', 'u64'), ('cumulative', 'amt'),
+                                       ('auth', AUTH))))]),
+                    'coop_close': (1,
+                                   [('cumulative', 'amt'), ('customer', AUTH),
+                                    ('provider', AUTH)]),
+                    'start_close': (2,
+                                    [('initiator', ('enum', ('customer', 'provider'))),
+                                     ('auth', AUTH),
+                                     ('receipt',
+                                      ('opt',
+                                       ('struct',
+                                        (('seq', 'u64'), ('cumulative', 'amt'),
+                                         ('auth', AUTH))))),
+                                     ('anchor', 'u64')]),
+                    'challenge': (3,
+                                  [('receipt',
+                                    ('struct',
+                                     (('seq', 'u64'), ('cumulative', 'amt'),
+                                      ('auth', AUTH))))]),
+                    'finalize': (4, []),
+                    'deliver': (5,
+                                [('batch',
+                                  ('struct',
+                                   (('seq', 'u64'), ('cumulative', 'amt'),
+                                    ('price', 'amt'), ('deliver_by', 'u64'),
+                                    ('input_commitment', 'hash'), ('auth', AUTH)))),
+                                 ('result_commitment', 'hash'), ('gateway', AUTH),
+                                 ('receipt',
+                                  ('opt',
+                                   ('struct',
+                                    (('seq', 'u64'), ('cumulative', 'amt'),
+                                     ('auth', AUTH))))),
+                                 ('anchor', 'u64')]),
+                    'dispute': (6, [('auth', AUTH), ('anchor', 'u64')]),
+                    'ruling': (7,
+                               [('for_provider', 'bool'), ('penalty', 'amt'),
+                                ('auth', AUTH)]),
+                    'expire': (8, [])})),
+                 ('funding', ('ins', 1000)), ('outputs', ('list', OUTPUT, 4000))]),
+      'deploy': (3,
+                 [('funding', ('ins', 1000)), ('code', ('bytes', 524288, None)),
+                  ('outputs', ('list', OUTPUT, 4000))]),
+      'call': (4,
+               [('funding', ('ins', 1000)),
+                ('call',
+                 ('struct',
+                  (('program', 'id'),
+                   ('accounts',
+                    ('list', ('struct', (('id', 'id'), ('writable', 'bool'))), 31)),
+                   ('data', ('bytes', 16384, None)),
+                   ('deposit',
+                    ('opt', ('struct', (('account', 'u8'), ('amount', 'amt'))))),
+                   ('fuel_limit', 'u64'), ('fuel_price', 'u64')))),
+                ('outputs', ('list', OUTPUT, 4000))])})
+)
+```
+
+Tagged schema for coinbase, transfer, order, deploy, and call bodies; version bytes and witnesses are handled by transaction helpers.
+
+### encode {#encode}
+
+```python
+def encode(spec: str | tuple, v: object, what: str = 'value') -> bytes
 ```
 
 Encode one value according to a schema, without transaction witnesses.
@@ -3700,17 +3911,19 @@ Encode one value according to a schema, without transaction witnesses.
 
 **Returns** Canonical binary encoding of the value.
 
-**Raises**
+**Throws**
 
 - `BombyxError`: If the value has invalid fields, encodings, ranges, or sizes, or encoding collects any signing inputs. Use `encode_tx` for those.
 - `AssertionError`: If an unsupported schema reaches the schema dispatcher.
 
-### decode
-
-*function*
+### decode {#decode}
 
 ```python
-def decode(spec, b: bytes, what: str = 'value')
+def decode(
+    spec: str | tuple,
+    b: bytes,
+    what: str = 'value',
+) -> dict | list | str | int | bool | None
 ```
 
 Decode exactly one schema value and reject trailing bytes.
@@ -3723,16 +3936,14 @@ Decode exactly one schema value and reject trailing bytes.
 
 **Returns** The decoded value: mappings and lists for composites, lowercase hex for hashes and bytes, decimal strings for u64 and atom amounts, integers for smaller unsigned values, booleans, and None for absent options. Signing inputs contain previous-output references only; use `decode_tx` to decode full transactions with witnesses.
 
-**Raises**
+**Throws**
 
 - `BombyxError`: If input is truncated, has trailing bytes, or contains invalid flags, tags, lengths, policies, signatures, or amount ranges.
 - `AssertionError`: If an unsupported schema reaches the schema dispatcher.
 
 ## HTTP
 
-### ApiError
-
-*class*
+### ApiError {#ApiError}
 
 ```python
 class ApiError(Exception)
@@ -3740,16 +3951,10 @@ class ApiError(Exception)
 
 Report an HTTP error returned by a node or service.
 
-**Attributes**
-
-- `status`: HTTP status code, including redirects that the client refuses to follow.
-- `message`: Error text extracted from the response, or a short response excerpt.
-- `body`: Parsed JSON response, or None when the response is not valid JSON.
-
-#### ApiError()
+#### ApiError() {#ApiError.constructor}
 
 ```python
-ApiError(status: int, message: str, body=None)
+ApiError(status: int, message: str, body: object = None)
 ```
 
 Create an HTTP error carrying the response details.
@@ -3759,3 +3964,9 @@ Create an HTTP error carrying the response details.
 - `status`: HTTP response status code.
 - `message`: Human-readable error message.
 - `body`: Parsed response body, or None if unavailable.
+
+**Attributes**
+
+- `status`: HTTP status code, including redirects that the client refuses to follow.
+- `message`: Error text extracted from the response, or a short response excerpt.
+- `body`: Parsed JSON response, or None when the response is not valid JSON.

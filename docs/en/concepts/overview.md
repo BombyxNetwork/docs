@@ -45,7 +45,7 @@ The provider's inference also produces candidate mining work. A **pool** collect
 | Reward settlement | Block rewards settle, and become spendable, 500 mining blocks later |
 | Finality | Ledger blocks become final by vote, or at the latest 720 mining blocks later. Final blocks are never reversed |
 | Order fee | 3% of each settled payment: 2% to the ledger block's leader, 1% to the development fund |
-| Ledger | Unspent outputs for payments and orders; accounts for contracts |
+| Ledger model | UTXO (unspent outputs) for payments and orders; accounts for contracts. See [Outputs and accounts](ledger.md) |
 
 ## Software
 
@@ -63,6 +63,7 @@ The provider's inference also produces candidate mining work. A **pool** collect
 
 - [Proof of useful work](proof-of-useful-work.md): how inference becomes blocks
 - [AI service orders](ai-orders.md): escrow, receipts, disputes, and deadlines
+- [Outputs and accounts](ledger.md): where BOMX is held, and how it moves between wallets and contracts
 - [Keys and transactions](keys-and-transactions.md): post-quantum keys, addresses, and fees
 - [Contracts](contracts.md): accounts, programs, and fuel
 - [Glossary](glossary.md)

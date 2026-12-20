@@ -75,3 +75,5 @@
 **Target.** The threshold a winning tile's hash must fall below. A lower target means more work per block.
 
 **Tile.** A small block of a matrix product. Each tile is one lottery ticket for finding a block.
+
+**UTXO (unspent output).** A transaction output not yet spent. Wallet balances and order escrows are UTXOs; contract state lives in accounts. See [Outputs and accounts](ledger.md).

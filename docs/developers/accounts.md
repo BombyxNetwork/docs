@@ -2,6 +2,8 @@
 
 所有状态都保存在账户中。只有账户的所有者程序能修改其数据或取走其中的 BOMX，任何程序都可以向账户转入 BOMX。
 
+钱包余额不是账户：钱包里的 BOMX 存在未花费输出（UTXO）中。参见[输出与账户](../concepts/ledger.md)。
+
 | 字段 | 含义 |
 |---|---|
 | ID | 32 字节 |
@@ -39,6 +41,22 @@ reel call counter init owner='$signer' --deposit counter:min:40
 ```
 
 账户关闭时押金退回，没有租金。
+
+## 存入与取出 BOMX
+
+调用可以把 BOMX 存入一个可写账户，由签名者的输出支付：
+
+```bash
+reel call vault deposit --deposit vault:1.5bomx
+```
+
+程序用 `withdraw` 把 BOMX 付到一个地址。该地址收到一个可以立即花费的新输出：
+
+```rust
+vault.withdraw(&owner, amount)?;
+```
+
+`transfer` 在账户之间转移 BOMX。不要用钱包转账给账户 ID：没有任何密钥能花费它，账户余额也不会变化。
 
 ## 安全读取不可信账户
 

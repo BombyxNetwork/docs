@@ -26,6 +26,7 @@ pub mod token {
 | 标签 | 在各 `pub fn` 中的位置，从 0 开始。`#[ix(n)]` 可指定标签 |
 | 处理函数 | `ctx: &Ctx`，有账户时接 `accounts: &mut T`，然后是参数 |
 | 解码 | 按声明顺序解码参数，多余字节会被拒绝 |
+| 构造器 | 在 Wasm 之外，`ix::transfer(from, to, amount)` 为[测试](testing.md)构造指令：先按顺序传账户，再传参数 |
 
 ## `#[derive(Accounts)]`
 

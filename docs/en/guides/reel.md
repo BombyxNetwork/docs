@@ -9,7 +9,7 @@ Reel builds, tests and deploys contracts and runs a local chain. Add `--json` fo
 | `init <dir>` | Create a counter project. `--sdk-path` uses a local SDK checkout. |
 | `build` | Build the Wasm module and check its size and deposit. |
 | `test [-- …]` | Build, then run Cargo tests with the trailing arguments. |
-| `node [--port] [--data <dir>]` | Start a local chain with funded accounts `dev:0`–`dev:9`. |
+| `node [--host] [--port] [--data <dir>]` | Start a local chain with funded accounts `dev:0`–`dev:9`. `--host 0.0.0.0` serves RPC beyond loopback, as in [Docker](../developers/installation.md#docker). |
 | `accounts` | List the test accounts. |
 | `deploy [contract]` | Deploy and register the IDL. `--no-idl` skips registration. |
 | `call <program> <ix> [name=value …]` | Simulate, send and decode the receipt. |
@@ -18,8 +18,8 @@ Reel builds, tests and deploys contracts and runs a local chain. Add `--json` fo
 | `logs <txid>` | Decode a receipt's events and errors. |
 | `gen --lang ts\|py --out <file>` | Generate a client from the built contract or `--idl`. |
 | `run [--file <path>] [--dry-run]` | Run a [deployment script](../developers/deployment.md). |
-| `balance [address]` | Show spendable BOMX. |
-| `send <address> <amount>` | Send BOMX (up to 8 decimals). |
+| `balance [address]` | Show spendable BOMX. The address can be `dev:N`. |
+| `send <address> <amount>` | Send BOMX (up to 8 decimals). The address can be `dev:N`. |
 
 ## Global options
 
@@ -39,12 +39,13 @@ Reel builds, tests and deploys contracts and runs a local chain. Add `--json` fo
 |---|---|
 | `--account name=alias_or_id` | Bind an IDL account. Repeatable. |
 | `--deposit name:atoms` | Deposit into an account. |
+| `--deposit name:<amount>bomx` | Deposit an amount in BOMX, such as `vault:0.5bomx`. |
 | `--deposit name:min:<bytes>` | Deposit the storage minimum for that size. |
 | `--cosigner <key>` | Add a signer. Repeatable. |
 | `--fuel`, `--fuel-price`, `--fee` | Set fuel and fee in atoms. |
-| `--idl <file>` | Use this IDL instead of the build output or the registered one. |
+| `--idl <file>` | Use this IDL for the called program instead of the build output or the registered one. Events from cross-program calls use each program's own IDL. |
 
-A program is a deployment name or a 64-digit hex ID.
+A program is a deployment name, a name from `[programs]`, or a 64-digit hex ID.
 
 ## `reel.toml`
 
@@ -67,6 +68,12 @@ explorer = "https://explorer.devnet.bombyx.network"
 [accounts.counter]
 program = "counter"
 seeds = ["text:counter", "id:$signer"]
+
+[programs]
+token = "<64-digit program ID>"
+
+[networks.devnet.programs]
+token = "<64-digit program ID>"
 ```
 
 | Key | Meaning |
@@ -75,6 +82,7 @@ seeds = ["text:counter", "id:$signer"]
 | `key` | `dev:N` (local chain only), a key file, or `wallet.json:<index>`. Passwords come from the terminal or `BOMBYX_WALLET_PASSWORD_FILE`. |
 | `explorer` | Adds transaction links to output. |
 | `[accounts.<alias>]` | A PDA: program plus ordered seeds. |
+| `[programs]` | Names for programs deployed elsewhere. `[networks.<name>.programs]` overrides them on one network. A name cannot match a program this project deploys. |
 
 Seed prefixes: `text:`, `short:`, `hex:`, `u8:`, `u16:`, `u32:`, `u64:`, `id:`. `id:$signer` is the payer; `id:$<alias>` is another alias or deployed program.
 
@@ -87,4 +95,4 @@ Seed prefixes: `text:`, `short:`, `hex:`, `u8:`, `u16:`, `u32:`, `u64:`, `id:`. 
 | `call`, `instruction` | An earlier deploy step and an IDL instruction. |
 | `args` | Named arguments. Quote integers above 2⁶³−1. |
 | `accounts` | IDL account name → alias or ID. Omitted accounts use the same-name alias. |
-| `deposit` | `name:atoms` or `name:min:<bytes>`. |
+| `deposit` | `name:atoms`, `name:<amount>bomx` or `name:min:<bytes>`. |

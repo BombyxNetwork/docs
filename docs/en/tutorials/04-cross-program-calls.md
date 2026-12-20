@@ -25,10 +25,10 @@ edition = "2024"
 publish = false
 
 [lib]
-crate-type = ["cdylib"]
+crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-bombyx-contract = { version = "0.3.1" }
+bombyx-contract = { version = "0.3.2" }
 ```
 
 In `Cargo.toml`, replace the empty `[workspace]` section with:
@@ -39,6 +39,14 @@ members = ["token"]
 default-members = [".", "token"]
 ```
 
+Add the token to `[dev-dependencies]` so the tests can build its instructions:
+
+```toml
+[dev-dependencies]
+bombyx-contract-test = { version = "0.3.2" }
+token = { path = "token" }
+```
+
 ## 2. Write the escrow
 
 Replace `src/lib.rs`:
@@ -46,7 +54,7 @@ Replace `src/lib.rs`:
 ```rust
 #![cfg_attr(target_arch = "wasm32", no_std)]
 
-use bombyx_contract::{Writer, prelude::*};
+use bombyx_contract::prelude::*;
 
 #[program]
 pub mod escrow {
@@ -161,16 +169,15 @@ Replace `tests/sandbox.rs`. The sandbox deploys the token and the escrow, sets u
 
 ```rust
 use bombyx_contract_test::*;
+use escrow::{EscrowError, Offer};
+use token::{Holder, Mint};
 
-const OFFER_LEN: usize = 1 + 32 * 3 + 8 * 2;
-const HOLDER_LEN: usize = 1 + 32 * 2 + 8;
 const PRICE: u64 = 200_000_000;
-const UNDERPAID: i32 = 100;
 
 struct Market {
     sb: Sandbox,
-    escrow: Hash32,
-    token: Hash32,
+    escrow_id: Hash32,
+    token_id: Hash32,
     alice: Address,
     bob: Address,
     from: Hash32,
@@ -179,8 +186,8 @@ struct Market {
     vault: Hash32,
 }
 
-fn amount(sb: &Sandbox, holder: &Hash32) -> u64 {
-    u64::from_le_bytes(sb.account(holder).unwrap().data[65..73].try_into().unwrap())
+fn amount(sb: &Sandbox, holder: Hash32) -> u64 {
+    sb.state::<Holder>(holder).unwrap().amount
 }
 
 fn ok(rep: Report) {
@@ -189,31 +196,29 @@ fn ok(rep: Report) {
 
 fn setup() -> Market {
     let mut sb = Sandbox::new();
-    let token = sb.deploy(&build_wasm(env!("CARGO_MANIFEST_DIR"), "token")).unwrap();
-    let escrow = sb.deploy(&wasm!()).unwrap();
+    let token_id = sb.deploy(&build_wasm(env!("CARGO_MANIFEST_DIR"), "token")).unwrap();
+    let escrow_id = sb.deploy(&wasm!()).unwrap();
     let (authority, alice, bob) = (user(0), user(1), user(2));
-    let mint = pda_of(&token, &[b"mint", authority.0.as_bytes()]);
-    let holder = |owner: &Hash32| pda_of(&token, &[b"holder", mint.as_bytes(), owner.as_bytes()]);
-    let offer = pda_of(&escrow, &[b"offer", alice.0.as_bytes()]);
+    let mint = pda_of(&token_id, &[b"mint", authority.0.as_bytes()]);
+    let holder = |owner: &Hash32| pda_of(&token_id, &[b"holder", mint.as_bytes(), owner.as_bytes()]);
+    let offer = pda_of(&escrow_id, &[b"offer", alice.0.as_bytes()]);
     let (from, to, vault) = (holder(&alice.0), holder(&bob.0), holder(&offer));
 
-    ok(sb.call(&call(token, vec![w(mint)], Ix::op(0).id(&authority.0).0, Some((0, min_balance(41)))), &[authority]));
+    ok(sb.send(token_id, token::ix::create_mint(mint, authority).deposit(mint, min_balance(Mint::LEN)), &[authority]));
     for (owner, h) in [(alice.0, from), (bob.0, to), (offer, vault)] {
-        let body = call(token, vec![r(mint), w(h)], Ix::op(1).id(&owner).0, Some((1, min_balance(HOLDER_LEN))));
-        ok(sb.call(&body, &[authority]));
+        ok(sb.send(token_id, token::ix::open(mint, h, owner).deposit(h, min_balance(Holder::LEN)), &[authority]));
     }
-    ok(sb.call(&call(token, vec![w(mint), w(from)], Ix::op(2).u64(1000).0, None), &[authority]));
+    ok(sb.send(token_id, token::ix::mint_to(mint, from, 1000), &[authority]));
 
-    let accounts = vec![w(offer), r(token), w(from), w(vault)];
-    let ix = Ix::op(0).id(&alice.0).u64(300).u64(PRICE).0;
-    ok(sb.call(&call(escrow, accounts, ix, Some((0, min_balance(OFFER_LEN)))), &[alice]));
-    assert_eq!((amount(&sb, &from), amount(&sb, &vault)), (700, 300));
-    Market { sb, escrow, token, alice, bob, from, to, offer, vault }
+    let make = escrow::ix::make(offer, token_id, from, vault, alice, 300, PRICE).deposit(offer, min_balance(Offer::LEN));
+    ok(sb.send(escrow_id, make, &[alice]));
+    assert_eq!((amount(&sb, from), amount(&sb, vault)), (700, 300));
+    Market { sb, escrow_id, token_id, alice, bob, from, to, offer, vault }
 }
 
 fn take(m: &mut Market, paid: u64) -> Report {
-    let accounts = vec![w(m.offer), r(m.token), w(m.vault), w(m.to)];
-    m.sb.call(&call(m.escrow, accounts, Ix::op(1).0, Some((0, paid))), &[m.bob])
+    let take = escrow::ix::take(m.offer, m.token_id, m.vault, m.to).deposit(m.offer, paid);
+    m.sb.send(m.escrow_id, take, &[m.bob])
 }
 
 #[test]
@@ -221,32 +226,31 @@ fn take_pays_the_maker() {
     let mut m = setup();
     let rep = take(&mut m, PRICE);
     assert!(rep.ok(), "{:?}", rep.failure);
-    assert_eq!((amount(&m.sb, &m.vault), amount(&m.sb, &m.to)), (0, 300));
-    assert_eq!(rep.appended, vec![(m.alice, min_balance(OFFER_LEN) + PRICE)]);
-    assert!(m.sb.account(&m.offer).is_none());
+    assert_eq!((amount(&m.sb, m.vault), amount(&m.sb, m.to)), (0, 300));
+    assert_eq!(rep.appended, vec![(m.alice, min_balance(Offer::LEN) + PRICE)]);
+    assert_eq!(m.sb.state::<Offer>(m.offer), None);
 }
 
 #[test]
 fn underpaid_take_changes_nothing() {
     let mut m = setup();
     let rep = take(&mut m, PRICE - 1);
-    assert_eq!(rep.failure, Some(Failure::Exit(UNDERPAID)));
-    assert_eq!((amount(&m.sb, &m.vault), amount(&m.sb, &m.to)), (300, 0));
-    assert!(m.sb.account(&m.offer).is_some());
+    assert_eq!(rep.failure, fail(EscrowError::Underpaid));
+    assert_eq!((amount(&m.sb, m.vault), amount(&m.sb, m.to)), (300, 0));
+    assert!(m.sb.state::<Offer>(m.offer).is_some());
 }
 
 #[test]
 fn only_the_maker_cancels() {
     let mut m = setup();
-    let accounts = vec![w(m.offer), r(m.token), w(m.vault), w(m.from)];
-    let body = call(m.escrow, accounts, Ix::op(2).0, None);
-    assert_eq!(m.sb.call(&body, &[m.bob]).failure, Some(Failure::Exit(2)));
-    ok(m.sb.call(&body, &[m.alice]));
-    assert_eq!(amount(&m.sb, &m.from), 1000);
+    let cancel = escrow::ix::cancel(m.offer, m.token_id, m.vault, m.from);
+    assert_eq!(m.sb.send(m.escrow_id, cancel.clone(), &[m.bob]).failure, fail(Error::MISSING_SIGNER));
+    ok(m.sb.send(m.escrow_id, cancel, &[m.alice]));
+    assert_eq!(amount(&m.sb, m.from), 1000);
 }
 ```
 
-`build_wasm` builds the token member of the workspace; `wasm!()` builds the escrow.
+`build_wasm` builds the token member of the workspace; `wasm!()` builds the escrow. `token::ix` and `escrow::ix` build each program's instructions.
 
 ```bash
 reel test
@@ -310,10 +314,13 @@ reel show vault
 ```
 
 ```text
+        "event": "transfer",
       "amount": "300",
 …
     "type": "Holder"
 ```
+
+The receipt decodes the token's `transfer` event with the token's IDL, even though Alice called the escrow.
 
 ## 7. Take it
 

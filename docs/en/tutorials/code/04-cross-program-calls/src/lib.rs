@@ -1,6 +1,6 @@
 #![cfg_attr(target_arch = "wasm32", no_std)]
 
-use bombyx_contract::{Writer, prelude::*};
+use bombyx_contract::prelude::*;
 
 #[program]
 pub mod escrow {

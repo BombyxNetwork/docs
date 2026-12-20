@@ -163,7 +163,7 @@ test('sidebar order and language pairs follow page ownership', () => {
     const groups = navigationGroups(docs, language, site);
     assert.deepEqual(groups.map(g => g.title), catalog[site].map(g => g[language]));
     const all = groups.flatMap(g => g.documents);
-    assert.equal(all.length, site === 'docs' ? 16 : 37);
+    assert.equal(all.length, site === 'docs' ? 17 : 40);
     assert.equal(new Set(all.map(d => d.href)).size, all.length);
     assert.deepEqual(all, docs.filter(d => d.language === language));
     for (const doc of all) assert.ok(docs.some(d => d.language !== language && d.slug === doc.slug && d.group === doc.group));
@@ -211,9 +211,10 @@ test('SDK contents show only shared H2 sections in both languages while every he
     const sections = contentsHeadings(doc);
     const expected = doc.language === 'en' ? english : chinese;
     const helpers = doc.language === 'en' ? 'Node.js helpers' : 'Node.js 辅助函数';
-    assert.deepEqual(sections.map(h => h.title), doc.slug === 'sdk-typescript' ? [...expected.slice(0, 9), helpers, ...expected.slice(9)] : expected);
+    const signing = doc.language === 'en' ? 'Signing' : '签名';
+    assert.deepEqual(sections.map(h => h.title), doc.slug === 'sdk-typescript' ? [...expected.slice(0, 9), signing, helpers, ...expected.slice(9)] : expected);
     assert.ok(sections.every(h => h.depth === 2));
-    const ids = sections.filter(h => h.title !== helpers).map(h => h.id);
+    const ids = sections.filter(h => h.title !== helpers && h.title !== signing).map(h => h.id);
     if (sharedIds.has(doc.language)) assert.deepEqual(ids, sharedIds.get(doc.language));
     sharedIds.set(doc.language, ids);
     const tree = parser.parse(doc.markdown);

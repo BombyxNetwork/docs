@@ -16,14 +16,7 @@ Replace `tests/sandbox.rs`:
 
 ```rust
 use bombyx_contract_test::*;
-
-const CREATE_MINT: u8 = 0;
-const OPEN: u8 = 1;
-const MINT_TO: u8 = 2;
-const TRANSFER: u8 = 3;
-
-const MISSING_SIGNER: i32 = 2;
-const INSUFFICIENT_FUNDS: i32 = 100;
+use token::{Holder, Mint, TokenError, TransferEvent, ix};
 
 struct Token {
     sb: Sandbox,
@@ -44,31 +37,29 @@ impl Token {
         let (alice_holder, bob_holder) = (holder(alice), holder(bob));
         let mut t = Token { sb, program, alice, bob, alice_holder, bob_holder };
 
-        t.send(vec![w(mint)], Ix::op(CREATE_MINT).id(&authority.0), Some((0, min_balance(41))), authority);
+        t.send(ix::create_mint(mint, authority).deposit(mint, min_balance(Mint::LEN)), authority);
         for (owner, id) in [(alice, alice_holder), (bob, bob_holder)] {
-            t.send(vec![r(mint), w(id)], Ix::op(OPEN).id(&owner.0), Some((1, min_balance(73))), owner);
+            t.send(ix::open(mint, id, owner).deposit(id, min_balance(Holder::LEN)), owner);
         }
-        t.send(vec![w(mint), w(alice_holder)], Ix::op(MINT_TO).u64(1000), None, authority);
+        t.send(ix::mint_to(mint, alice_holder, 1000), authority);
         t
     }
 
-    fn send(&mut self, accounts: Vec<AccountMeta>, ix: Ix, deposit: Option<(u8, u64)>, signer: Address) {
-        let rep = self.sb.call(&call(self.program, accounts, ix.0, deposit), &[signer]);
+    fn send(&mut self, ix: Instruction, signer: Address) {
+        let rep = self.sb.send(self.program, ix, &[signer]);
         assert!(rep.ok(), "{:?}", rep.failure);
     }
 
     fn transfer(&mut self, amount: u64, signer: Address) -> Report {
-        let accounts = vec![w(self.alice_holder), w(self.bob_holder)];
-        self.sb.call(&call(self.program, accounts, Ix::op(TRANSFER).u64(amount).0, None), &[signer])
+        self.sb.send(self.program, ix::transfer(self.alice_holder, self.bob_holder, amount), &[signer])
     }
 
     fn amount(&self, holder: Hash32) -> u64 {
-        let data = &self.sb.account(&holder).unwrap().data;
-        u64::from_le_bytes(data[65..73].try_into().unwrap())
+        self.sb.state::<Holder>(holder).unwrap().amount
     }
 
-    fn holders(&self) -> [Option<Account>; 2] {
-        [self.alice_holder, self.bob_holder].map(|id| self.sb.account(&id).cloned())
+    fn holders(&self) -> [Option<Holder>; 2] {
+        [self.alice_holder, self.bob_holder].map(|id| self.sb.state(id))
     }
 }
 
@@ -81,8 +72,8 @@ fn transfer_moves_tokens_and_emits_event() {
     assert_eq!(t.amount(t.alice_holder), 600);
     assert_eq!(t.amount(t.bob_holder), 400);
 
-    let event = [t.alice.0.as_bytes().as_slice(), t.bob.0.as_bytes(), &400u64.to_le_bytes()].concat();
-    assert_eq!(events(&rep, "transfer"), vec![event.as_slice()]);
+    let event = TransferEvent { from: t.alice.into(), to: t.bob.into(), amount: 400 };
+    assert_eq!(rep.events::<TransferEvent>(), [event]);
 }
 
 #[test]
@@ -92,7 +83,7 @@ fn transfer_requires_the_owner() {
 
     let rep = t.transfer(1, t.bob);
 
-    assert_eq!(rep.failure, Some(Failure::Exit(MISSING_SIGNER)));
+    assert_eq!(rep.failure, fail(Error::MISSING_SIGNER));
     assert_eq!(t.holders(), before);
 }
 
@@ -103,18 +94,17 @@ fn transfer_fails_without_funds() {
 
     let rep = t.transfer(5000, t.alice);
 
-    assert_eq!(rep.failure, Some(Failure::Exit(INSUFFICIENT_FUNDS)));
+    assert_eq!(rep.failure, fail(TokenError::InsufficientFunds));
     assert_eq!(t.holders(), before);
 }
 ```
 
 - `wasm!()` builds the contract and `sb.deploy` installs it. `user(n)` is a test address; `user(0)` to `user(2)` play the authority, Alice and Bob.
-- `Token::new` creates the mint and both holders and mints 1,000 to Alice through real contract calls, at the same PDAs as on chain.
-- Instructions are numbered in the order they appear in the `#[program]` module. `Ix` encodes the arguments, and the accounts follow the order of the `#[derive(Accounts)]` struct.
-- `Some((1, min_balance(73)))` deposits the minimum balance into the second account, the new holder.
-- `amount` reads a holder's balance from its data: one tag byte, two 32-byte IDs, then the `u64`.
-- `events(&rep, "transfer")` returns the data of each `transfer` event: `from`, `to` and `amount`, in field order.
-- A failed call returns `Failure::Exit` with the error code and changes no account.
+- `ix::transfer(from, to, amount)` builds an instruction from the contract itself: its accounts in order, then its arguments. `#[program]` generates one builder per instruction.
+- `.deposit(id, min_balance(Holder::LEN))` funds the storage deposit of the account the call creates.
+- `sb.send` runs the call with the given signers. `Token::new` creates the mint and both holders and mints 1,000 to Alice, at the same PDAs as on chain.
+- `sb.state::<Holder>(id)` reads an account as its `#[state]` type, and `rep.events::<TransferEvent>()` returns the events of the call.
+- A failed call changes no account. `fail(TokenError::InsufficientFunds)` is the failure a call returns with that error.
 
 ## 2. Run them
 

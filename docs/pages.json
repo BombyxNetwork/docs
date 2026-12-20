@@ -52,6 +52,11 @@
           "oldRoute": null
         },
         {
+          "source": "concepts/ledger.md",
+          "route": "/concepts/ledger",
+          "oldRoute": null
+        },
+        {
           "source": "concepts/proof-of-useful-work.md",
           "route": "/concepts/proof-of-useful-work",
           "oldRoute": null
@@ -130,6 +135,11 @@
           "source": "developers/first-app.md",
           "route": "/first-app",
           "oldRoute": null
+        },
+        {
+          "source": "developers/networks.md",
+          "route": "/developers/networks",
+          "oldRoute": null
         }
       ]
     },
@@ -165,6 +175,11 @@
         {
           "source": "developers/deployment.md",
           "route": "/deployment",
+          "oldRoute": null
+        },
+        {
+          "source": "developers/transactions.md",
+          "route": "/developers/transactions",
           "oldRoute": null
         },
         {
@@ -264,6 +279,11 @@
         {
           "source": "developers/limits.md",
           "route": "/limits",
+          "oldRoute": null
+        },
+        {
+          "source": "developers/troubleshooting.md",
+          "route": "/developers/troubleshooting",
           "oldRoute": null
         },
         {
