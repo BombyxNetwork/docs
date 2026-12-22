@@ -42,7 +42,7 @@ Reel builds, tests and deploys contracts and runs a local chain. Add `--json` fo
 | `--deposit name:<amount>bomx` | Deposit an amount in BOMX, such as `vault:0.5bomx`. |
 | `--deposit name:min:<bytes>` | Deposit the storage minimum for that size. |
 | `--cosigner <key>` | Add a signer. Repeatable. |
-| `--fuel`, `--fuel-price`, `--fee` | Set fuel and fee in atoms. |
+| `--gas`, `--gas-price`, `--fee` | Set gas and fee in atoms. |
 | `--idl <file>` | Use this IDL for the called program instead of the build output or the registered one. Events from cross-program calls use each program's own IDL. |
 
 A program is a deployment name, a name from `[programs]`, or a 64-digit hex ID.
@@ -79,7 +79,7 @@ token = "<64-digit program ID>"
 | Key | Meaning |
 |---|---|
 | `chain` | Signing domain: `devnet` for `reel node`, `devnet-pouw` for the public devnet. Checked against the node before sending. |
-| `key` | `dev:N` (local chain only), a key file, or `wallet.json:<index>`. Passwords come from the terminal or `BOMBYX_WALLET_PASSWORD_FILE`. |
+| `key` | `dev:N` (local chain only), a key file, or `wallet.json:<index>`. Passwords come from the terminal, `BOMBYX_WALLET_PASSWORD` or `BOMBYX_WALLET_PASSWORD_FILE`. |
 | `explorer` | Adds transaction links to output. |
 | `[accounts.<alias>]` | A PDA: program plus ordered seeds. |
 | `[programs]` | Names for programs deployed elsewhere. `[networks.<name>.programs]` overrides them on one network. A name cannot match a program this project deploys. |

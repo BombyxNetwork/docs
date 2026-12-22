@@ -445,7 +445,7 @@ type Action = {
 
 `interface Call`
 
-合约调用的程序、账户、指令数据、存款和燃料参数。
+合约调用的程序、账户、指令数据、存款和 gas 参数。
 
 | 名称 | 类型 | 说明 |
 | --- | --- | --- |
@@ -457,8 +457,8 @@ type Action = {
 | deposit | object \| null | 向所传账户之一存入的资金，不存入时为 `null`。 |
 | deposit.account | number | 收款账户在 `accounts` 中从零开始的索引。 |
 | deposit.amount | U64 | 存入金额，以原子为单位的十进制字符串。 |
-| fuel_limit | U64 | 本次调用的燃料上限，无符号十进制字符串。 |
-| fuel_price | U64 | 每单位燃料的原子价格，无符号十进制字符串。 |
+| gas_limit | U64 | 本次调用的 gas 上限，无符号十进制字符串。 |
+| gas_price | U64 | 每单位 gas 的原子价格，无符号十进制字符串。 |
 
 ### Tx {#Tx}
 
@@ -504,7 +504,7 @@ type Tx = {
 | action | Action | AI 服务订单状态变更。 |
 | funding | Input[] | 为手续费、存款或输出提供资金的已签名输入。 |
 | code | string | 小写十六进制 WebAssembly 合约代码。 |
-| call | Call | 合约程序、账户、数据和燃料配置。 |
+| call | Call | 合约程序、账户、数据和 gas 配置。 |
 
 ### encodeTx {#encodeTx}
 
@@ -1306,7 +1306,7 @@ intent: 收款地址、确切金额和可选的手续费上限，金额单位为
 
 `interface CallIntent`
 
-预期的合约调用、存款及可选的燃料和手续费限制。
+预期的合约调用、存款及可选的 gas 和手续费限制。
 
 | 名称 | 类型 | 说明 |
 | --- | --- | --- |
@@ -1318,8 +1318,8 @@ intent: 收款地址、确切金额和可选的手续费上限，金额单位为
 | deposit? | object \| null | 预期存款，省略或为 `null` 时调用不得包含存款。 |
 | deposit.account | number | 调用账户列表中从零开始的索引。 |
 | deposit.amount | bigint | 存入的原子数。 |
-| fuel_limit? | bigint | 须精确匹配的燃料上限，省略时不限制。 |
-| fuel_price? | bigint | 须精确匹配的燃料单价，以原子计，可省略。 |
+| gas_limit? | bigint | 须精确匹配的 gas 上限，省略时不限制。 |
+| gas_price? | bigint | 须精确匹配的 gas 单价，以原子计，可省略。 |
 | maxFee? | bigint | 可接受的最高手续费，单位为原子，省略时不设上限。 |
 
 ### checkCall {#checkCall}
@@ -1328,10 +1328,10 @@ intent: 收款地址、确切金额和可选的手续费上限，金额单位为
 function checkCall(p: Prepared, intent: CallIntent): Checked;
 ```
 
-核对程序、账户顺序、可写权限、指令数据和存款，检查指定的燃料与手续费限制。
+核对程序、账户顺序、可写权限、指令数据和存款，检查指定的 gas 与手续费限制。
 
 **参数** p: 钱包准备的交易及其所报待花费输出。\
-intent: 预期调用详情，存款、燃料单价和手续费上限以原子计，燃料上限以燃料单位计。
+intent: 预期调用详情，存款、 gas 单价和手续费上限以原子计，gas 上限以 gas 单位计。
 
 **返回值** 解码后的调用、存款、找零和根据所给待花费输出计算的手续费。
 
@@ -1870,13 +1870,13 @@ type AccountInfo = AccountState & {
 
 `interface ContractReceipt`
 
-合约执行结果、燃料消耗、日志和追加输出。
+合约执行结果、 gas 消耗、日志和追加输出。
 
 | 名称 | 类型 | 说明 |
 | --- | --- | --- |
 | tx | number | 交易在区块中从零开始的索引。 |
 | ok | boolean | 操作是否成功。 |
-| fuel_used | number | 执行消耗的燃料单位数。 |
+| gas_used | number | 执行消耗的 gas 单位数。 |
 | exit_code | number | 合约执行退出码。 |
 | error | string \| null | 操作失败时的错误说明或详情。 |
 | return_hex | string | 合约返回字节的十六进制编码。 |
@@ -1891,7 +1891,7 @@ type AccountInfo = AccountState & {
 
 `interface SimulateArgs`
 
-模拟调用的程序、账户、数据、签名人和燃料预算。
+模拟调用的程序、账户、数据、签名人和 gas 预算。
 
 | 名称 | 类型 | 说明 |
 | --- | --- | --- |
@@ -1900,7 +1900,7 @@ type AccountInfo = AccountState & {
 | accounts.id | Hex32 | 实体标识符。 |
 | accounts.writable | boolean | 合约是否可修改该账户。 |
 | data_hex | string | 账户或调用数据的十六进制编码。 |
-| fuel | number | 模拟可用的燃料单位上限。 |
+| gas | number | 模拟可用的 gas 单位上限。 |
 | deposit? | object | 存入访问列表中某个账户的可选金额。 |
 | deposit.account | number | 收款账户在列表中从零开始的索引。 |
 | deposit.amount | U64 | 以原子为单位的十进制金额字符串，1 BOMX 等于 100,000,000 原子。 |
@@ -1917,7 +1917,7 @@ type AccountInfo = AccountState & {
 | tip | Hex48 | 当前链尖区块 ID。 |
 | height | number | 相关区块高度。 |
 | ok | boolean | 操作是否成功。 |
-| fuel_used | number | 执行消耗的燃料单位数。 |
+| gas_used | number | 执行消耗的 gas 单位数。 |
 | exit_code | number | 合约执行退出码。 |
 | error | string \| null | 操作失败时的错误说明或详情。 |
 | return_hex | string | 合约返回字节的十六进制编码。 |
@@ -2370,7 +2370,7 @@ simulateCall(a: SimulateArgs): Promise<SimulateResult>;
 
 在节点当前状态上模拟合约调用，返回执行结果，不写入链上状态。
 
-**参数** a: 程序、有序账户访问列表、调用数据、燃料上限及可选存款和签名人。
+**参数** a: 程序、有序账户访问列表、调用数据、 gas 上限及可选存款和签名人。
 
 **返回值** 执行结果和拟议的账户变更，不写入链上状态。
 
@@ -2846,7 +2846,7 @@ type ExplorerBlockDetail = ExplorerBlock & {
 | contract.code_bytes? | number | 已部署程序编码后的字节数。 |
 | receipt? | object | 本交易对应的合约执行回执。 |
 | receipt.ok | boolean | 操作是否成功。 |
-| receipt.fuel_used | number | 执行消耗的燃料单位数。 |
+| receipt.gas_used | number | 执行消耗的 gas 单位数。 |
 | receipt.logs | string[] | 合约日志载荷的十六进制编码。 |
 | receipt.log_programs | Hex32[] | 各条日志对应的来源程序 ID。 |
 | size? | number | 编码字节数，结算条目无此字段。 |
@@ -3235,8 +3235,8 @@ type CallPrepared = PreparedBase & {
     account: number;
     amount: AmountJson;
   } | null;
-  fuel_limit: number;
-  fuel_price: number;
+  gas_limit: number;
+  gas_price: number;
   simulation: Json;
 };
 ```
@@ -3269,8 +3269,8 @@ type CallPrepared = PreparedBase & {
 | deposit | object \| null | 存入合约账户的可选转账，无则为 `null`。 |
 | deposit.account | number | 调用账户列表中从零开始的索引。 |
 | deposit.amount | AmountJson | 存入金额，同时给出十进制原子数和 BOMX 文本。 |
-| fuel_limit | number | 执行允许消耗的最大燃料单位数。 |
-| fuel_price | number | 每单位燃料的原子价格。 |
+| gas_limit | number | 执行允许消耗的最大 gas 单位数。 |
+| gas_price | number | 每单位 gas 的原子价格。 |
 | simulation | Json | 钱包报告的模拟结果。 |
 
 ### DeployPrepared {#DeployPrepared}
@@ -3696,7 +3696,7 @@ callPrepare(body: { [k: string]: Json; }): Promise<CallPrepared>;
 
 准备合约调用并返回模拟和交易信息。
 
-**参数** body: 钱包调用字段包含程序、有序账户、`data_hex`、可选存款、`fuel_limit`、`fuel_price`、`fee_atoms` 和 `from_index`。存款和手续费为十进制原子数。
+**参数** body: 钱包调用字段包含程序、有序账户、`data_hex`、可选存款、`gas_limit`、`gas_price`、`fee_atoms` 和 `from_index`。存款和手续费为十进制原子数。
 
 **返回值** 预备交易、模拟结果和调用摘要。
 
@@ -3754,9 +3754,9 @@ callContract(
 ): Promise<TxResult<CallPrepared>>;
 ```
 
-准备并核对合约调用后提交。可指定出资地址索引和燃料、手续费上限。
+准备并核对合约调用后提交。可指定出资地址索引和 gas 、手续费上限。
 
-**参数** intent: 程序、有序账户、十六进制指令及可选存款、燃料配置、确切手续费和 `fromIndex`。金额以原子计，`fuel_price` 为每单位燃料的原子数，`fromIndex` 将出资和找零限制在指定钱包地址。\
+**参数** intent: 程序、有序账户、十六进制指令及可选存款、 gas 配置、确切手续费和 `fromIndex`。金额以原子计，`gas_price` 为每单位 gas 的原子数，`fromIndex` 将出资和找零限制在指定钱包地址。\
 opts: 可选的手续费原子数上限和审核回调，回调返回 `false` 时拒绝确认。
 
 **返回值** 确认的交易 ID、已核验金额和预备调用。
@@ -5230,8 +5230,8 @@ const TX: Spec = {
           ["accounts", { list: { struct: [["id", "id"], ["writable", "bool"]] }, max: 31 }],
           ["data", { bytes: 16384 }],
           ["deposit", { opt: { struct: [["account", "u8"], ["amount", "amt"]] } }],
-          ["fuel_limit", "u64"],
-          ["fuel_price", "u64"]
+          ["gas_limit", "u64"],
+          ["gas_price", "u64"]
         ]
       }],
       ["outputs", { list: OUTPUT, max: 4000 }]

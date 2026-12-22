@@ -53,7 +53,7 @@ test('tutorials use standalone Reel projects and the published SDK', () => {
     const dir = path.join(code, project);
     const manifest = readFileSync(path.join(dir, 'Cargo.toml'), 'utf8');
     for (const crate of ['bombyx-contract', 'bombyx-contract-test']) {
-      assert.ok(manifest.includes(crate + ' = { version = "0.3.1" }'), project);
+      assert.ok(manifest.includes(crate + ' = { version = "0.4.0" }'), project);
     }
     const name = manifest.match(/^name = "([^"]+)"/m)[1];
     assert.ok(readFileSync(path.join(dir, 'reel.toml'), 'utf8').includes('name = "' + name + '"'));
@@ -163,12 +163,12 @@ test('sidebar order and language pairs follow page ownership', () => {
     const groups = navigationGroups(docs, language, site);
     assert.deepEqual(groups.map(g => g.title), catalog[site].map(g => g[language]));
     const all = groups.flatMap(g => g.documents);
-    assert.equal(all.length, site === 'docs' ? 17 : 40);
+    assert.equal(all.length, site === 'docs' ? 18 : 47);
     assert.equal(new Set(all.map(d => d.href)).size, all.length);
     assert.deepEqual(all, docs.filter(d => d.language === language));
     for (const doc of all) assert.ok(docs.some(d => d.language !== language && d.slug === doc.slug && d.group === doc.group));
     if (site === 'docs') assert.deepEqual(groups[0].documents.map(d => d.slug), ['quickstart', 'install', 'public-devnet']);
-    else assert.deepEqual(groups[2].documents.map(d => d.slug), ['index', ...all.filter(d => d.group === 'tutorials' && d.slug !== 'index').map(d => d.slug).sort()]);
+    else assert.deepEqual(groups.find(g => g.documents[0].group === 'tutorials').documents.map(d => d.slug), ['index', ...all.filter(d => d.group === 'tutorials' && d.slug !== 'index').map(d => d.slug).sort()]);
   }
 });
 

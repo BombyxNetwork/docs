@@ -76,7 +76,7 @@ curl -s --user "$(cat node.cookie)" -H 'content-type: application/json' \
     "peers": 0,
     "state_root": "534a82a8c81be27781c28b4218c1a8600b4e10cd35148aea7d7eaed04d6a517420d52b9245de46d123e2630d45f8949b",
     "tip": "89c89b7acefc811b2b2248c6228be42b71cfbf59264c01703c8ef3c58712812f876902516602aa9e053765a9610419e0",
-    "version": "0.3.2"
+    "version": "0.4.0"
   }
 }
 ```
@@ -136,7 +136,7 @@ bombyxd rpc --rpc 127.0.0.1:18911 --rpc-cookie node.cookie getblockhash '[183]'
 | 区块 ID、交易 ID、订单 ID | 96 位小写十六进制字符 |
 | 程序 ID、账户 ID | 64 位小写十六进制字符 |
 | 交易、区块等二进制数据 | 小写十六进制，不带 `0x` |
-| 高度、计数、大小、燃料 | JSON number，小于 2^53 |
+| 高度、计数、大小、 gas | JSON number，小于 2^53 |
 | 时间 | JSON number，Unix 秒 |
 | 地址参数 | 节点所属网络的 Bech32m 文本，例如 `dbx1…`，或 64 位十六进制字符 |
 
@@ -256,7 +256,7 @@ bombyxd rpc --rpc 127.0.0.1:18911 --rpc-cookie node.cookie getblockhash '[183]'
     "peers": 0,
     "state_root": "534a82a8c81be27781c28b4218c1a8600b4e10cd35148aea7d7eaed04d6a517420d52b9245de46d123e2630d45f8949b",
     "tip": "89c89b7acefc811b2b2248c6228be42b71cfbf59264c01703c8ef3c58712812f876902516602aa9e053765a9610419e0",
-    "version": "0.3.2"
+    "version": "0.4.0"
   }
 }
 ```
@@ -893,7 +893,7 @@ string (hex)：交易 ID。请将其与本地计算的 ID 比较。
 | 3–6 | 第 50 百分位 |
 | 7 或更多 | 第 25 百分位 |
 
-- 每笔交易的费率为其字节手续费除以交易大小，向下取整。字节手续费不包含燃料费用：对于合约调用，扣除燃料上限乘以燃料价格；对于部署，扣除按最低价格计算的部署燃料费用。合约存入金额不属于手续费，不计入其中。
+- 每笔交易的费率为其字节手续费除以交易大小，向下取整。字节手续费不包含 gas 费用：对于合约调用，扣除 gas 上限乘以 gas 价格；对于部署，扣除按最低价格计算的部署 gas 费用。合约存入金额不属于手续费，不计入其中。
 - 订单交易和区块奖励不按字节付费，因此不纳入计算。
 - 可供参考的交易少于 20 笔时，返回最低转发费率，即每字节 1 atom。结果永远不会低于该值。
 - 将费率按升序排列后，节点取索引为 ⌊(n − 1) × 百分位数 / 100⌋ 的条目。
@@ -1345,7 +1345,7 @@ Array of booleans，顺序与 `addresses` 相同。即使地址中的全部资�
 
 ## 合约
 
-账户、调用和燃料的运作方式见[合约](../concepts/contracts.md)。
+账户、调用和 gas 的运作方式见[合约](../concepts/contracts.md)。
 
 ### getaccount
 
@@ -1435,7 +1435,7 @@ Array of booleans，顺序与 `addresses` 相同。即使地址中的全部资�
 |---|---|---|
 | `tx` | number | 交易在区块内的位置，从 0 开始 |
 | `ok` | boolean | 执行成功时为 `true` |
-| `fuel_used` | number | 调用消耗的燃料。部署时为 `0` |
+| `gas_used` | number | 调用消耗的 gas 。部署时为 `0` |
 | `exit_code` | number | 程序退出或中止时的代码。成功或发生其他类型的失败时为 `0` |
 | `error` | string or null | 失败原因，成功时为 `null` |
 | `return_hex` | string (hex) | 程序返回的数据 |
@@ -1446,7 +1446,7 @@ Array of booleans，顺序与 `addresses` 相同。即使地址中的全部资�
 | `logs_hex` | array of strings (hex) | 调用写入的日志 |
 | `log_programs` | array of strings (hex) | 写入每条日志的程序 ID，顺序与 `logs_hex` 相同。对于跨程序调用期间写入的日志，此处为被调用程序 |
 
-`error` 为以下值之一，部分值后面会附上 `: ` 和详细信息：`exit`、`abort`、`out_of_fuel`、`trap`、`access`、`limit`、`below_min_balance`、`reentrancy`、`bad_call`、`bad_module`、`internal`。
+`error` 为以下值之一，部分值后面会附上 `: ` 和详细信息：`exit`、`abort`、`out_of_gas`、`trap`、`access`、`limit`、`below_min_balance`、`reentrancy`、`bad_call`、`bad_module`、`internal`。
 
 **示例**
 
@@ -1467,7 +1467,7 @@ Array of booleans，顺序与 `addresses` 相同。即使地址中的全部资�
       "appended": [],
       "error": null,
       "exit_code": 0,
-      "fuel_used": 347829,
+      "gas_used": 347829,
       "log_programs": [
         "f9c939c13bfb272f611cb5b446ea309c084324dcf4998a7290c97b7e9f595022"
       ],
@@ -1484,7 +1484,7 @@ Array of booleans，顺序与 `addresses` 相同。即使地址中的全部资�
 
 ### simulatecall
 
-执行一次合约调用，不发送交易，也不改变任何状态。可用于读取合约中的值，或了解调用需要多少燃料。
+执行一次合约调用，不发送交易，也不改变任何状态。可用于读取合约中的值，或了解调用需要多少 gas 。
 
 调用基于最佳链链尖的状态执行，高度设为链尖高度加一，时间设为链尖的时间。它忽略交易池，也不检查签名。
 
@@ -1495,7 +1495,7 @@ Array of booleans，顺序与 `addresses` 相同。即使地址中的全部资�
 | `program` | string (hex) | 是 | 程序 ID |
 | `accounts` | array of objects | 是 | 调用可使用的账户，最多 31 个。每项为 `{"id": string (hex), "writable": boolean}`。不得重复，也不得列入程序自身 |
 | `data_hex` | string (hex) | 是 | 指令数据，最多 16 KiB |
-| `fuel` | number | 是 | 燃料上限。至少为 10,000 + 4,000 ×（账户数 + 1），最多为区块上限 1,000,000,000 |
+| `gas` | number | 是 | gas 上限。至少为 10,000 + 4,000 ×（账户数 + 1），最多为区块上限 1,000,000,000 |
 | `deposit` | object | 否 | 要存入的 BOMX：`{"account": number, "amount": string (atoms)}`。`account` 为 `accounts` 中的位置，从 0 开始，且该账户必须可写。`amount` 必须大于零 |
 | `signers` | array of strings (address) | 否 | 视为已签名的地址，最多 31 个。有存入金额时必填；调用失败时，第一个地址接收退款 |
 
@@ -1506,7 +1506,7 @@ Array of booleans，顺序与 `addresses` 相同。即使地址中的全部资�
 | `tip` | string (hex) | 所用状态对应的区块 ID |
 | `height` | number | 调用所见的高度：链尖高度加一 |
 | `ok` | boolean | 调用成功时为 `true` |
-| `fuel_used` | number | 消耗的燃料 |
+| `gas_used` | number | 消耗的 gas |
 | `exit_code` | number | 程序退出或中止时的代码。成功或发生其他类型的失败时为 `0` |
 | `error` | string or null | 失败原因，取值与 [`getreceipts`](#getreceipts) 相同；成功时为 `null` |
 | `return_hex` | string (hex) | 程序返回的数据 |
@@ -1530,7 +1530,7 @@ Array of booleans，顺序与 `addresses` 相同。即使地址中的全部资�
 请求：
 
 ```json
-{"jsonrpc": "2.0", "id": 1, "method": "simulatecall", "params": {"program": "f9c939c13bfb272f611cb5b446ea309c084324dcf4998a7290c97b7e9f595022", "accounts": [{"id": "0b508e59bc90d9e6bdad35e598efcbd4f62f65648bb1820b3ec6297048637d8e", "writable": true}], "data_hex": "010500000000000000", "fuel": 2000000, "signers": ["efa600280c458e954f8a7d547b4873d5e96ebd1ea4dca9854853797fd44fcdf1"]}}
+{"jsonrpc": "2.0", "id": 1, "method": "simulatecall", "params": {"program": "f9c939c13bfb272f611cb5b446ea309c084324dcf4998a7290c97b7e9f595022", "accounts": [{"id": "0b508e59bc90d9e6bdad35e598efcbd4f62f65648bb1820b3ec6297048637d8e", "writable": true}], "data_hex": "010500000000000000", "gas": 2000000, "signers": ["efa600280c458e954f8a7d547b4873d5e96ebd1ea4dca9854853797fd44fcdf1"]}}
 ```
 
 响应：
@@ -1554,7 +1554,7 @@ Array of booleans，顺序与 `addresses` 相同。即使地址中的全部资�
     ],
     "error": null,
     "exit_code": 0,
-    "fuel_used": 347829,
+    "gas_used": 347829,
     "height": 869,
     "log_programs": [
       "f9c939c13bfb272f611cb5b446ea309c084324dcf4998a7290c97b7e9f595022"

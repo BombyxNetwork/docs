@@ -159,6 +159,16 @@ Add a `metadata` object when creating a batch:
 
 A request can ask the bridge to fetch chain data or files from a Git repository and append them to the prompt, with `bombyx_tools` in its `body`. The data is fetched once at upload, so the provider sees exactly what you were quoted for. See the [client API reference](../specs/client-api.md).
 
+### Get structured answers
+
+Set `response_format` to `{"type":"json_object"}`, or to `{"type":"json_schema","json_schema":{"name":…,"schema":{…}}}`, and the provider constrains decoding so the answer always parses.
+
+To count or sum fetched rows, add `bombyx_select` next to `bombyx_tools`. The model only picks the matching rows; the bridge adds the count, totals and picked fields to each output line:
+
+```json
+"bombyx_select": {"tool": 0, "call": 0, "path": ["txs"], "sum": ["index"], "pick": ["height"]}
+```
+
 ## Check costs
 
 ```bash

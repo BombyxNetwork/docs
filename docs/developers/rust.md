@@ -76,7 +76,7 @@ fn main() -> bombyx::Result<()> {
 }
 ```
 
-`call` 先模拟以确定燃料上限；模拟失败时返回带 IDL 错误名的 `Error::Rejected`，不发送交易。`Client::deploy` 部署模块并注册 IDL。
+`call` 先模拟以确定 gas 上限；模拟失败时返回带 IDL 错误名的 `Error::Rejected`，不发送交易。`Client::deploy` 部署模块并注册 IDL。
 
 ## 下一步
 

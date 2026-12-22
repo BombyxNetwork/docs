@@ -37,7 +37,7 @@ docker exec bombyx-devnet "$NODE" rpc --rpc 127.0.0.1:18911 \
   --rpc-cookie /data/node.cookie getinfo
 ```
 
-Check that `network` is `bombyx-devnet-pouw` and `chain_id` is `43badec6b724a0d0cf936e777471f1e8bbabbababbb7a2877d20e27da512d6495a9f5a2e511945b9529de1563bfb3e7e`. Run the command again to check that `height` is increasing. Compare it with the [explorer height](https://explorer-api.devnet.bombyx.network/api/stats).
+Check that `network` is `bombyx-devnet-pouw`. Run the command again to check that `height` is increasing. Compare it with the [explorer height](https://explorer-api.devnet.bombyx.network/api/stats).
 
 On the host, the node writes `node.redb` and `node.cookie` under `$HOME/.bombyx/devnet-pouw`. Test the mapped port and cookie with curl. Use the same address and cookie file for [bombyx-client](ai-service-customer.md).
 

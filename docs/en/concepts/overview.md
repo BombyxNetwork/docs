@@ -43,7 +43,7 @@ The provider's inference also produces candidate mining work. A **pool** collect
 | Address format | Bech32m: `dbx1…` devnet, `tbx1…` testnet, `bx1…` main network |
 | Block reward | 10 BOMX per mining block, falling 20% every 262,800 mining blocks (about a year) to a floor of 1 BOMX |
 | Reward settlement | Block rewards settle, and become spendable, 500 mining blocks later |
-| Finality | Ledger blocks become final by vote, or at the latest 720 mining blocks later. Final blocks are never reversed |
+| Finality | Ledger blocks become final by vote, or at the latest 720 mining blocks later. Final blocks are never reversed. See [Blocks and finality](finality.md) |
 | Order fee | 3% of each settled payment: 2% to the ledger block's leader, 1% to the development fund |
 | Ledger model | UTXO (unspent outputs) for payments and orders; accounts for contracts. See [Outputs and accounts](ledger.md) |
 
@@ -61,10 +61,11 @@ The provider's inference also produces candidate mining work. A **pool** collect
 
 ## Learn more
 
+- [Blocks and finality](finality.md): mining and ledger blocks, the committee, finality and rewards
 - [Proof of useful work](proof-of-useful-work.md): how inference becomes blocks
 - [AI service orders](ai-orders.md): escrow, receipts, disputes, and deadlines
 - [Outputs and accounts](ledger.md): where BOMX is held, and how it moves between wallets and contracts
 - [Keys and transactions](keys-and-transactions.md): post-quantum keys, addresses, and fees
-- [Contracts](contracts.md): accounts, programs, and fuel
+- [Contracts](contracts.md): accounts, programs, and gas
 - [Glossary](glossary.md)
 - [Quickstart](../guides/quickstart.md): get BOMX and send your first transfer

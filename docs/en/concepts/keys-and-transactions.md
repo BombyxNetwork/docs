@@ -86,8 +86,8 @@ A transaction ID is the hash of the transaction without its signatures, so it is
 | Transaction | Fee |
 |---|---|
 | Transfer | At least 1 atom per byte to be relayed. Higher fees are mined sooner |
-| Call | Fuel limit × fuel price (at least 1 atom per unit of fuel), plus the byte fee |
-| Deploy | The fuel needed to load and store the code, plus the byte fee |
+| Call | Gas limit × gas price (at least 1 atom per unit of gas), plus the byte fee. Unused gas is refunded when the call ends |
+| Deploy | The gas needed to load and store the code, plus the byte fee |
 | Order action | The 2% miner share of any amount it settles; no byte fee is needed |
 
 Every input carries a public key and a signature, about 7.2 KB, so each input adds about 7,200 atoms (0.000072 BOMX) at the minimum rate. Combining many small outputs costs more than on chains with small signatures.

@@ -1,0 +1,35 @@
+use bombyx_contract_test::*;
+use counter::{BumpedEvent, Counter, CounterError, ix};
+
+fn setup() -> (Sandbox, Hash32, Address, Hash32) {
+    let mut sb = Sandbox::new();
+    let program = sb.deploy(&wasm!()).unwrap();
+    let alice = user(1);
+    let counter = pda_of(&program, &[b"counter", alice.0.as_bytes()]);
+    let init = ix::init(counter, alice).deposit(counter, min_balance(Counter::LEN));
+    let rep = sb.send(program, init, &[alice]);
+    assert!(rep.ok(), "{:?}", rep.failure);
+    (sb, program, alice, counter)
+}
+
+#[test]
+fn bump_adds_and_emits() {
+    let (mut sb, program, alice, counter) = setup();
+    for (by, value) in [(5, 5), (7, 12)] {
+        let rep = sb.send(program, ix::bump(counter, by), &[alice]);
+        assert!(rep.ok(), "{:?}", rep.failure);
+        assert_eq!(sb.state::<Counter>(counter), Some(Counter { owner: alice.into(), value }));
+        assert_eq!(rep.events::<BumpedEvent>(), [BumpedEvent { counter: counter.into(), value }]);
+    }
+}
+
+#[test]
+fn only_owner_can_bump() {
+    let (mut sb, program, _, counter) = setup();
+    let before = sb.state::<Counter>(counter);
+
+    let rep = sb.send(program, ix::bump(counter, 1), &[user(2)]);
+
+    assert_eq!(rep.failure, fail(CounterError::NotOwner));
+    assert_eq!(sb.state::<Counter>(counter), before);
+}

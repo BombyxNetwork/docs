@@ -1,0 +1,29 @@
+[package]
+name = "raw"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# The contract is the cdylib, built by `reel build` (wasm32v1-none). Tests on the host use the rlib.
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+bombyx-contract = { path = "../../../../../bombyx/chain/contracts/bombyx-contract" }
+
+[dev-dependencies]
+bombyx-contract-test = { path = "../../../../../bombyx/chain/crates/bombyx-contract-test" }
+
+# Standalone project, not part of an outer workspace.
+[workspace]
+
+# Optimized for size: code length counts toward load gas and the storage deposit.
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[profile.dev]
+panic = "abort"

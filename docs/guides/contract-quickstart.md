@@ -14,6 +14,8 @@ reel test
 
 ```text
 counter/
+├── Cargo.toml
+├── .gitignore
 ├── src/lib.rs          # 合约
 ├── tests/sandbox.rs    # 不需要链的测试
 ├── reel.toml           # 网络、签名者和账户别名
@@ -28,7 +30,7 @@ counter/
 reel node
 ```
 
-链启动时带有十个已注资的测试账户 `dev:0` 至 `dev:9`。
+首次启动要准备约一分钟，打印出十个已注资的测试账户 `dev:0` 至 `dev:9` 后即可使用。
 
 ## 部署并调用
 
@@ -46,6 +48,7 @@ reel show '$counter'
 
 ## 下一步
 
+- [第一个合约](../tutorials/00-counter.md)：一步一步写出这个计数器
 - [程序结构](../concepts/contracts.md)：`src/lib.rs` 各部分的作用
 - [第一个应用](../developers/first-app.md)：在代码中读取和调用计数器
 - [部署](../developers/deployment.md)：部署到公共开发网

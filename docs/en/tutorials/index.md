@@ -1,9 +1,10 @@
 # Smart contract tutorials
 
-Install [Reel](../developers/installation.md), then start with the token. Each tutorial builds a complete program on a local chain.
+Install [Reel](../developers/installation.md), then start with the counter. Each tutorial builds a complete program on a local chain.
 
 | Tutorial | What you build |
 |---|---|
+| [Your first contract](00-counter.md) | A counter, one step at a time: state, an instruction, an owner check and an event |
 | [Write a token contract](01-token.md) | A token with mint and transfer, deployed and called with Reel |
 | [Test the token in the sandbox](02-testing.md) | Sandbox tests for the token |
 | [Events, IDL and generated clients](03-events-and-clients.md) | A generated TypeScript client that reads accounts and decodes events |

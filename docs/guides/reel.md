@@ -42,7 +42,7 @@ Reel 用于构建、测试和部署合约，并运行本地链。加 `--json` �
 | `--deposit name:<amount>bomx` | 按 BOMX 存入，如 `vault:0.5bomx`。 |
 | `--deposit name:min:<bytes>` | 存入该大小所需的最低存储押金。 |
 | `--cosigner <key>` | 增加签名者，可重复。 |
-| `--fuel`、`--fuel-price`、`--fee` | 设置燃料和手续费（atom）。 |
+| `--gas`、`--gas-price`、`--fee` | 设置 gas 和手续费（atom）。 |
 | `--idl <file>` | 被调程序使用此 IDL，而非构建产物或链上注册的 IDL。跨程序调用产生的事件用各自程序的 IDL 解码。 |
 
 程序可以是部署名、`[programs]` 中的名字或 64 位十六进制 ID。
@@ -79,7 +79,7 @@ token = "<64-digit program ID>"
 | 键 | 含义 |
 |---|---|
 | `chain` | 签名域：`reel node` 用 `devnet`，公共开发网用 `devnet-pouw`。发送前与节点核对。 |
-| `key` | `dev:N`（仅本地链）、密钥文件或 `wallet.json:<index>`。密码从终端输入或取自 `BOMBYX_WALLET_PASSWORD_FILE`。 |
+| `key` | `dev:N`（仅本地链）、密钥文件或 `wallet.json:<index>`。密码从终端输入，或取自 `BOMBYX_WALLET_PASSWORD`、`BOMBYX_WALLET_PASSWORD_FILE`。 |
 | `explorer` | 在输出中附交易链接。 |
 | `[accounts.<alias>]` | PDA：程序加有序种子。 |
 | `[programs]` | 给别处部署的程序起名。`[networks.<name>.programs]` 在单个网络上覆盖。名字不能与本项目部署的程序同名。 |

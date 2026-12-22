@@ -188,7 +188,7 @@ API 只读，使用 `GET`，CORS 允许任意来源。
 - `fee` = 输入 − 声明输出 − `contract_in`；coinbase 为 0；任一输入金额未知时 `fee_atoms`/`fee_bomx` 为 null。追加输出不参与手续费计算。
 - `contract_in`（仅 Deploy/Call）= 流入合约账户的金额：部署为部署押金（`deploy_deposit(代码长度)`，含程序账户与程序元数据账户两份最低余额），调用为存入额。
 - `contract`（仅 Deploy/Call）：部署为 `{program_id, accounts: [], code_bytes}`，`program_id` 由 txid 按共识规则派生；调用为 `{program_id, accounts:[{id, writable}]}`。只描述交易内容，不能据此推断执行成功或账户当前存在。
-- `receipt`（只在已上链的 Deploy/Call）：`{ok, fuel_used, exit_code, error, return_data, logs, log_programs}`
+- `receipt`（只在已上链的 Deploy/Call）：`{ok, gas_used, exit_code, error, return_data, logs, log_programs}`
   - `error` 成功时为 null；`return_data` 为 hex；`logs` 为 hex 数组；`log_programs` 与 `logs` 一一对应，为写出该条日志的程序 ID（CPI 中被调程序写的归被调程序）。
   - 调用时 IDL 按程序查找（§3.5，查找顺序同 `/api/program`）：
     - `events`：被调程序或任一日志来源程序有有效 IDL 时出现；与 `logs` 一一对应，按**该条日志来源程序**的 IDL 解码为 `{program, name, fields:{字段名: 字符串值}}`，某条日志的来源程序无 IDL 或该条解码不了时，对应元素为 null；

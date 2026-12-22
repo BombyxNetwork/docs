@@ -1,0 +1,10 @@
+[[step]]
+id = "reference"
+deploy = "reference"
+
+[[step]]
+id = "reference-create"
+call = "reference"
+instruction = "create"
+args = { owner = "$signer", tag = "text:todo", title = "text:Buy milk", public = true }
+deposit = "note:min:127"

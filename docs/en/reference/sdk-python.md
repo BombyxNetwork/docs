@@ -948,8 +948,8 @@ def check_call(
     accounts: list,
     data: str,
     deposit: dict | None = None,
-    fuel_limit: int | None = None,
-    fuel_price: int | None = None,
+    gas_limit: int | None = None,
+    gas_price: int | None = None,
     max_fee: int | None = None,
 ) -> Checked
 ```
@@ -963,8 +963,8 @@ Check that a prepared contract call matches the requested call and deposit.
 - `accounts`: Ordered account dictionaries containing `id` and `writable`.
 - `data`: Expected instruction bytes as hexadecimal text; case is ignored.
 - `deposit`: Expected zero-based `account` index and `amount` in integer atoms, or `None` to require no deposit.
-- `fuel_limit`: Expected fuel-unit limit, or `None` to leave it unchecked.
-- `fuel_price`: Expected integer atoms per fuel unit, or `None` to leave it unchecked.
+- `gas_limit`: Expected gas-unit limit, or `None` to leave it unchecked.
+- `gas_price`: Expected integer atoms per gas unit, or `None` to leave it unchecked.
 - `max_fee`: Maximum calculated fee in integer atoms, or `None` for no cap.
 
 **Returns** Decoded transaction and accounting with the deposit recorded as locked; outputs may pay one change address, whose ownership is not checked.
@@ -1712,7 +1712,7 @@ def simulatecall(
     program: str,
     accounts: list,
     data_hex: str,
-    fuel: int,
+    gas: int,
     deposit: dict | None = None,
     signers: list | None = None,
 ) -> dict
@@ -1725,7 +1725,7 @@ Simulate a contract call without submitting a transaction.
 - `program`: Program ID as 64 hexadecimal digits.
 - `accounts`: Ordered dictionaries with id and writable fields.
 - `data_hex`: Encoded instruction data as hexadecimal text.
-- `fuel`: Maximum execution fuel units.
+- `gas`: Maximum execution gas units.
 - `deposit`: Optional {account, amount}; account is a declared account index and amount is decimal atoms or an integer converted to text.
 - `signers`: Optional signer addresses; the first is the refund address and is required for deposits.
 
@@ -2671,7 +2671,7 @@ Prepare a contract call without local intent checks.
 
 **Parameters**
 
-- `req`: Wallet API call request with program, accounts, data_hex, and optional deposit, fuel_limit, fuel_price, fee_atoms, or from_index; amount and fee fields use decimal atoms.
+- `req`: Wallet API call request with program, accounts, data_hex, and optional deposit, gas_limit, gas_price, fee_atoms, or from_index; amount and fee fields use decimal atoms.
 
 **Returns** The prepared signed transaction, spent outputs, summary, and simulation information.
 
@@ -2898,8 +2898,8 @@ def call_contract(
     accounts: list,
     data_hex: str,
     deposit: dict | None = None,
-    fuel_limit: int | None = None,
-    fuel_price: int | None = None,
+    gas_limit: int | None = None,
+    gas_price: int | None = None,
     fee_atoms: int | None = None,
     max_fee: int | None = None,
     approve: Callable[[dict, Checked], bool] | None = None,
@@ -2917,8 +2917,8 @@ When fee_atoms is given, the verified fee must equal it; max_fee bounds the fee 
 - `accounts`: Ordered dictionaries with id and writable fields.
 - `data_hex`: Encoded instruction data as hexadecimal text.
 - `deposit`: Optional {account, amount}, with a declared account index and positive integer atoms.
-- `fuel_limit`: Optional execution fuel limit checked against the signed call.
-- `fuel_price`: Optional integer atoms per fuel unit checked against the signed call.
+- `gas_limit`: Optional execution gas limit checked against the signed call.
+- `gas_price`: Optional integer atoms per gas unit checked against the signed call.
 - `fee_atoms`: Optional exact requested integer transaction fee in atoms.
 - `max_fee`: Optional maximum accepted total integer fee in atoms.
 - `approve`: Optional callback (prepared, checked) -> bool; false declines confirmation.
@@ -3888,7 +3888,7 @@ TX: tuple[str, str, dict[str, tuple[int, list]]] = (
                    ('data', ('bytes', 16384, None)),
                    ('deposit',
                     ('opt', ('struct', (('account', 'u8'), ('amount', 'amt'))))),
-                   ('fuel_limit', 'u64'), ('fuel_price', 'u64')))),
+                   ('gas_limit', 'u64'), ('gas_price', 'u64')))),
                 ('outputs', ('list', OUTPUT, 4000))])})
 )
 ```

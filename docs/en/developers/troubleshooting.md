@@ -53,7 +53,7 @@ The receipt's `error` field names the failure:
 |---|---|
 | `exit` | The contract returned an error code |
 | `abort` | The contract panicked |
-| `out_of_fuel` | Raise the fuel limit |
+| `out_of_gas` | Raise the gas limit |
 | `below_min_balance: i` | Account `i` holds less than its [storage deposit](limits.md#storage-deposit) |
 | `access: …` | Wrote an account it does not own or that is not writable |
 | `limit: …` | Exceeded a [limit](limits.md) |

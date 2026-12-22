@@ -159,6 +159,16 @@ curl -sf -H "$AUTH" $BR/v1/batches/$BID | jq '{status, request_counts, last_erro
 
 请求可以在其 `body` 中通过 `bombyx_tools` 要求桥接获取链上数据或 Git 仓库中的文件，并附加到提示词中。数据在上传时获取一次，因此服务商看到的内容与你获得报价的内容完全一致。参见[客户端 API 参考](../specs/client-api.md)。
 
+### 获取结构化答案
+
+把 `response_format` 设为 `{"type":"json_object"}`，或 `{"type":"json_schema","json_schema":{"name":…,"schema":{…}}}`，服务商会约束解码，答案一定能解析。
+
+要对取回的行计数或求和，在 `bombyx_tools` 旁加 `bombyx_select`。模型只挑出匹配的行，桥在每个输出行里补上数量、合计与所选字段：
+
+```json
+"bombyx_select": {"tool": 0, "call": 0, "path": ["txs"], "sum": ["index"], "pick": ["height"]}
+```
+
 ## 查看费用
 
 ```bash

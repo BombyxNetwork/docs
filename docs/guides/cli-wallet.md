@@ -14,7 +14,7 @@ RPC=(--rpc 127.0.0.1:18911 --rpc-cookie node.cookie)
 - 每个地址都由助记词派生。地址按 0、1、2……编号，相同的助记词和 BIP39 额外口令（如有）总是生成相同的地址。
 - 密钥只在 `bombyxd` 进程内部解密。节点只会收到地址查询和已签名的交易。
 - 签名使用 ML-DSA，这是一种后量子签名方案。
-- 钱包文件区分网络类别。本地网络和公共开发网都使用 `dev` 类别，但签署交易时必须使用与目标链匹配的程序。从 [bombyx 仓库](https://github.com/BombyxNetwork/bombyx)构建的 `bombyxd` 只能为本地网络签名；参见[在公共开发网上转账](#在公共开发网上转账)。
+- 钱包文件区分网络类别。本地网络和公共开发网都使用 `dev` 类别，但签署交易时必须使用与目标链匹配的程序。从 [bombyx 仓库](https://github.com/BombyxNetwork/bombyx)构建的 `bombyxd` 只能为本地网络签名。在公共开发网上请用 `reel --network devnet send` 转账，参见[在公共开发网上转账](#在公共开发网上转账)。
 
 ## 创建钱包
 
@@ -76,7 +76,13 @@ fee 0.00014734 BOMX size 7367 change_index 1
 
 ## 在公共开发网上转账
 
-公共开发网交易用 PoUW 节点镜像中的 `bombyxd-pouw` 签名。等你的[公共开发网节点](node-operations.md#连接公共开发网)同步完成后，在存放 `wallet.json` 的目录中运行以下命令。`wallet send` 会改写钱包文件，因此要以可写方式挂载整个目录。
+在 [Reel](reel.md) 项目中，Reel 直接通过公网 RPC 签名并发送，无需自建节点：
+
+```bash
+reel --network devnet send <address> 0.1
+```
+
+不用 Reel 时，公共开发网交易用 PoUW 节点镜像中的 `bombyxd-pouw` 签名。等你的[公共开发网节点](node-operations.md#连接公共开发网)同步完成后，在存放 `wallet.json` 的目录中运行以下命令。`wallet send` 会改写钱包文件，因此要以可写方式挂载整个目录。
 
 ```bash
 NODE=/bombyx/chain/pouw-node/target/release/bombyxd-pouw

@@ -28,19 +28,27 @@
 
 **Client bridge.** `bombyx-client`, the local server that holds a customer's key and offers an OpenAI Batch compatible API.
 
+**Committee.** The seats of the last 401 mining blocks. Its vote keys lead ledger blocks and vote on finality. See [Blocks and finality](finality.md).
+
 **Coinbase.** The first transaction in a block, which pays the block reward and fees to the miner.
 
 **Dispute deposit.** The amount a customer locks when disputing a micro-batch. Returned unless the arbitrator rules for the provider.
 
 **Escrow.** The output that holds an order's budget and state.
 
-**Fuel.** The unit of computation for contracts.
+**Final.** A ledger block that can no longer be reversed, by committee vote or after 720 mining blocks.
+
+**Gas.** The unit of computation for contracts.
 
 **Gateway.** The service that stores micro-batch inputs and results and passes work to providers. It never holds funds.
 
 **IDL.** A JSON description of a contract's instructions, accounts, events, and errors, used by clients and explorers.
 
+**Ledger block.** A block made every 2-second slot by a committee leader. Transactions run only in ledger blocks.
+
 **Micro-batch.** The unit of work and payment within an order.
+
+**Mining block.** A block with a proof of useful work certificate, about every 120 seconds. It pays the block reward and gives its miner a committee seat.
 
 **ML-DSA.** The post-quantum signature scheme (FIPS 204) used for all keys. Bombyx uses ML-DSA-87.
 
@@ -77,3 +85,5 @@
 **Tile.** A small block of a matrix product. Each tile is one lottery ticket for finding a block.
 
 **UTXO (unspent output).** A transaction output not yet spent. Wallet balances and order escrows are UTXOs; contract state lives in accounts. See [Outputs and accounts](ledger.md).
+
+**Vote key.** The key a miner's node uses to vote and to sign ledger blocks. It cannot spend funds.

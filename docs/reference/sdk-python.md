@@ -938,13 +938,13 @@ def check_call(
     accounts: list,
     data: str,
     deposit: dict | None = None,
-    fuel_limit: int | None = None,
-    fuel_price: int | None = None,
+    gas_limit: int | None = None,
+    gas_price: int | None = None,
     max_fee: int | None = None,
 ) -> Checked
 ```
 
-核对程序、账户顺序、可写权限、指令数据和存款，检查指定的燃料与手续费限制。
+核对程序、账户顺序、可写权限、指令数据和存款，检查指定的 gas 与手续费限制。
 
 **参数**
 
@@ -953,8 +953,8 @@ def check_call(
 - `accounts`: 按顺序排列的账户字典，每项含 `id` 和 `writable`。
 - `data`: 预期指令字节的十六进制串，忽略大小写。
 - `deposit`: 预期押金的 `account` 索引（从零开始）和 `amount` 原子数，传 `None` 要求无押金。
-- `fuel_limit`: 预期燃料上限，传 `None` 跳过核验。
-- `fuel_price`: 预期每单位燃料的原子数，传 `None` 跳过核验。
+- `gas_limit`: 预期 gas 上限，传 `None` 跳过核验。
+- `gas_price`: 预期每单位 gas 的原子数，传 `None` 跳过核验。
 - `max_fee`: 手续费上限，单位为原子。`None` 表示不限。
 
 **返回值** 解码后的交易及收支明细，押金计入锁定额。输出只能转到一个找零地址，此处不核验其归属。
@@ -1700,7 +1700,7 @@ def simulatecall(
     program: str,
     accounts: list,
     data_hex: str,
-    fuel: int,
+    gas: int,
     deposit: dict | None = None,
     signers: list | None = None,
 ) -> dict
@@ -1713,7 +1713,7 @@ def simulatecall(
 - `program`: 64 位十六进制程序 ID。
 - `accounts`: 按顺序排列的字典，每项含 id 和 writable。
 - `data_hex`: 指令数据的十六进制编码。
-- `fuel`: 执行燃料上限。
+- `gas`: 执行 gas 上限。
 - `deposit`: 可选的 `{account, amount}`。account 是已声明的账户索引，amount 是十进制原子数字符串或将转为文本的整数。
 - `signers`: 可选的签名者地址。首个地址接收退款，有押金时必填。
 
@@ -2643,7 +2643,7 @@ def call_prepare(req: dict) -> dict
 
 **参数**
 
-- `req`: 钱包 API 调用请求，含 program、accounts、data_hex，可选 deposit、fuel_limit、fuel_price、fee_atoms 或 from_index。金额和费用使用十进制原子数。
+- `req`: 钱包 API 调用请求，含 program、accounts、data_hex，可选 deposit、gas_limit、gas_price、fee_atoms 或 from_index。金额和费用使用十进制原子数。
 
 **返回值** 预备的已签名交易、已花费输出、摘要和模拟结果。
 
@@ -2868,8 +2868,8 @@ def call_contract(
     accounts: list,
     data_hex: str,
     deposit: dict | None = None,
-    fuel_limit: int | None = None,
-    fuel_price: int | None = None,
+    gas_limit: int | None = None,
+    gas_price: int | None = None,
     fee_atoms: int | None = None,
     max_fee: int | None = None,
     approve: Callable[[dict, Checked], bool] | None = None,
@@ -2885,8 +2885,8 @@ def call_contract(
 - `accounts`: 按顺序排列的字典，每项含 id 和 writable。
 - `data_hex`: 指令数据的十六进制编码。
 - `deposit`: 可选的 `{account, amount}`，指定已声明的账户索引及正整数原子数。
-- `fuel_limit`: 可选的执行燃料上限，与已签名调用核对。
-- `fuel_price`: 可选的每单位燃料原子数，与已签名调用核对。
+- `gas_limit`: 可选的执行 gas 上限，与已签名调用核对。
+- `gas_price`: 可选的每单位 gas 原子数，与已签名调用核对。
 - `fee_atoms`: 可选的精确交易手续费，单位为原子。
 - `max_fee`: 可选的总手续费上限，单位为原子。
 - `approve`: 可选回调 `(prepared, checked) -> bool`，返回假值则拒绝确认。
@@ -3843,7 +3843,7 @@ TX: tuple[str, str, dict[str, tuple[int, list]]] = (
                    ('data', ('bytes', 16384, None)),
                    ('deposit',
                     ('opt', ('struct', (('account', 'u8'), ('amount', 'amt'))))),
-                   ('fuel_limit', 'u64'), ('fuel_price', 'u64')))),
+                   ('gas_limit', 'u64'), ('gas_price', 'u64')))),
                 ('outputs', ('list', OUTPUT, 4000))])})
 )
 ```

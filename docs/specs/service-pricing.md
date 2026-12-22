@@ -42,7 +42,8 @@ manifest 是一个 JSON 对象，**字节必须是规范形式**：键按字节�
 
 - 顶层键恰为 `custom_id`、`method`、`url`、`body`。`custom_id`：1–64 字符、`0x20..=0x7e`，批内唯一。`method` = `"POST"`，`url` = `"/v1/chat/completions"`。
 - 工具调用不在这里体现：客户桥在上传时把 `bombyx_tools` 展开进消息并删去该键（`client-api.md` §4.1b），这里看到的、计价与输入承诺针对的都是展开后的行。
-- `body` 允许的键：`model`（必填，= manifest `name`）、`messages`（必填）、`max_tokens` 或 `max_completion_tokens`（二选一，可缺省）、`temperature`（0..=2）、`top_p`（(0, 1]）、`seed`（整数）、`stop`（字符串或 ≤ 4 个字符串的数组）。其他键一律拒绝。
+- `body` 允许的键：`model`（必填，= manifest `name`）、`messages`（必填）、`max_tokens` 或 `max_completion_tokens`（二选一，可缺省）、`temperature`（0..=2）、`top_p`（(0, 1]）、`seed`（整数）、`stop`（字符串或 ≤ 4 个字符串的数组）、`response_format`。其他键一律拒绝。
+- `response_format` 为 `{"type":"text"}`、`{"type":"json_object"}` 或 `{"type":"json_schema","json_schema":S}`。`S` 含 `name`（1–64 个 `[A-Za-z0-9_-]` 字符）与 `schema`（对象），可选 `description`（字符串）与 `strict`（布尔），不得有其他键。`schema` 去空白序列化后 ≤ 8192 字节。供应商约束解码：`json_object` 输出一个 JSON 对象，`json_schema` 输出满足 `schema` 的 JSON 值。供应商运行时无法编译的 schema 只让该行失败，错误码 `invalid_response_format`。计价不受影响。
 - `messages`：1–256 个对象，键恰为 `role`、`content`；`role` ∈ `system`/`user`/`assistant`；`content` 为字符串。
 - 行的输出上限 `max_out` = `max_tokens`（或 `max_completion_tokens`），缺省取 manifest `max_output_tokens`；须在 1..=`max_output_tokens`。
 - 行的输入 token 数 `in` 须 ≤ `max_input_tokens`。

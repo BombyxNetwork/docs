@@ -7,7 +7,7 @@
 | 阶段 | RPC | 结果 |
 |---|---|---|
 | 费率 | `estimatefee` | `atoms_per_byte` |
-| 模拟调用 | `simulatecall` | `ok`、`fuel_used`、`exit_code`、日志、变更的账户 |
+| 模拟调用 | `simulatecall` | `ok`、`gas_used`、`exit_code`、日志、变更的账户 |
 | 检查已签名交易 | `testtx` | `ok`、`fee`、`size` 或 `error` |
 | 提交 | `sendrawtx` | txid；或错误 `-32001`，原因在 `data` 中 |
 | 状态 | `txstatus` | `mempool`、`confirmed`、`unknown` |
@@ -31,14 +31,14 @@ txid 是去掉签名后的交易哈希。每个签名都覆盖 `chain_id`、整�
 合约返回错误的调用照样上链并支付手续费。`txstatus` 显示 `confirmed`，要看回执：
 
 ```json
-{ "tx": 1, "ok": false, "fuel_used": 18211, "exit_code": 3, "error": "exit" }
+{ "tx": 1, "ok": false, "gas_used": 18211, "exit_code": 3, "error": "exit" }
 ```
 
 | 失败时 | |
 |---|---|
 | 状态变更 | 丢弃 |
-| 手续费 | 归矿工，未用完的燃料也不退 |
-| `--deposit` | 退回第一个资金输入的签名者 |
+| 手续费 | 已用 gas 与字节费归矿工，未用 gas 退还 |
+| `--deposit` | 退回第一个资金输入的签名者，与 gas 退款合为一个输出 |
 
 `receipt.tx` 等于 `gettx.index`。Reel 会按 IDL 打印错误名，错误码见[排错](troubleshooting.md#合约错误)。
 
@@ -46,7 +46,7 @@ txid 是去掉签名后的交易哈希。每个签名都覆盖 `chain_id`、整�
 
 | 规则 | |
 |---|---|
-| 最低手续费 | 每字节 1 atom；调用另加 `fuel_limit × fuel_price` |
+| 最低手续费 | 每字节 1 atom；调用另加 `gas_limit × gas_price` |
 | 花费内存池中已被花费的输出 | 拒绝；不支持提价替换 |
 | 花费未确认的输出 | 拒绝；等它确认 |
 | 过期 | 无 |

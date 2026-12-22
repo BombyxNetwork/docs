@@ -1,0 +1,16 @@
+[[step]]
+id = "counter"
+deploy = "counter"
+
+[[step]]
+id = "counter-init"
+call = "counter"
+instruction = "init"
+args = { owner = "$signer" }
+deposit = "counter:min:40"
+
+[[step]]
+id = "counter-bump"
+call = "counter"
+instruction = "bump"
+args = { by = 5 }

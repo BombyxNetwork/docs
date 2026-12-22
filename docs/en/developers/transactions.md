@@ -7,7 +7,7 @@ build → sign → simulate → submit → mempool → confirmed → final
 | Stage | RPC | Result |
 |---|---|---|
 | Fee rate | `estimatefee` | `atoms_per_byte` |
-| Simulate a call | `simulatecall` | `ok`, `fuel_used`, `exit_code`, logs, changed accounts |
+| Simulate a call | `simulatecall` | `ok`, `gas_used`, `exit_code`, logs, changed accounts |
 | Check a signed transaction | `testtx` | `ok`, `fee`, `size` or `error` |
 | Submit | `sendrawtx` | txid, or error `-32001` with the reason in `data` |
 | Status | `txstatus` | `mempool`, `confirmed`, `unknown` |
@@ -31,14 +31,14 @@ If a block is reorganized away, its transactions return to the mempool and are c
 A call whose contract returns an error is included and pays its fee. `txstatus` reports `confirmed`; check the receipt:
 
 ```json
-{ "tx": 1, "ok": false, "fuel_used": 18211, "exit_code": 3, "error": "exit" }
+{ "tx": 1, "ok": false, "gas_used": 18211, "exit_code": 3, "error": "exit" }
 ```
 
 | On failure | |
 |---|---|
 | State changes | Discarded |
-| Fee | Kept by the miner, including unused fuel |
-| `--deposit` | Refunded to the signer of the first funding input |
+| Fee | Gas used and the byte fee go to the miner; unused gas is refunded |
+| `--deposit` | Refunded to the signer of the first funding input, in the same output as the gas refund |
 
 `receipt.tx` equals `gettx.index`. Reel prints the error name from the IDL. See [Troubleshooting](troubleshooting.md#contract-errors) for codes.
 
@@ -46,7 +46,7 @@ A call whose contract returns an error is included and pays its fee. `txstatus` 
 
 | Rule | |
 |---|---|
-| Minimum fee | 1 atom per byte, plus `fuel_limit × fuel_price` for calls |
+| Minimum fee | 1 atom per byte, plus `gas_limit × gas_price` for calls |
 | Spending an output already spent in the mempool | Rejected; there is no fee replacement |
 | Spending an unconfirmed output | Rejected; wait for confirmation |
 | Expiry | None |

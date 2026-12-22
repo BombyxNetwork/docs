@@ -14,7 +14,7 @@ RPC=(--rpc 127.0.0.1:18911 --rpc-cookie node.cookie)
 - Every address comes from the recovery phrase. Addresses are numbered 0, 1, 2, …, and the same words and BIP39 passphrase (if set) always produce the same addresses.
 - Keys are decrypted only inside the `bombyxd` process. The node receives only address queries and signed transactions.
 - Signatures use ML-DSA, a post-quantum signature scheme.
-- The wallet file records the network class. Both the local network and the public devnet use the `dev` class, but the signing binary must match the target chain. The `bombyxd` built from the [bombyx repository](https://github.com/BombyxNetwork/bombyx) signs only for the local network; see [Send on the public devnet](#send-on-the-public-devnet).
+- The wallet file records the network class. Both the local network and the public devnet use the `dev` class, but the signing binary must match the target chain. The `bombyxd` built from the [bombyx repository](https://github.com/BombyxNetwork/bombyx) signs only for the local network. On the public devnet, send with `reel --network devnet send`; see [Send on the public devnet](#send-on-the-public-devnet).
 
 ## Create a wallet
 
@@ -76,7 +76,13 @@ The wallet pays from any of its addresses and sends the change to a new address 
 
 ## Send on the public devnet
 
-Public devnet transfers are signed with `bombyxd-pouw` from the PoUW node image. Once your [public devnet node](node-operations.md#connect-to-the-public-devnet) has synced, run this from the directory containing `wallet.json`. `wallet send` rewrites the wallet file, so mount the whole directory with write access.
+Inside a [Reel](reel.md) project, Reel signs and sends through the public RPC without a node of your own:
+
+```bash
+reel --network devnet send <address> 0.1
+```
+
+Without Reel, public devnet transfers are signed with `bombyxd-pouw` from the PoUW node image. Once your [public devnet node](node-operations.md#connect-to-the-public-devnet) has synced, run this from the directory containing `wallet.json`. `wallet send` rewrites the wallet file, so mount the whole directory with write access.
 
 ```bash
 NODE=/bombyx/chain/pouw-node/target/release/bombyxd-pouw

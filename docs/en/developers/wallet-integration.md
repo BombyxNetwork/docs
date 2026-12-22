@@ -37,6 +37,6 @@ const { txid } = await window.bombyx.sendContractCall({
 });
 ```
 
-The full form is `{program, accounts: [{id, writable}], data, deposit?, fuelLimit?, network?}`. Use 64 lowercase hex digits for the program and each account ID, and lowercase hex for the instruction data. In `deposit: {account, amountAtoms}`, `account` is an index into `accounts`. Supply `fuelLimit` as a decimal string or omit it to let the wallet estimate it.
+The full form is `{program, accounts: [{id, writable}], data, deposit?, gasLimit?, network?}`. Use 64 lowercase hex digits for the program and each account ID, and lowercase hex for the instruction data. In `deposit: {account, amountAtoms}`, `account` is an index into `accounts`. Supply `gasLimit` as a decimal string or omit it to let the wallet estimate it.
 
 The user sees the program, the instruction decoded from the program’s [IDL](idl.md), the simulation result and the change in their token balances. Calls that fail in simulation cannot be approved.

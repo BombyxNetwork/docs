@@ -766,9 +766,9 @@ Builds and signs a contract call, and simulates it. Nothing is sent.
 | `accounts` | array | Yes | Accounts the call may use, at most 31, as `{id, writable}`. `id` is hex and `writable` is a boolean |
 | `data_hex` | string (hex) | No, default empty | Instruction data, at most 16 KiB. The 16 KiB request body limit also applies, so in practice less than 8 KiB |
 | `deposit` | object | No | BOMX to deposit: `account` is a position in `accounts`, starting at 0, and `amount` is a string in atoms |
-| `fuel_limit` | number | No | Most fuel the call may use. By default the call is simulated first, and the limit is 1.5 times the fuel used plus 10,000, up to the block limit |
-| `fuel_price` | number | No, default `1` | Atoms per unit of fuel |
-| `fee_atoms` | string (atoms) | No | Exact total fee, including fuel. By default `fuel_limit × fuel_price` plus 2 atoms per byte |
+| `gas_limit` | number | No | Most gas the call may use. By default the call is simulated first, and the limit is 1.5 times the gas used plus 10,000, up to the block limit |
+| `gas_price` | number | No, default `1` | Atoms per unit of gas |
+| `fee_atoms` | string (atoms) | No | Exact total fee, including gas. By default `gas_limit × gas_price` plus 2 atoms per byte |
 | `from_index` | number | No | Spend only this address's coins, and return the change to it |
 
 **Who signs.** The addresses that fund the transaction are its signers, and the contract sees them. The first one receives any refund if the call fails. Without `from_index`, the wallet may pick coins from any of its addresses. Set `from_index` when the contract expects a particular signer, such as a token holder or mint authority.
@@ -784,8 +784,8 @@ Builds and signs a contract call, and simulates it. Nothing is sent.
 | `accounts` | array | Accounts, as `{id, writable}` |
 | `data_hex` | string (hex) | Instruction data |
 | `deposit` | object or null | Deposit, as `{account, amount}` where `amount` is `{atoms, bomx}` |
-| `fuel_limit` | number | Fuel limit |
-| `fuel_price` | number | Atoms per unit of fuel |
+| `gas_limit` | number | Gas limit |
+| `gas_price` | number | Atoms per unit of gas |
 | `fee` | object | Total fee, as `{atoms, bomx}` |
 | `locked` | object | Amount deposited, as `{atoms, bomx}` |
 | `change` | object | Change returned, as `{atoms, bomx}` |
@@ -806,9 +806,9 @@ Builds and signs a contract call, and simulates it. Nothing is sent.
 | Field | Type | Description |
 |---|---|---|
 | `ok` | boolean | Whether the call succeeded |
-| `error` | string or null | Kind of failure, such as `"exit"` (the program returned an error code) or `"out_of_fuel"` |
+| `error` | string or null | Kind of failure, such as `"exit"` (the program returned an error code) or `"out_of_gas"` |
 | `exit_code` | number | Error code from the program, or `0` |
-| `fuel_used` | number | Fuel used |
+| `gas_used` | number | Gas used |
 | `height` | number | Height the call was simulated at: the next block |
 | `tip` | string (hex) | Block the simulation ran on |
 | `return_hex` | string (hex) | Data the program returned |
@@ -858,8 +858,8 @@ curl http://127.0.0.1:8091/api/contract/call/prepare \
     "bomx": "0.00361857"
   },
   "from_index": null,
-  "fuel_limit": 347011,
-  "fuel_price": 1,
+  "gas_limit": 347011,
+  "gas_price": 1,
   "id": "…",
   "inputs": 1,
   "inputs_total": {
@@ -881,7 +881,7 @@ curl http://127.0.0.1:8091/api/contract/call/prepare \
     "changed_accounts": [],
     "error": "exit",
     "exit_code": 100,
-    "fuel_used": 224674,
+    "gas_used": 224674,
     "height": 869,
     "log_programs": [],
     "logs_hex": [],
@@ -914,7 +914,7 @@ Builds and signs a contract deployment. Nothing is sent.
 | Name | Type | Required | Description |
 |---|---|---|---|
 | `code_hex` | string (hex) | Yes | Contract code, at most 512 KiB |
-| `fee_atoms` | string (atoms) | No | Exact total fee, including fuel. By default the deployment fuel plus 2 atoms per byte |
+| `fee_atoms` | string (atoms) | No | Exact total fee, including gas. By default the deployment gas plus 2 atoms per byte |
 | `from_index` | number | No | Spend only this address's coins, and return the change to it |
 
 **Result**

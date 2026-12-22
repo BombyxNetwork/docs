@@ -76,7 +76,7 @@ curl -s --user "$(cat node.cookie)" -H 'content-type: application/json' \
     "peers": 0,
     "state_root": "534a82a8c81be27781c28b4218c1a8600b4e10cd35148aea7d7eaed04d6a517420d52b9245de46d123e2630d45f8949b",
     "tip": "89c89b7acefc811b2b2248c6228be42b71cfbf59264c01703c8ef3c58712812f876902516602aa9e053765a9610419e0",
-    "version": "0.3.2"
+    "version": "0.4.0"
   }
 }
 ```
@@ -136,7 +136,7 @@ Open a WebSocket to `ws://<ip:port>/` with the same Basic authentication. Each t
 | Block IDs, transaction IDs, order IDs | 96 lowercase hex characters |
 | Program IDs, account IDs | 64 lowercase hex characters |
 | Binary data, such as transactions and blocks | Lowercase hex, without `0x` |
-| Heights, counts, sizes, fuel | JSON number, below 2^53 |
+| Heights, counts, sizes, gas | JSON number, below 2^53 |
 | Times | JSON number, Unix seconds |
 | Address parameters | Bech32m text for the node's network, such as `dbx1…`, or 64 hex characters |
 
@@ -256,7 +256,7 @@ Response:
     "peers": 0,
     "state_root": "534a82a8c81be27781c28b4218c1a8600b4e10cd35148aea7d7eaed04d6a517420d52b9245de46d123e2630d45f8949b",
     "tip": "89c89b7acefc811b2b2248c6228be42b71cfbf59264c01703c8ef3c58712812f876902516602aa9e053765a9610419e0",
-    "version": "0.3.2"
+    "version": "0.4.0"
   }
 }
 ```
@@ -893,7 +893,7 @@ The node collects the fee rates of transactions in the last 50 blocks and picks 
 | 3–6 | 50th |
 | 7 or more | 25th |
 
-- Each transaction's rate is its byte fee divided by its size, rounded down. The byte fee leaves out what is paid for fuel: for a contract call, the fuel limit times the fuel price; for a deployment, the deployment fuel at the minimum price. Contract deposits are not fees and do not count.
+- Each transaction's rate is its byte fee divided by its size, rounded down. The byte fee leaves out what is paid for gas: for a contract call, the gas limit times the gas price; for a deployment, the deployment gas at the minimum price. Contract deposits are not fees and do not count.
 - Order transactions and block rewards are left out because they do not pay by the byte.
 - With fewer than 20 transactions to go by, the result is the minimum relay rate of 1 atom per byte. The result is never lower than that.
 - With the rates sorted in ascending order, the node takes the entry at index ⌊(n − 1) × percentile / 100⌋.
@@ -1345,7 +1345,7 @@ Response:
 
 ## Contracts
 
-See [Contracts](../concepts/contracts.md) for how accounts, calls, and fuel work.
+See [Contracts](../concepts/contracts.md) for how accounts, calls, and gas work.
 
 ### getaccount
 
@@ -1435,7 +1435,7 @@ Returns the results of the contract transactions in a block.
 |---|---|---|
 | `tx` | number | Position of the transaction in the block, from 0 |
 | `ok` | boolean | `true` if it succeeded |
-| `fuel_used` | number | Fuel used by the call. `0` for a deployment |
+| `gas_used` | number | Gas used by the call. `0` for a deployment |
 | `exit_code` | number | Code the program exited or aborted with. `0` on success and for other kinds of failure |
 | `error` | string or null | Why it failed, or `null` on success |
 | `return_hex` | string (hex) | Data returned by the program |
@@ -1446,7 +1446,7 @@ Returns the results of the contract transactions in a block.
 | `logs_hex` | array of strings (hex) | Logs written by the call |
 | `log_programs` | array of strings (hex) | ID of the program that wrote each log, in the same order as `logs_hex`. For a log written during a cross-program call, this is the called program |
 
-`error` is one of the following, some followed by `: ` and details: `exit`, `abort`, `out_of_fuel`, `trap`, `access`, `limit`, `below_min_balance`, `reentrancy`, `bad_call`, `bad_module`, `internal`.
+`error` is one of the following, some followed by `: ` and details: `exit`, `abort`, `out_of_gas`, `trap`, `access`, `limit`, `below_min_balance`, `reentrancy`, `bad_call`, `bad_module`, `internal`.
 
 **Example**
 
@@ -1467,7 +1467,7 @@ Response:
       "appended": [],
       "error": null,
       "exit_code": 0,
-      "fuel_used": 347829,
+      "gas_used": 347829,
       "log_programs": [
         "f9c939c13bfb272f611cb5b446ea309c084324dcf4998a7290c97b7e9f595022"
       ],
@@ -1484,7 +1484,7 @@ Response:
 
 ### simulatecall
 
-Runs a contract call without sending a transaction or changing any state. Use it to read values from a contract or to find out how much fuel a call needs.
+Runs a contract call without sending a transaction or changing any state. Use it to read values from a contract or to find out how much gas a call needs.
 
 The call runs on the state at the tip of the best chain, with the height set to the tip height plus one and the time set to the tip's time. It ignores the mempool and does not check signatures.
 
@@ -1495,7 +1495,7 @@ The call runs on the state at the tip of the best chain, with the height set to 
 | `program` | string (hex) | Yes | Program ID |
 | `accounts` | array of objects | Yes | Accounts the call may use, at most 31. Each is `{"id": string (hex), "writable": boolean}`. No duplicates, and the program itself must not be listed |
 | `data_hex` | string (hex) | Yes | Instruction data, at most 16 KiB |
-| `fuel` | number | Yes | Fuel limit. At least 10,000 + 4,000 × (number of accounts + 1), at most the block limit of 1,000,000,000 |
+| `gas` | number | Yes | Gas limit. At least 10,000 + 4,000 × (number of accounts + 1), at most the block limit of 1,000,000,000 |
 | `deposit` | object | No | BOMX to deposit: `{"account": number, "amount": string (atoms)}`. `account` is a position in `accounts`, from 0, and that account must be writable. `amount` must be above zero |
 | `signers` | array of strings (address) | No | Addresses to treat as having signed, at most 31. Required with a deposit; the first one receives the refund if the call fails |
 
@@ -1506,7 +1506,7 @@ The call runs on the state at the tip of the best chain, with the height set to 
 | `tip` | string (hex) | ID of the block whose state was used |
 | `height` | number | Height the call saw: the tip height plus one |
 | `ok` | boolean | `true` if the call succeeded |
-| `fuel_used` | number | Fuel used |
+| `gas_used` | number | Gas used |
 | `exit_code` | number | Code the program exited or aborted with. `0` on success and for other kinds of failure |
 | `error` | string or null | Why it failed, with the same values as in [`getreceipts`](#getreceipts), or `null` on success |
 | `return_hex` | string (hex) | Data returned by the program |
@@ -1530,7 +1530,7 @@ A call that fails inside the contract is a normal result with `ok` `false`, not 
 Request:
 
 ```json
-{"jsonrpc": "2.0", "id": 1, "method": "simulatecall", "params": {"program": "f9c939c13bfb272f611cb5b446ea309c084324dcf4998a7290c97b7e9f595022", "accounts": [{"id": "0b508e59bc90d9e6bdad35e598efcbd4f62f65648bb1820b3ec6297048637d8e", "writable": true}], "data_hex": "010500000000000000", "fuel": 2000000, "signers": ["efa600280c458e954f8a7d547b4873d5e96ebd1ea4dca9854853797fd44fcdf1"]}}
+{"jsonrpc": "2.0", "id": 1, "method": "simulatecall", "params": {"program": "f9c939c13bfb272f611cb5b446ea309c084324dcf4998a7290c97b7e9f595022", "accounts": [{"id": "0b508e59bc90d9e6bdad35e598efcbd4f62f65648bb1820b3ec6297048637d8e", "writable": true}], "data_hex": "010500000000000000", "gas": 2000000, "signers": ["efa600280c458e954f8a7d547b4873d5e96ebd1ea4dca9854853797fd44fcdf1"]}}
 ```
 
 Response:
@@ -1554,7 +1554,7 @@ Response:
     ],
     "error": null,
     "exit_code": 0,
-    "fuel_used": 347829,
+    "gas_used": 347829,
     "height": 869,
     "log_programs": [
       "f9c939c13bfb272f611cb5b446ea309c084324dcf4998a7290c97b7e9f595022"

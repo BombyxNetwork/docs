@@ -85,6 +85,38 @@ bombyx-client serve --data <dir> --key <客户密钥> --gateway <host:port> --rp
 
 **复查。**任何一方拿到钉住值，都可以重取可复现的数据、按上面的规则重渲染，再与签名过的输入逐字节比对。`code` 数据凭 repo 与 commit 即可复现。`chain` 数据在钉住的链尖仍位于最佳链上时：`getblockhash`、`getblock`、`getblockheader`、`getreceipts`、`gettx`、`getaddresstxs` 在之后任何链尖都可复现，只需排除钉住高度以上的内容，并按该高度计算 `confirmations`；`validateaddress` 与链尖无关。`getaccount` 只返回当前状态，仅当节点链尖就是钉住的链尖时可复现。`getutxos`、`getorder`、`getordersof` 还取决于节点的交易池，即使在该链尖也未必能复现。规范向量为 `chain/crates/bombyx-client/tests/vectors/tools.json`（输入行 + 取回的原始结果 → 展开行）。
 
+### 4.1c 选行汇总
+
+模型数多行、求和不可靠。用 `bombyx_select` 时，模型只列出钉住数组中匹配的行，算术由桥完成。
+
+**请求扩展。**带 `bombyx_tools` 的行可以再带 `bombyx_select`：对象，键恰为 `tool`、`call`、`path`，可选 `sum`、`pick`：
+
+| 键 | 约束 |
+|---|---|
+| `tool` | `bombyx_tools` 中某个 `chain` 工具的下标 |
+| `call` | 该工具内某个调用的下标 |
+| `path` | 0–8 个字符串：从该调用的 `result` 走到数组 `A` 的对象键，`A` 含 0–1024 个对象 |
+| `sum` | 1–8 个互不相同的字符串。每个键在 `A` 的每个元素中都是无符号整数，或无前导零的十进制数字串（RPC 结果中的金额是字符串），全体 `A` 的合计 ≤ 2⁶⁴−1 |
+| `pick` | 1–8 个互不相同的字符串。每个键在 `A` 的每个元素中都存在 |
+
+该行不得自带 `response_format`。以上检查针对取回的数据，不通过则上传失败。
+
+**展开。**桥在工具块之后，向同一条 user 消息追加 `"\n\n"` 与下面一行，`<T>`、`<C>`、`<P>` 分别为 `tool`、`call` 与 `path` 的规范 JSON：
+
+```text
+[select: tool <T> call <C> path <P>] Answer {"rows":[...]} with the zero-based positions of the matching entries.
+```
+
+并设 `response_format` 为 `{"json_schema":{"name":"bombyx_select","schema":S,"strict":true},"type":"json_schema"}`，其中 `n = |A|`：
+
+```text
+S = {"additionalProperties":false,"properties":{"rows":{"items":{"maximum":max(n−1,0),"minimum":0,"type":"integer"},"maxItems":n,"type":"array"}},"required":["rows"],"type":"object"}
+```
+
+然后删除 `bombyx_select`。桥在本地保存 `sum`、`pick` 与 `A` 中这些字段。规范向量为 `chain/crates/bombyx-client/tests/vectors/select.json`。
+
+**结果。**批次输出文件中，带选择的成功行增加顶层键 `bombyx_select`，值为 `{"count":k,"pick":{键:[值…]},"rows":R,"sum":{键:合计}}`，合计均为整数。`R` 为升序的所选下标，`pick` 按 `R` 的顺序列值。内容不是 `{"rows":[…]}`、或下标重复、或不小于 `n` 时，值为 `{"error":说明}`。计量、验收与 `/v1/batches/{id}/review/content` 使用交付的原字节。
+
 ### 4.2 建批
 
 1. `endpoint` 必须为 `/v1/chat/completions`，`completion_window` 必须为 `24h`；`metadata` 为对象（值任意，`max_price` 为 BOMX 字符串时作本批上限，须 ≤ `--max-batch-price`；`plain_shares` 若给出须为 `"allow"` 或 `"forbid"`，否则 400。`"forbid"` 时本批每个微批上传都带 `plain_shares:"forbid"`，要求供应商挖矿时不把中奖 tile 的明文见证发给矿池（供应商自律执行）。缺省为允许）。

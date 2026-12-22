@@ -37,7 +37,7 @@ docker exec bombyx-devnet "$NODE" rpc --rpc 127.0.0.1:18911 \
   --rpc-cookie /data/node.cookie getinfo
 ```
 
-确认 `network` 为 `bombyx-devnet-pouw`，`chain_id` 为 `43badec6b724a0d0cf936e777471f1e8bbabbababbb7a2877d20e27da512d6495a9f5a2e511945b9529de1563bfb3e7e`。再次执行该命令，确认 `height` 在增长，并与[区块浏览器的高度](https://explorer-api.devnet.bombyx.network/api/stats)对比。
+确认 `network` 为 `bombyx-devnet-pouw`。再次执行该命令，确认 `height` 在增长，并与[区块浏览器的高度](https://explorer-api.devnet.bombyx.network/api/stats)对比。
 
 节点将 `node.redb` 和 `node.cookie` 写入宿主机的 `$HOME/.bombyx/devnet-pouw` 目录。用 curl 验证映射端口和 cookie。[bombyx-client](ai-service-customer.md) 使用同一地址和 cookie 文件。
 

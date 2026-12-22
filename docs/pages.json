@@ -57,6 +57,11 @@
           "oldRoute": null
         },
         {
+          "source": "concepts/finality.md",
+          "route": "/concepts/finality",
+          "oldRoute": null
+        },
+        {
           "source": "concepts/proof-of-useful-work.md",
           "route": "/concepts/proof-of-useful-work",
           "oldRoute": null
@@ -144,8 +149,8 @@
       ]
     },
     {
-      "en": "Smart contracts",
-      "zh": "智能合约",
+      "en": "Contract language",
+      "zh": "合约语言",
       "pages": [
         {
           "source": "concepts/contracts.md",
@@ -153,10 +158,41 @@
           "oldRoute": "/concepts/contracts"
         },
         {
+          "source": "developers/types.md",
+          "route": "/types",
+          "oldRoute": null
+        },
+        {
+          "source": "developers/ctx.md",
+          "route": "/ctx",
+          "oldRoute": null
+        },
+        {
+          "source": "developers/builtins.md",
+          "route": "/builtins",
+          "oldRoute": null
+        },
+        {
           "source": "developers/accounts.md",
           "route": "/accounts",
           "oldRoute": null
         },
+        {
+          "source": "developers/encoding.md",
+          "route": "/encoding",
+          "oldRoute": null
+        },
+        {
+          "source": "developers/syntax.md",
+          "route": "/syntax",
+          "oldRoute": null
+        }
+      ]
+    },
+    {
+      "en": "Smart contracts",
+      "zh": "智能合约",
+      "pages": [
         {
           "source": "developers/idl.md",
           "route": "/idl",
@@ -183,6 +219,11 @@
           "oldRoute": null
         },
         {
+          "source": "developers/fees.md",
+          "route": "/fees",
+          "oldRoute": null
+        },
+        {
           "source": "developers/security.md",
           "route": "/security",
           "oldRoute": null
@@ -197,6 +238,11 @@
           "source": "tutorials/index.md",
           "route": "/tutorials",
           "oldRoute": "/tutorials"
+        },
+        {
+          "source": "tutorials/00-counter.md",
+          "route": "/tutorials/00-counter",
+          "oldRoute": "/tutorials/00-counter"
         },
         {
           "source": "tutorials/01-token.md",
@@ -262,11 +308,6 @@
           "oldRoute": "/guides/reel"
         },
         {
-          "source": "developers/syntax.md",
-          "route": "/syntax",
-          "oldRoute": null
-        },
-        {
           "source": "specs/contract-idl.md",
           "route": "/specs/contract-idl",
           "oldRoute": "/specs/contract-idl"
@@ -284,6 +325,11 @@
         {
           "source": "developers/troubleshooting.md",
           "route": "/developers/troubleshooting",
+          "oldRoute": null
+        },
+        {
+          "source": "developers/migration.md",
+          "route": "/developers/migration",
           "oldRoute": null
         },
         {

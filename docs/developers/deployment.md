@@ -56,12 +56,25 @@ reel node --data ../local-chain
 
 ## 部署到公共开发网
 
-先从[水龙头](../guides/public-devnet.md)给 [CLI 钱包](../guides/cli-wallet.md)的地址 0 注资，然后：
+在项目目录中创建 [CLI 钱包](../guides/cli-wallet.md)：
+
+```bash
+bombyxd wallet create --file wallet.json
+```
+
+水龙头只向[钱包插件](../guides/wallet.md)发币。插件与 [CLI 钱包](../guides/cli-wallet.md)用同一组 24 个词派生出相同的地址，因此可以把 `wallet.json` 的助记词（`bombyxd wallet show-mnemonic --file wallet.json`）导入插件，也可以在插件里领取后转给 `wallet.json` 的地址 0：
+
+1. 用插件在[水龙头](https://faucet.devnet.bombyx.network)领取。
+2. 如果插件里是另一个钱包，向 `bombyxd wallet address --file wallet.json` 转 1 BOMX。
+
+然后：
 
 ```bash
 reel --network devnet balance
 reel --network devnet deploy
 ```
+
+Reel 会提示输入钱包密码，也可以从 `BOMBYX_WALLET_PASSWORD` 或 `BOMBYX_WALLET_PASSWORD_FILE` 读取。部署快速入门的 counter 并调用两次约花 0.08 BOMX，其中含可退还的押金。
 
 `reel.toml` 中的 `devnet` 配置用 `wallet.json:0` 签名。测试密钥 `dev:*` 只能用于本地链。
 

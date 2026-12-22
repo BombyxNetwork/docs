@@ -14,12 +14,12 @@
 | Return data | 1 KiB |
 | Withdrawals per call | 64 |
 | Linear memory per call | 4 MiB |
-| Fuel per block | 1,000,000,000 |
-| Minimum fuel price | 1 atom per fuel |
+| Gas per block | 1,000,000,000 |
+| Minimum gas price | 1 atom per gas |
 
 ## Fees
 
-A call pays its whole fee up front, as described in [Fees](../concepts/keys-and-transactions.md#fees). Unused fuel is not refunded, and a failed call still pays. `reel call` and the SDKs simulate first and set the fuel limit for you.
+A call pays its whole fee up front, as described in [Fees](../concepts/keys-and-transactions.md#fees), and gets the unused gas back when it ends, even if it failed. `reel call` and the SDKs simulate first and set the gas limit for you. See [Fees and gas](fees.md) for what uses gas and measured costs.
 
 ## Storage deposit
 

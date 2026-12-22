@@ -37,7 +37,7 @@
 
 ## 4. 合约
 
-- `POST /api/contract/call/prepare`：`{program, accounts:[{id, writable}], data_hex, deposit?:{account, amount}, fuel_limit?, fuel_price?, fee_atoms?, from_index?}`。未给 `fuel_limit` 时按模拟取 `min(用量 × 3/2 + 10,000, 区块上限)`；返回摘要与模拟结果。摘要含 `signers`：交易全部资助输入的地址（去重、按输入顺序），即合约看到的签名者；第一个即 `refund_address`。模拟按这组签名者进行。
+- `POST /api/contract/call/prepare`：`{program, accounts:[{id, writable}], data_hex, deposit?:{account, amount}, gas_limit?, gas_price?, fee_atoms?, from_index?}`。未给 `gas_limit` 时按模拟取 `min(用量 × 3/2 + 10,000, 区块上限)`；返回摘要与模拟结果。摘要含 `signers`：交易全部资助输入的地址（去重、按输入顺序），即合约看到的签名者；第一个即 `refund_address`。模拟按这组签名者进行。
 - `POST /api/contract/deploy/prepare`：`{code_hex, fee_atoms?, from_index?}` → 摘要、程序 ID、押金。
 - `from_index`（可选，地址索引）：只花该地址的币，找零回**同一地址**（不分配新地址），签名者与失败退款地址固定为它——供合约里的固定身份（铸造权、持有人、被授权人、多签成员）连续签名。未给时用全部币，签名者为全部资助输入的地址（去重保序，第一个为失败退款地址，见返回的 `signers`），找零去新地址。索引须是已分配地址，否则 400；该地址无可花费币 400 `no spendable coins at from_index`。摘要回显 `from_index`（未给为 `null`）。
 - `POST /api/contract/{call,deploy}/confirm`：`{id}` → `{txid}`。

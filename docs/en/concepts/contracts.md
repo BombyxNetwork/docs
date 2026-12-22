@@ -76,6 +76,8 @@ A handler takes `ctx: &Ctx`, then the instruction's accounts, then its arguments
 
 ## Next steps
 
+- [Types](../developers/types.md)
+- [`Ctx`](../developers/ctx.md)
 - [Accounts and PDAs](../developers/accounts.md)
 - [Testing](../developers/testing.md)
 - [Security checklist](../developers/security.md)

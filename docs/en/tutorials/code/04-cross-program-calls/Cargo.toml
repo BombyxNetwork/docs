@@ -8,10 +8,10 @@ publish = false
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-bombyx-contract = { version = "0.3.2" }
+bombyx-contract = { version = "0.4.0" }
 
 [dev-dependencies]
-bombyx-contract-test = { version = "0.3.2" }
+bombyx-contract-test = { version = "0.4.0" }
 token = { path = "token" }
 
 [workspace]

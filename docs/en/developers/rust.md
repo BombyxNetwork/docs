@@ -76,7 +76,7 @@ fn main() -> bombyx::Result<()> {
 }
 ```
 
-`call` simulates first to set the fuel limit. A failed simulation returns `Error::Rejected` with the IDL error name, and nothing is sent. `Client::deploy` deploys a module and registers its IDL.
+`call` simulates first to set the gas limit. A failed simulation returns `Error::Rejected` with the IDL error name, and nothing is sent. `Client::deploy` deploys a module and registers its IDL.
 
 ## Next steps
 

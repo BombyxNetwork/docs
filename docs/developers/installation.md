@@ -1,6 +1,6 @@
 # 安装
 
-需要 Rust、WebAssembly 目标和 Reel。
+需要 curl、C 工具链（Debian 或 Ubuntu 上：`apt install curl build-essential`）、Rust、WebAssembly 目标和 Reel。
 
 ```bash
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
@@ -17,7 +17,8 @@ reel --version
 Apple 芯片 Mac 和 x86-64、ARM64 Linux 可从[最新发布](https://github.com/BombyxNetwork/bombyx/releases/latest)下载 `install.sh`，带上版本标签运行：
 
 ```bash
-sh install.sh v0.3.2
+curl -fsSLO https://github.com/BombyxNetwork/bombyx/releases/download/v0.4.0/install.sh
+sh install.sh v0.4.0
 export PATH="$HOME/.local/bin:$PATH"
 ```
 

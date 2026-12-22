@@ -601,7 +601,7 @@ curl -fsS "https://$INDEXER/api/tx/3aebc18ef60a6e731af9791d3de3f0101778835a207a5
 | 字段 | 类型 | 说明 |
 |---|---|---|
 | `ok` | boolean | 执行是否成功 |
-| `fuel_used` | number | 消耗的燃料 |
+| `gas_used` | number | 消耗的 gas |
 | `exit_code` | number | 程序退出码 |
 | `error` | string or null | 错误消息；成功时为 null |
 | `return_data` | string (hex) | 程序返回的数据 |
@@ -682,7 +682,7 @@ IDL 的来源见 [`GET /api/program/{id}`](#get-apiprogramid)。
       }
     ],
     "exit_code": 0,
-    "fuel_used": 802386,
+    "gas_used": 802386,
     "idl_source": "chain",
     "log_programs": [
       "d24d3abf967fd840a30b41e248f95deeaaaba275b984bd40d3e8ee3c7881a657"

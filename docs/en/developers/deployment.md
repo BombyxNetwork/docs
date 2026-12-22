@@ -56,12 +56,25 @@ reel node --data ../local-chain
 
 ## Deploy to the public devnet
 
-Fund address 0 of a [CLI wallet](../guides/cli-wallet.md) from the [faucet](../guides/public-devnet.md), then:
+Create a [CLI wallet](../guides/cli-wallet.md) in the project directory:
+
+```bash
+bombyxd wallet create --file wallet.json
+```
+
+The faucet pays to the [wallet extension](../guides/wallet.md). The extension and a [CLI wallet](../guides/cli-wallet.md) derive the same addresses from the same 24 words, so either import the words of `wallet.json` (`bombyxd wallet show-mnemonic --file wallet.json`) into the extension, or claim in the extension and send to address 0 of `wallet.json`:
+
+1. Claim on the [faucet](https://faucet.devnet.bombyx.network) with the extension.
+2. If the extension holds a different wallet, send 1 BOMX to `bombyxd wallet address --file wallet.json`.
+
+Then:
 
 ```bash
 reel --network devnet balance
 reel --network devnet deploy
 ```
+
+Reel asks for the wallet password, or reads `BOMBYX_WALLET_PASSWORD` or `BOMBYX_WALLET_PASSWORD_FILE`. Deploying the quickstart counter and calling it twice costs about 0.08 BOMX, including refundable deposits.
 
 The `devnet` profile in `reel.toml` signs with `wallet.json:0`. The `dev:*` test keys work only on a local chain.
 

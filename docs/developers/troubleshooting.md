@@ -53,7 +53,7 @@ reel --network local --reset
 |---|---|
 | `exit` | 合约返回了错误码 |
 | `abort` | 合约 panic |
-| `out_of_fuel` | 提高燃料上限 |
+| `out_of_gas` | 提高 gas 上限 |
 | `below_min_balance: i` | 账户 `i` 余额低于[存储押金](limits.md#存储押金) |
 | `access: …` | 写了不归自己所有或未标可写的账户 |
 | `limit: …` | 超出[限制](limits.md) |

@@ -76,6 +76,8 @@ pub mod counter {
 
 ## 下一步
 
+- [类型](../developers/types.md)
+- [`Ctx`](../developers/ctx.md)
 - [账户与 PDA](../developers/accounts.md)
 - [测试](../developers/testing.md)
 - [安全检查清单](../developers/security.md)

@@ -14,6 +14,8 @@ reel test
 
 ```text
 counter/
+├── Cargo.toml
+├── .gitignore
 ├── src/lib.rs          # the contract
 ├── tests/sandbox.rs    # tests that run without a chain
 ├── reel.toml           # networks, signer and account aliases
@@ -28,7 +30,7 @@ In a second terminal:
 reel node
 ```
 
-The chain starts with ten funded test accounts, `dev:0` to `dev:9`.
+The first start prepares the chain for about a minute. It is ready when it prints ten funded test accounts, `dev:0` to `dev:9`.
 
 ## Deploy and call
 
@@ -46,6 +48,7 @@ reel show '$counter'
 
 ## Next steps
 
+- [Your first contract](../tutorials/00-counter.md): build this counter one step at a time
 - [Program structure](../concepts/contracts.md): what each part of `src/lib.rs` does
 - [Your first app](../developers/first-app.md): read and call the counter from code
 - [Deploying](../developers/deployment.md): deploy to the public devnet

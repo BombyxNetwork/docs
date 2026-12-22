@@ -37,6 +37,6 @@ const { txid } = await window.bombyx.sendContractCall({
 });
 ```
 
-完整参数为 `{program, accounts: [{id, writable}], data, deposit?, fuelLimit?, network?}`。程序 ID 和每个账户 ID 均为 64 位小写十六进制字符串，指令数据也用小写十六进制表示。`deposit: {account, amountAtoms}` 中的 `account` 是 `accounts` 数组的下标。`fuelLimit` 使用十进制字符串，省略时由钱包自动估算。
+完整参数为 `{program, accounts: [{id, writable}], data, deposit?, gasLimit?, network?}`。程序 ID 和每个账户 ID 均为 64 位小写十六进制字符串，指令数据也用小写十六进制表示。`deposit: {account, amountAtoms}` 中的 `account` 是 `accounts` 数组的下标。`gasLimit` 使用十进制字符串，省略时由钱包自动估算。
 
 用户会看到程序、按程序 [IDL](idl.md) 解码的指令、模拟结果以及自己代币余额的变化。模拟失败的调用无法批准。

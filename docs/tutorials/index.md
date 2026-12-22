@@ -1,9 +1,10 @@
 # 智能合约教程
 
-安装 [Reel](../developers/installation.md) 后从代币开始。每篇教程都在本地链上完成一个完整程序。
+安装 [Reel](../developers/installation.md) 后从计数器开始。每篇教程都在本地链上完成一个完整程序。
 
 | 教程 | 构建内容 |
 |---|---|
+| [第一个合约](00-counter.md) | 一步一步写出计数器：状态、指令、所有者检查和事件 |
 | [编写代币合约](01-token.md) | 支持铸币和转账的代币，用 Reel 部署和调用 |
 | [在沙箱中测试代币](02-testing.md) | 代币的沙箱测试 |
 | [事件、IDL 和生成的客户端](03-events-and-clients.md) | 生成的 TypeScript 客户端，读取账户并解码事件 |

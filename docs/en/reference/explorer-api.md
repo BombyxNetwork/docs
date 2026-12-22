@@ -601,7 +601,7 @@ Fields of `receipt`:
 | Field | Type | Description |
 |---|---|---|
 | `ok` | boolean | Whether execution succeeded |
-| `fuel_used` | number | Fuel consumed |
+| `gas_used` | number | Gas consumed |
 | `exit_code` | number | Exit code of the program |
 | `error` | string or null | Error message; null on success |
 | `return_data` | string (hex) | Data returned by the program |
@@ -682,7 +682,7 @@ Each entry of `events` is null if the log cannot be decoded with the IDL of the 
       }
     ],
     "exit_code": 0,
-    "fuel_used": 802386,
+    "gas_used": 802386,
     "idl_source": "chain",
     "log_programs": [
       "d24d3abf967fd840a30b41e248f95deeaaaba275b984bd40d3e8ee3c7881a657"

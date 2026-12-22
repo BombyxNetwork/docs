@@ -30,7 +30,7 @@
 - 哈希（区块 ID、txid、订单号）：96 位小写十六进制。程序 ID 与账户 ID：64 位小写十六进制。
 - 地址输入：64 位十六进制，或本网络的 Bech32m（其他网络的 Bech32m 报 `-32602`）。地址输出：64 位十六进制（机器协议）。
 - 金额：原子单位的**十进制字符串**（如 `"150000000"`），不用 JSON 数字。
-- 高度、计数、字节数、燃料：JSON 数字（均 < 2^53）。
+- 高度、计数、字节数、 gas：JSON 数字（均 < 2^53）。
 - `height` 为账本高度（交易块序号）；`mining_height` 为挖矿高度（订单期限、锚定、奖励结算按它计）；`final` 为该块已最终（投票最终或挖矿深度 720），最终块不会被重组。
 - 二进制（交易、区块、头、证书、输出、日志、返回数据）：小写十六进制字符串，字段名以 `_hex` 结尾或为 `hex`。
 - 按 ID 查不到时结果为 `null`，不是错误。
@@ -79,8 +79,8 @@ HTTP 层：204（整个请求都是通知时，无正文）、400（请求正文
 | `getorder` | `order_id` | `{mining_height, escrow, bond, escrow_spent_in_mempool}`；`escrow`/`bond` 为 `{txid, index, amount, txout_hex}` 或 `null`。锁定内容由 SDK 解码为 JSON |
 | `getordersof` | `address` | `{mining_height, orders:[{order_id, roles, escrow:{txid, index, amount, txout_hex}, escrow_spent_in_mempool}]}`：该地址作为客户、供应商、网关或仲裁方参与的**未了结**订单（托管输出仍在 UTXO 集中），按托管输出点字节序；`roles` ⊆ `["customer","provider","gateway","arbitrator"]`，按此顺序。已了结订单不列出（历史见浏览器索引） |
 | `getaccount` | `id` | `{id, owner, balance, executable, data_hex}` 或 `null` |
-| `getreceipts` | `block_id` | 不在最佳链上为 `null`；否则 `[{tx, ok, fuel_used, exit_code, error, return_hex, appended:[{index, amount, txout_hex}], logs_hex:[…], log_programs:[…]}]`；`log_programs` 与 `logs_hex` 一一对应，为写出该条日志的程序 ID（CPI 中被调程序写的归被调程序）；`tx` 为块内序号，追加输出 `index` 从该交易声明输出数起算，`error` 成功时为 `null` |
-| `simulatecall` | `program`, `accounts`, `data_hex`, `fuel`, `deposit`?, `signers`? | 在最佳链末端状态的只读快照上模拟一次调用（与区块连接同一段执行代码；环境 = 末端高度 + 1、末端时间戳；不看交易池、不验签、不写状态）。`accounts` = `[{id, writable}]`（≤ 31）；`fuel` ≤ `max_block_fuel`；`deposit` = `{account, amount}`（`account` 为声明账户序号）；`signers` = 视为签名者的地址（≤ 31）；有 `deposit` 时至少须有一个地址，调用失败时由第一个地址接收退款。结果 `{tip, height, ok, fuel_used, exit_code, error, return_hex, logs_hex:[…], log_programs:[…], appended:[{amount, txout_hex}], changed_accounts:[{id, account}]}`；`account` 同 `getaccount` 去掉 `id`，被删除为 `null`；失败时 `changed_accounts` 为空。请求不合法（无状态检查失败、超限）为 -32602；同时只跑一次，忙时 -32006 |
+| `getreceipts` | `block_id` | 不在最佳链上为 `null`；否则 `[{tx, ok, gas_used, exit_code, error, return_hex, appended:[{index, amount, txout_hex}], logs_hex:[…], log_programs:[…]}]`；`log_programs` 与 `logs_hex` 一一对应，为写出该条日志的程序 ID（CPI 中被调程序写的归被调程序）；`tx` 为块内序号，追加输出 `index` 从该交易声明输出数起算，`error` 成功时为 `null` |
+| `simulatecall` | `program`, `accounts`, `data_hex`, `gas`, `deposit`?, `signers`? | 在最佳链末端状态的只读快照上模拟一次调用（与区块连接同一段执行代码；环境 = 末端高度 + 1、末端时间戳；不看交易池、不验签、不写状态）。`accounts` = `[{id, writable}]`（≤ 31）；`gas` ≤ `max_block_gas`；`deposit` = `{account, amount}`（`account` 为声明账户序号）；`signers` = 视为签名者的地址（≤ 31）；有 `deposit` 时至少须有一个地址，调用失败时由第一个地址接收退款。结果 `{tip, height, ok, gas_used, exit_code, error, return_hex, logs_hex:[…], log_programs:[…], appended:[{amount, txout_hex}], changed_accounts:[{id, account}]}`；`account` 同 `getaccount` 去掉 `id`，被删除为 `null`；失败时 `changed_accounts` 为空。请求不合法（无状态检查失败、超限）为 -32602；同时只跑一次，忙时 -32006 |
 | `gettemplate` | `payee` | `{id, height, header_hex, reward, anchor, vote_key}`（`id` = challenge）；节点未加载投票密钥时报错 |
 | `submitwork` | `header_hex`, `cert_version`, `cert_hex` | `{block_id, result:"accepted"\|"already_known"}` |
 | `validateaddress` | `str` | `{valid, network?, hex?, error?}` |
@@ -93,7 +93,7 @@ HTTP 层：204（整个请求都是通知时，无正文）、400（请求正文
 
 ### 5.1 手续费估算
 
-- 样本：每笔入块的**按字节计价交易**一个，费率 = ⌊字节手续费 / 交易字节数⌋。字节手续费：转账为手续费；合约调用扣除 `fuel_limit × fuel_price`，部署扣除 `deploy_fuel × 最低燃料价`（押金本就不计入手续费）；订单动作只付共识矿工份额、不按字节计价，不采样。与交易池最低转发费率用同一口径。
+- 样本：每笔入块的**按字节计价交易**一个，费率 = ⌊字节手续费 / 交易字节数⌋。字节手续费：转账为手续费；合约调用扣除 `gas_limit × gas_price`，部署扣除 `deploy_gas × 最低 gas 价`（押金本就不计入手续费）；订单动作只付共识矿工份额、不按字节计价，不采样。与交易池最低转发费率用同一口径。
 - 样本来自节点本地表 `blockfees`（连接时写入、断开时删除，最终后保留最近 1800 块）。升级前连接的块没有记录；`blocks` 为窗口内有记录的块数。
 - 样本少于 20 个时返回最低转发费率（1 atom/字节）；结果不低于最低转发费率。分位数取升序样本的第 ⌊(n−1)·p/100⌋ 个。
 

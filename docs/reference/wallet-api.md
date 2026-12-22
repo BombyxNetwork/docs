@@ -766,9 +766,9 @@ curl "http://127.0.0.1:8091/api/order/$ORDER/authorize/confirm" \
 | `accounts` | array | 是 | 调用可使用的账户，最多 31 个，格式为 `{id, writable}`。`id` 为十六进制，`writable` 为 boolean |
 | `data_hex` | string (hex) | 否，默认为空 | 指令数据，最多 16 KiB。同时受 16 KiB 请求体限制，因此实际必须小于 8 KiB |
 | `deposit` | object | 否 | 要存入的 BOMX：`account` 为 `accounts` 中从 0 开始的位置，`amount` 为以 atom 为单位的字符串 |
-| `fuel_limit` | number | 否 | 调用可使用的燃料上限。默认先模拟调用，将上限设为燃料用量的 1.5 倍加 10,000，但不超过区块上限 |
-| `fuel_price` | number | 否，默认为 `1` | 每单位燃料的 atom 数 |
-| `fee_atoms` | string (atoms) | 否 | 确切的总手续费，包含燃料。默认为 `fuel_limit × fuel_price` 加上每字节 2 atom |
+| `gas_limit` | number | 否 | 调用可使用的 gas 上限。默认先模拟调用，将上限设为 gas 用量的 1.5 倍加 10,000，但不超过区块上限 |
+| `gas_price` | number | 否，默认为 `1` | 每单位 gas 的 atom 数 |
+| `fee_atoms` | string (atoms) | 否 | 确切的总手续费，包含 gas 。默认为 `gas_limit × gas_price` 加上每字节 2 atom |
 | `from_index` | number | 否 | 只花费此地址的币，并将找零退回此地址 |
 
 **签名方。** 为交易提供资金的地址就是签名者，合约可以看到这些地址。调用失败时，任何退款都由第一个地址接收。未设置 `from_index` 时，钱包可以从其任意地址选择币。如果合约要求特定签名者，例如代币持有人或具有铸造权的地址，请设置 `from_index`。
@@ -784,8 +784,8 @@ curl "http://127.0.0.1:8091/api/order/$ORDER/authorize/confirm" \
 | `accounts` | array | 账户，格式为 `{id, writable}` |
 | `data_hex` | string (hex) | 指令数据 |
 | `deposit` | object or null | 存入的款项，格式为 `{account, amount}`，其中 `amount` 为 `{atoms, bomx}` |
-| `fuel_limit` | number | 燃料上限 |
-| `fuel_price` | number | 每单位燃料的 atom 数 |
+| `gas_limit` | number | gas 上限 |
+| `gas_price` | number | 每单位 gas 的 atom 数 |
 | `fee` | object | 总手续费，格式为 `{atoms, bomx}` |
 | `locked` | object | 存入金额，格式为 `{atoms, bomx}` |
 | `change` | object | 退回的找零，格式为 `{atoms, bomx}` |
@@ -806,9 +806,9 @@ curl "http://127.0.0.1:8091/api/order/$ORDER/authorize/confirm" \
 | 字段 | 类型 | 说明 |
 |---|---|---|
 | `ok` | boolean | 调用是否成功 |
-| `error` | string or null | 失败类型，例如 `"exit"`（程序返回了错误码）或 `"out_of_fuel"` |
+| `error` | string or null | 失败类型，例如 `"exit"`（程序返回了错误码）或 `"out_of_gas"` |
 | `exit_code` | number | 程序返回的错误码，或 `0` |
-| `fuel_used` | number | 燃料用量 |
+| `gas_used` | number | gas 用量 |
 | `height` | number | 模拟调用所用的高度：下一个区块 |
 | `tip` | string (hex) | 模拟运行所基于的区块 |
 | `return_hex` | string (hex) | 程序返回的数据 |
@@ -858,8 +858,8 @@ curl http://127.0.0.1:8091/api/contract/call/prepare \
     "bomx": "0.00361857"
   },
   "from_index": null,
-  "fuel_limit": 347011,
-  "fuel_price": 1,
+  "gas_limit": 347011,
+  "gas_price": 1,
   "id": "…",
   "inputs": 1,
   "inputs_total": {
@@ -881,7 +881,7 @@ curl http://127.0.0.1:8091/api/contract/call/prepare \
     "changed_accounts": [],
     "error": "exit",
     "exit_code": 100,
-    "fuel_used": 224674,
+    "gas_used": 224674,
     "height": 869,
     "log_programs": [],
     "logs_hex": [],
@@ -914,7 +914,7 @@ curl http://127.0.0.1:8091/api/contract/call/prepare \
 | 名称 | 类型 | 必填 | 说明 |
 |---|---|---|---|
 | `code_hex` | string (hex) | 是 | 合约代码，最多 512 KiB |
-| `fee_atoms` | string (atoms) | 否 | 确切的总手续费，包含燃料。默认为部署燃料费用加上每字节 2 atom |
+| `fee_atoms` | string (atoms) | 否 | 确切的总手续费，包含 gas 。默认为部署 gas 费用加上每字节 2 atom |
 | `from_index` | number | 否 | 只花费此地址的币，并将找零退回此地址 |
 
 **结果**

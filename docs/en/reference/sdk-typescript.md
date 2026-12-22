@@ -450,7 +450,7 @@ Amounts are decimal strings in atoms; `anchor` and deadlines are block heights.
 
 `interface Call`
 
-A contract invocation with ordered accounts, hexadecimal instruction data, and fuel limits.
+A contract invocation with ordered accounts, hexadecimal instruction data, and gas limits.
 
 | Name | Type | Description |
 | --- | --- | --- |
@@ -462,8 +462,8 @@ A contract invocation with ordered accounts, hexadecimal instruction data, and f
 | deposit | object \| null | Optional funding deposit into one supplied account; null for no deposit. |
 | deposit.account | number | Zero-based index of the recipient in `accounts`. |
 | deposit.amount | U64 | Deposit as a decimal string in atoms. |
-| fuel_limit | U64 | Maximum fuel units available to the call, as an unsigned decimal string. |
-| fuel_price | U64 | Price per fuel unit in atoms, as an unsigned decimal string. |
+| gas_limit | U64 | Maximum gas units available to the call, as an unsigned decimal string. |
+| gas_price | U64 | Price per gas unit in atoms, as an unsigned decimal string. |
 
 ### Tx {#Tx}
 
@@ -511,7 +511,7 @@ Byte fields are lowercase hexadecimal; amounts are decimal strings in atoms.
 | action | Action | AI service order state transition. |
 | funding | Input[] | Signed inputs funding fees, deposits, or outputs. |
 | code | string | Contract WebAssembly code as lowercase hexadecimal. |
-| call | Call | Contract program, accounts, data, and fuel settings. |
+| call | Call | Contract program, accounts, data, and gas settings. |
 
 ### encodeTx {#encodeTx}
 
@@ -1333,7 +1333,7 @@ intent: Recipient address, exact payment in bigint atoms, and optional fee cap i
 
 `interface CallIntent`
 
-Specifies the contract call, deposit, and optional fuel and fee constraints to check.
+Specifies the contract call, deposit, and optional gas and fee constraints to check.
 
 | Name | Type | Description |
 | --- | --- | --- |
@@ -1345,8 +1345,8 @@ Specifies the contract call, deposit, and optional fuel and fee constraints to c
 | deposit? | object \| null | Expected deposit; omitted or null means the call must have no deposit. |
 | deposit.account | number | Zero-based index in the call account list. |
 | deposit.amount | bigint | Deposit value in bigint atoms. |
-| fuel_limit? | bigint | Exact allowed fuel limit in fuel units, if supplied; otherwise this check does not constrain it. |
-| fuel_price? | bigint | Exact allowed fuel price in bigint atoms per fuel unit, if supplied. |
+| gas_limit? | bigint | Exact allowed gas limit in gas units, if supplied; otherwise this check does not constrain it. |
+| gas_price? | bigint | Exact allowed gas price in bigint atoms per gas unit, if supplied. |
 | maxFee? | bigint | Maximum accepted transaction fee in bigint atoms; omitted means no fee cap. |
 
 ### checkCall {#checkCall}
@@ -1356,11 +1356,11 @@ function checkCall(p: Prepared, intent: CallIntent): Checked;
 ```
 
 Checks that a prepared contract call matches its intended program, accounts, data, and deposit.
-Optional fuel constraints must match when supplied; outputs must be change to at most one address.
+Optional gas constraints must match when supplied; outputs must be change to at most one address.
 The change address is reported but is not checked for wallet ownership; signatures and spent-output provenance are not verified.
 
 **Parameters** p: Wallet-prepared transaction and claimed spent outputs.\
-intent: Expected call details; deposit, fuel price, and fee cap use bigint atoms, while fuel limit is in fuel units.
+intent: Expected call details; deposit, gas price, and fee cap use bigint atoms, while gas limit is in gas units.
 
 **Returns** The decoded call, deposited amount, change, and fee calculated from the supplied spent outputs.
 
@@ -1912,7 +1912,7 @@ Execution receipt for a contract transaction in a block.
 | --- | --- | --- |
 | tx | number | Zero-based transaction index within the block. |
 | ok | boolean | Whether the operation succeeded. |
-| fuel_used | number | Fuel units consumed by execution. |
+| gas_used | number | Gas units consumed by execution. |
 | exit_code | number | Contract execution exit code. |
 | error | string \| null | Error description or details when the operation fails. |
 | return_hex | string | Returned contract bytes encoded as hexadecimal text. |
@@ -1936,7 +1936,7 @@ Contract invocation to execute against a snapshot without publishing a transacti
 | accounts.id | Hex32 | Identifier of this entity. |
 | accounts.writable | boolean | Whether the contract may modify this account. |
 | data_hex | string | Account or call data encoded as hexadecimal text. |
-| fuel | number | Maximum fuel units available to the simulation. |
+| gas | number | Maximum gas units available to the simulation. |
 | deposit? | object | Optional deposit into an account in the ordered access list. |
 | deposit.account | number | Zero-based index of the deposit destination in accounts. |
 | deposit.amount | U64 | Amount as a decimal string in atoms; 1 BOMX = 100 000 000 atoms. |
@@ -1953,7 +1953,7 @@ Contract simulation outcome and the state changes it would produce.
 | tip | Hex48 | Current chain-tip block ID. |
 | height | number | Block height associated with this result. |
 | ok | boolean | Whether the operation succeeded. |
-| fuel_used | number | Fuel units consumed by execution. |
+| gas_used | number | Gas units consumed by execution. |
 | exit_code | number | Contract execution exit code. |
 | error | string \| null | Error description or details when the operation fails. |
 | return_hex | string | Returned contract bytes encoded as hexadecimal text. |
@@ -2407,7 +2407,7 @@ simulateCall(a: SimulateArgs): Promise<SimulateResult>;
 
 Simulates a contract call against the node’s current state.
 
-**Parameters** a: Program, ordered account access list, call data, fuel limit, and optional deposit and signers.
+**Parameters** a: Program, ordered account access list, call data, gas limit, and optional deposit and signers.
 
 **Returns** Execution outcome and proposed account changes without persisting them.
 
@@ -2883,7 +2883,7 @@ Indexed transaction details, including input and output locks and any contract r
 | contract.code_bytes? | number | Encoded deployed program size in bytes. |
 | receipt? | object | Contract execution receipt associated with this transaction. |
 | receipt.ok | boolean | Whether the operation succeeded. |
-| receipt.fuel_used | number | Fuel units consumed by execution. |
+| receipt.gas_used | number | Gas units consumed by execution. |
 | receipt.logs | string[] | Contract log payloads encoded as hexadecimal text. |
 | receipt.log_programs | Hex32[] | Program IDs identifying the source of each corresponding log. |
 | size? | number | Encoded size in bytes; absent for settlement entries. |
@@ -3274,8 +3274,8 @@ type CallPrepared = PreparedBase & {
     account: number;
     amount: AmountJson;
   } | null;
-  fuel_limit: number;
-  fuel_price: number;
+  gas_limit: number;
+  gas_price: number;
   simulation: Json;
 };
 ```
@@ -3309,8 +3309,8 @@ Includes the preparation ID, signed transaction hex, spent-output hex in signing
 | deposit | object \| null | Optional transfer into a contract account, or null. |
 | deposit.account | number | Zero-based index in the call’s accounts list. |
 | deposit.amount | AmountJson | Deposit amount in decimal atoms and BOMX text. |
-| fuel_limit | number | Maximum fuel units permitted for execution. |
-| fuel_price | number | Price in atoms per fuel unit. |
+| gas_limit | number | Maximum gas units permitted for execution. |
+| gas_price | number | Price in atoms per gas unit. |
 | simulation | Json | Simulation result reported by the wallet. |
 
 ### DeployPrepared {#DeployPrepared}
@@ -3740,7 +3740,7 @@ callPrepare(body: { [k: string]: Json; }): Promise<CallPrepared>;
 
 Prepares a contract call without independently checking its summary.
 
-**Parameters** body: Wallet API call fields: program, ordered accounts, data_hex, optional deposit, fuel_limit, fuel_price, fee_atoms, and from_index; deposit amount and fee_atoms are decimal atoms.
+**Parameters** body: Wallet API call fields: program, ordered accounts, data_hex, optional deposit, gas_limit, gas_price, fee_atoms, and from_index; deposit amount and fee_atoms are decimal atoms.
 
 **Returns** The prepared transaction, simulation, and call summary.
 
@@ -3800,7 +3800,7 @@ callContract(
 
 Prepares, checks, reviews, and confirms a contract call.
 
-**Parameters** intent: Program, ordered accounts, instruction hex, and optional deposit, fuel settings, exact fee, and fromIndex; amounts are bigint atoms and fuel_price is atoms per fuel unit. A fromIndex restricts funding and change to that wallet address.\
+**Parameters** intent: Program, ordered accounts, instruction hex, and optional deposit, gas settings, exact fee, and fromIndex; amounts are bigint atoms and gas_price is atoms per gas unit. A fromIndex restricts funding and change to that wallet address.\
 opts: Optional maximum fee in bigint atoms and review callback; returning false rejects confirmation.
 
 **Returns** The confirmed txid, checked amounts, and prepared call.
@@ -5285,8 +5285,8 @@ const TX: Spec = {
           ["accounts", { list: { struct: [["id", "id"], ["writable", "bool"]] }, max: 31 }],
           ["data", { bytes: 16384 }],
           ["deposit", { opt: { struct: [["account", "u8"], ["amount", "amt"]] } }],
-          ["fuel_limit", "u64"],
-          ["fuel_price", "u64"]
+          ["gas_limit", "u64"],
+          ["gas_price", "u64"]
         ]
       }],
       ["outputs", { list: OUTPUT, max: 4000 }]
