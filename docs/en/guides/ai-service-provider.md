@@ -50,6 +50,23 @@ bombyx-gw provider work --network bombyx-devnet-pouw --gateway "$GATEWAY" --key 
 
 Find your address on the [provider dashboard](https://provider.devnet.bombyx.network). This command leaves acceptance manual. To accept automatically, review the policy below and set `--arbitrator` to an address you trust. [Network information](public-devnet.md#official-services) lists the official arbitrator.
 
+### On a Mac
+
+Macs with Apple silicon run the worker natively and mine on the GPU with Metal. You need Python 3.11 or later, [Rust](https://rustup.rs/), and the Xcode Command Line Tools.
+
+```bash
+git clone --recurse-submodules https://github.com/BombyxNetwork/mining.git
+cd mining
+python3 -m venv ~/.bombyx-worker
+source ~/.bombyx-worker/bin/activate
+pip install ./worker
+worker/macos/build-native.sh
+```
+
+The first build takes several minutes and ends with `bombyx_native True`. Run `bombyx-gw provider work` from the same shell. The worker reports `"device": "metal:…"` in its statistics; set `BOMBYX_DEVICE=cpu` to mine on the CPU instead.
+
+While a Mac serves a model, each certificate takes about 25 seconds, and the pool rejects many shares as stale. With a pool you trust, add `--plain-shares` to the `bombyx-worker` command so the pool creates the certificates. See [Plain shares](mining.md#plain-shares).
+
 ## Host your own gateway
 
 ### Describe your model

@@ -50,6 +50,23 @@ bombyx-gw provider work --network bombyx-devnet-pouw --gateway "$GATEWAY" --key 
 
 在[服务商面板](https://provider.devnet.bombyx.network)查询自己的地址。上面的命令保留手动接单。若需自动接单，请先查看下文的策略，使用 `--arbitrator` 指定信任的仲裁人。官方仲裁人地址见[网络信息](public-devnet.md#官方服务)。
 
+### 在 Mac 上运行
+
+Apple 芯片的 Mac 原生运行 worker，用 Metal 在 GPU 上挖矿。需要 Python 3.11 或更高版本、[Rust](https://rustup.rs/) 和 Xcode 命令行工具。
+
+```bash
+git clone --recurse-submodules https://github.com/BombyxNetwork/mining.git
+cd mining
+python3 -m venv ~/.bombyx-worker
+source ~/.bombyx-worker/bin/activate
+pip install ./worker
+worker/macos/build-native.sh
+```
+
+首次构建需要几分钟，最后输出 `bombyx_native True`。在同一个终端里运行 `bombyx-gw provider work`。worker 的统计中会显示 `"device": "metal:…"`；设置 `BOMBYX_DEVICE=cpu` 可改用 CPU 挖矿。
+
+Mac 一边运行模型一边生成证书，每个证书约需 25 秒，矿池会因任务已过期拒绝很多份额。如果信任矿池，可在 `bombyx-worker` 命令中加 `--plain-shares`，由矿池生成证书。见[明文份额](mining.md#明文份额)。
+
 ## 自建网关
 
 ### 描述你的模型

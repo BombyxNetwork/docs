@@ -163,7 +163,7 @@ test('sidebar order and language pairs follow page ownership', () => {
     const groups = navigationGroups(docs, language, site);
     assert.deepEqual(groups.map(g => g.title), catalog[site].map(g => g[language]));
     const all = groups.flatMap(g => g.documents);
-    assert.equal(all.length, site === 'docs' ? 18 : 47);
+    assert.equal(all.length, site === 'docs' ? 19 : 47);
     assert.equal(new Set(all.map(d => d.href)).size, all.length);
     assert.deepEqual(all, docs.filter(d => d.language === language));
     for (const doc of all) assert.ok(docs.some(d => d.language !== language && d.slug === doc.slug && d.group === doc.group));

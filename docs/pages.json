@@ -88,6 +88,11 @@
       "zh": "AI 服务",
       "pages": [
         {
+          "source": "guides/models.md",
+          "route": "/guides/models",
+          "oldRoute": null
+        },
+        {
           "source": "guides/ai-service-customer.md",
           "route": "/guides/ai-service-customer",
           "oldRoute": null
