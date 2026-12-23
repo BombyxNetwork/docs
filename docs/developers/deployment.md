@@ -74,7 +74,7 @@ reel --network devnet balance
 reel --network devnet deploy
 ```
 
-Reel 会提示输入钱包密码，也可以从 `BOMBYX_WALLET_PASSWORD` 或 `BOMBYX_WALLET_PASSWORD_FILE` 读取。部署快速入门的 counter 并调用两次约花 0.08 BOMX，其中含可退还的押金。
+Reel 会提示输入钱包密码，也可以从 `BOMBYX_WALLET_PASSWORD` 或 `BOMBYX_WALLET_PASSWORD_FILE` 读取。部署快速入门的 counter 并调用两次约花 0.07 BOMX，其中含可退还的押金。
 
 `reel.toml` 中的 `devnet` 配置用 `wallet.json:0` 签名。测试密钥 `dev:*` 只能用于本地链。
 

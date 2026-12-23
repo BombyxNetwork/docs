@@ -31,7 +31,7 @@ dependencies = [
 
 [[package]]
 name = "bombyx-chain"
-version = "0.3.2"
+version = "0.4.0"
 dependencies = [
  "bombyx-consensus",
  "bombyx-crypto",
@@ -45,7 +45,7 @@ dependencies = [
 
 [[package]]
 name = "bombyx-consensus"
-version = "0.3.2"
+version = "0.4.0"
 dependencies = [
  "bombyx-crypto",
  "bombyx-primitives",
@@ -55,14 +55,14 @@ dependencies = [
 
 [[package]]
 name = "bombyx-contract"
-version = "0.3.2"
+version = "0.4.0"
 dependencies = [
  "bombyx-contract-macros",
 ]
 
 [[package]]
 name = "bombyx-contract-macros"
-version = "0.3.2"
+version = "0.4.0"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -71,7 +71,7 @@ dependencies = [
 
 [[package]]
 name = "bombyx-contract-test"
-version = "0.3.2"
+version = "0.4.0"
 dependencies = [
  "bombyx-chain",
  "bombyx-contract",
@@ -83,7 +83,7 @@ dependencies = [
 
 [[package]]
 name = "bombyx-crypto"
-version = "0.3.2"
+version = "0.4.0"
 dependencies = [
  "bombyx-primitives",
  "getrandom",
@@ -93,7 +93,7 @@ dependencies = [
 
 [[package]]
 name = "bombyx-orders"
-version = "0.3.2"
+version = "0.4.0"
 dependencies = [
  "bombyx-crypto",
  "bombyx-primitives",
@@ -103,7 +103,7 @@ dependencies = [
 
 [[package]]
 name = "bombyx-primitives"
-version = "0.3.2"
+version = "0.4.0"
 dependencies = [
  "primitive-types",
  "sha2",
@@ -112,7 +112,7 @@ dependencies = [
 
 [[package]]
 name = "bombyx-tx"
-version = "0.3.2"
+version = "0.4.0"
 dependencies = [
  "bombyx-crypto",
  "bombyx-primitives",
@@ -121,7 +121,7 @@ dependencies = [
 
 [[package]]
 name = "bombyx-vm"
-version = "0.3.2"
+version = "0.4.0"
 dependencies = [
  "bombyx-crypto",
  "bombyx-primitives",

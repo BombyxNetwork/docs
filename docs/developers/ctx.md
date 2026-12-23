@@ -107,7 +107,14 @@ digest: ctx.sha384(b"note", &title),
 verify_mldsa(&self, pk: &[u8; 2592], msg: &Hash, sig: &[u8; 4627]) -> bool
 ```
 
-校验对 `H(CONTRACT_SIG, 程序 ID ‖ msg)` 的 ML-DSA-87 签名。程序 ID 是被签消息的一部分，所以为某个程序或某笔交易做的签名，永远不会被另一个程序接受。公钥存在账户里。签名超过 `#[program]` 参数的上限（1,024 字节），所以要在用 [`entrypoint!`](encoding.md#不用-program) 写的程序里校验，用 `Reader::array::<4627>()` 读取签名。
+校验对 `H(CONTRACT_SIG, 程序 ID ‖ msg)` 的 ML-DSA-87 签名。程序 ID 是被签消息的一部分，所以为某个程序或某笔交易做的签名，永远不会被另一个程序接受。公钥和签名都可以直接作为指令参数：
+
+```rust
+pub fn check(ctx: &Ctx, key: [u8; 2592], msg: Hash, sig: [u8; 4627]) -> Result {
+    require!(ctx.verify_mldsa(&key, &msg, &sig), NoteError::BadSignature);
+    Ok(())
+}
+```
 
 ## 返回数据
 

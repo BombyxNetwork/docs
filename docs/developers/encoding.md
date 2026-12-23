@@ -89,4 +89,4 @@ let rep = sum(&mut sb, program, Ix::op(0).u8(3).u64(2).u64(3).u64(5));
 assert_eq!(rep.return_data, [&[3u8][..], &10u64.to_le_bytes()].concat());
 ```
 
-优先用 `#[program]`。只有单段输入超过 1,024 字节时才用 `entrypoint!`，比如用 `r.array::<4627>()?` 读取 ML-DSA 签名。
+优先用 `#[program]`。只有输入无法用 IDL 类型描述时才用 `entrypoint!`，比如变长列表。

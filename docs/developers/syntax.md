@@ -123,7 +123,7 @@ require!(account.amount == 0, TokenError::NotEmpty);
 | `u8`、`u16`、`u32`、`u64` | 同名 | 小端序 |
 | `bool` | `bool` | 一个字节，`0` 或 `1` |
 | `Id` | `id` | 32 字节 |
-| `[u8; N]` | `array(N)` | 恰好 `N` 字节（`N` ≤ 1,024） |
+| `[u8; N]` | `array(N)` | 恰好 `N` 字节（`N` ≤ 8,192） |
 | `Bytes<N>` | `bytes(N)` | 一个长度字节，后接最多 `N` 字节（`N` ≤ 255）。在状态中始终占 `1 + N` 字节 |
 
 ## `instructions!`

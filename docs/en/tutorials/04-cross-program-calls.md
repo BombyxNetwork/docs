@@ -28,7 +28,7 @@ publish = false
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-bombyx-contract = { version = "0.4.0" }
+bombyx-contract = { version = "0.4.1" }
 ```
 
 In `Cargo.toml`, replace the empty `[workspace]` section with:
@@ -43,7 +43,7 @@ Add the token to `[dev-dependencies]` so the tests can build its instructions:
 
 ```toml
 [dev-dependencies]
-bombyx-contract-test = { version = "0.4.0" }
+bombyx-contract-test = { version = "0.4.1" }
 token = { path = "token" }
 ```
 

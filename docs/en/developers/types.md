@@ -8,7 +8,7 @@ Every instruction argument, account field and event field has one of these types
 | `bool` | `bool` | 1 | Flags | `public=true` |
 | `Id` | `id` | 32 | Addresses, accounts, programs | `owner=dev:1` |
 | `Hash` | `array(48)` | 48 | SHA-384 digests | `digest=hex:…` |
-| `[u8; N]` | `array(N)` | `N` | Fixed-size data, `N` ≤ 1,024 | `tag=text:todo` |
+| `[u8; N]` | `array(N)` | `N` | Fixed-size data, `N` ≤ 8,192 | `tag=text:todo` |
 | `Bytes<N>` | `bytes(N)` | `1 + N` | Short text or data up to `N` bytes, `N` ≤ 255 | `title=text:Buy milk` |
 
 There are no signed integers, floats or strings. Amounts are `u64` atoms: 1 BOMX = 100,000,000 atoms.
@@ -88,7 +88,7 @@ digest: ctx.sha384(b"note", &title),
 accounts.note.init(&[b"note", &owner, &tag], note)?;
 ```
 
-Exactly `N` bytes, `N` ≤ 1,024. Use it when the length never changes, such as the 4-byte `tag` above that becomes part of a PDA seed. A caller must send exactly `N` bytes; `reel call` rejects any other length before sending.
+Exactly `N` bytes, `N` ≤ 8,192. Use it when the length never changes, such as the 4-byte `tag` above that becomes part of a PDA seed. A caller must send exactly `N` bytes; `reel call` rejects any other length before sending.
 
 ## `Bytes<N>`
 
@@ -114,6 +114,7 @@ Up to `N` bytes, `N` ≤ 255.
 #[error_code]
 pub enum NoteError {
     EmptyTitle,
+    BadSignature,
 }
 ```
 

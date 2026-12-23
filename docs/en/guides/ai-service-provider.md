@@ -30,13 +30,13 @@ export PATH="$PWD/target/release:$PATH"
 
 ## Use the public gateway
 
-The public gateway at `gateway.devnet.bombyx.network:18470` serves `qwen3-1.7b` on CPU. Install `bombyx-worker` and its `bombyx_native` mining module. Put the model weights and tokenizer in `./qwen3-1.7b` and check the version against the [model catalog](https://gateway.devnet.bombyx.network/v1/info). Run from the directory containing your provider and mining keys.
+The public gateway at `gateway.devnet.bombyx.network:18470` serves `qwen3.5-2b` on CPU. Install `bombyx-worker` and its `bombyx_native` mining module. Put the model weights and tokenizer in `./qwen3.5-2b` and check the version against the [model catalog](https://gateway.devnet.bombyx.network/v1/info). Run from the directory containing your provider and mining keys.
 
 ```bash
 GATEWAY=gateway.devnet.bombyx.network:18470
 POOL=pool.devnet.bombyx.network:18460
 bombyx-gw provider work --network bombyx-devnet-pouw --gateway "$GATEWAY" --key prov.key --dir prov.d \
-  --cmd "bombyx-worker run --model ./qwen3-1.7b --max-output-tokens 512 --pool $POOL --pool-id dbx1qpv08lejtyr5wtznyqdqc5wmqdt4hwa7r2r4tntqsle0gmde8z78q9ulp4l --key miner.key --worker rig-a"
+  --cmd "bombyx-worker run --model ./qwen3.5-2b --max-output-tokens 512 --pool $POOL --pool-id dbx1qpj7j8wkvfzjl5me7qynue8ftv3g2y7jsjauudfucq5gg3qhggu9sf22mx3 --key miner.key --worker rig-a"
 ```
 
 Find your address on the [provider dashboard](https://provider.devnet.bombyx.network). This command leaves acceptance manual. To accept automatically, review the policy below and set `--arbitrator` to an address you trust. [Network information](public-devnet.md#official-services) lists the official arbitrator.
@@ -122,15 +122,15 @@ If the gateway rejects a result, it reports why. Failed micro-batches are not re
 Set `bombyx-worker run` as the model command to mine with the integer matrix multiplications from inference. The worker reads a micro-batch from standard input and writes the result lines expected by the gateway.
 
 ```bash
---cmd "bombyx-worker run --model ./qwen3-1.7b --max-output-tokens 512 \
-  --pool $POOL --pool-id dbx1qpv08lejtyr5wtznyqdqc5wmqdt4hwa7r2r4tntqsle0gmde8z78q9ulp4l --key /data/miner.key --worker rig-a \
+--cmd "bombyx-worker run --model ./qwen3.5-2b --max-output-tokens 512 \
+  --pool $POOL --pool-id dbx1qpj7j8wkvfzjl5me7qynue8ftv3g2y7jsjauudfucq5gg3qhggu9sf22mx3 --key /data/miner.key --worker rig-a \
   --hold-lock /data/mining.lock"
 ```
 
 To keep mining when there are no orders, run the miner on the same machine with the same lock file:
 
 ```bash
-bombyx-miner --pool pool.devnet.bombyx.network:18460 --pool-id dbx1qpv08lejtyr5wtznyqdqc5wmqdt4hwa7r2r4tntqsle0gmde8z78q9ulp4l --worker rig-a --yield-to /data/mining.lock
+bombyx-miner --pool pool.devnet.bombyx.network:18460 --pool-id dbx1qpj7j8wkvfzjl5me7qynue8ftv3g2y7jsjauudfucq5gg3qhggu9sf22mx3 --worker rig-a --yield-to /data/mining.lock
 ```
 
 While a micro-batch runs, the worker holds the lock and the miner pauses. When the batch is done, the miner resumes. Both use the same key, so the pool credits all shares to one address. Set `--max-output-tokens` to your manifest's `max_output_tokens`.
@@ -187,6 +187,8 @@ A checkpoint pays you for everything accepted so far and keeps the order open. T
   ```
 
 Each payment is split: 2% to miners, 1% to the development fund, and the rest to you. When the order closes, your bond is returned.
+
+If the customer starts closing with less than your latest receipt, `provider work` with `--rpc` challenges it automatically within the window.
 
 `--wait` waits until the action is in a block, and resubmits it if it expires before that.
 

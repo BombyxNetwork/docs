@@ -83,3 +83,16 @@ fn rename_fits_a_gas_budget() {
     assert!(rep.ok(), "{:?}", rep.failure);
     assert!(rep.gas_used < 600_000, "rename used {} gas", rep.gas_used);
 }
+
+#[test]
+fn check_takes_a_signature_as_an_argument() {
+    let (mut sb, program, ..) = setup();
+    let k = keypair(7);
+    let key = *k.public_key().as_bytes();
+    let msg = [9u8; 48];
+    let sig = contract_sign(&program, &k, &msg);
+    assert!(sb.send(program, ix::check(key, msg, sig), &[]).ok());
+    let other = contract_sign(&Hash32([1; 32]), &k, &msg);
+    assert_eq!(sb.send(program, ix::check(key, msg, other), &[]).failure, fail(NoteError::BadSignature));
+    assert_eq!(sb.send(program, ix::check(key, [8; 48], sig), &[]).failure, fail(NoteError::BadSignature));
+}

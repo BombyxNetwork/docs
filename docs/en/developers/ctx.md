@@ -107,7 +107,14 @@ SHA-384 with a domain: `H(CONTRACT_HASH, len(domain) ‖ domain ‖ data)`. The 
 verify_mldsa(&self, pk: &[u8; 2592], msg: &Hash, sig: &[u8; 4627]) -> bool
 ```
 
-Checks an ML-DSA-87 signature over `H(CONTRACT_SIG, program ID ‖ msg)`. The program ID is part of the signed message, so a signature made for one program, or for a transaction, is never accepted by another. Store the public key in an account. The signature is larger than any `#[program]` argument (1,024 bytes), so verify it in a program written with [`entrypoint!`](encoding.md#without-program), which reads it with `Reader::array::<4627>()`.
+Checks an ML-DSA-87 signature over `H(CONTRACT_SIG, program ID ‖ msg)`. The program ID is part of the signed message, so a signature made for one program, or for a transaction, is never accepted by another. Both fit in instruction arguments:
+
+```rust
+pub fn check(ctx: &Ctx, key: [u8; 2592], msg: Hash, sig: [u8; 4627]) -> Result {
+    require!(ctx.verify_mldsa(&key, &msg, &sig), NoteError::BadSignature);
+    Ok(())
+}
+```
 
 ## Return data
 

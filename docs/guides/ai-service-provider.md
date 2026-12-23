@@ -30,13 +30,13 @@ export PATH="$PWD/target/release:$PATH"
 
 ## 使用公共网关
 
-公共网关地址为 `gateway.devnet.bombyx.network:18470`，官方模型 `qwen3-1.7b` 可在 CPU 上运行。安装 `bombyx-worker` 和挖矿模块 `bombyx_native`，将模型权重和分词器放入 `./qwen3-1.7b`，对照[模型目录](https://gateway.devnet.bombyx.network/v1/info)核对版本。从存放服务商密钥和挖矿密钥的目录运行。
+公共网关地址为 `gateway.devnet.bombyx.network:18470`，官方模型 `qwen3.5-2b` 可在 CPU 上运行。安装 `bombyx-worker` 和挖矿模块 `bombyx_native`，将模型权重和分词器放入 `./qwen3.5-2b`，对照[模型目录](https://gateway.devnet.bombyx.network/v1/info)核对版本。从存放服务商密钥和挖矿密钥的目录运行。
 
 ```bash
 GATEWAY=gateway.devnet.bombyx.network:18470
 POOL=pool.devnet.bombyx.network:18460
 bombyx-gw provider work --network bombyx-devnet-pouw --gateway "$GATEWAY" --key prov.key --dir prov.d \
-  --cmd "bombyx-worker run --model ./qwen3-1.7b --max-output-tokens 512 --pool $POOL --pool-id dbx1qpv08lejtyr5wtznyqdqc5wmqdt4hwa7r2r4tntqsle0gmde8z78q9ulp4l --key miner.key --worker rig-a"
+  --cmd "bombyx-worker run --model ./qwen3.5-2b --max-output-tokens 512 --pool $POOL --pool-id dbx1qpj7j8wkvfzjl5me7qynue8ftv3g2y7jsjauudfucq5gg3qhggu9sf22mx3 --key miner.key --worker rig-a"
 ```
 
 在[服务商面板](https://provider.devnet.bombyx.network)查询自己的地址。上面的命令保留手动接单。若需自动接单，请先查看下文的策略，使用 `--arbitrator` 指定信任的仲裁人。官方仲裁人地址见[网络信息](public-devnet.md#官方服务)。
@@ -122,15 +122,15 @@ done 3e9726fc0f1fd76754ef67deac551ca3349a72cfb1270554d507097aa6d2d6a7ea75ffa651a
 把 `bombyx-worker run` 设为模型命令后，服务商可以利用推理中的整数矩阵乘法挖矿。工作进程从标准输入读取微批次，逐行输出网关所需的结果。
 
 ```bash
---cmd "bombyx-worker run --model ./qwen3-1.7b --max-output-tokens 512 \
-  --pool $POOL --pool-id dbx1qpv08lejtyr5wtznyqdqc5wmqdt4hwa7r2r4tntqsle0gmde8z78q9ulp4l --key /data/miner.key --worker rig-a \
+--cmd "bombyx-worker run --model ./qwen3.5-2b --max-output-tokens 512 \
+  --pool $POOL --pool-id dbx1qpj7j8wkvfzjl5me7qynue8ftv3g2y7jsjauudfucq5gg3qhggu9sf22mx3 --key /data/miner.key --worker rig-a \
   --hold-lock /data/mining.lock"
 ```
 
 如果希望没有订单时也继续挖矿，请在同一台机器上用同一个锁文件运行矿工：
 
 ```bash
-bombyx-miner --pool pool.devnet.bombyx.network:18460 --pool-id dbx1qpv08lejtyr5wtznyqdqc5wmqdt4hwa7r2r4tntqsle0gmde8z78q9ulp4l --worker rig-a --yield-to /data/mining.lock
+bombyx-miner --pool pool.devnet.bombyx.network:18460 --pool-id dbx1qpj7j8wkvfzjl5me7qynue8ftv3g2y7jsjauudfucq5gg3qhggu9sf22mx3 --worker rig-a --yield-to /data/mining.lock
 ```
 
 微批次运行期间，worker 持有锁，矿工暂停；批次完成后，矿工自动恢复。两者使用同一个密钥，因此矿池会把全部份额记到同一个地址。请把 `--max-output-tokens` 设为 manifest 中的 `max_output_tokens`。
@@ -187,6 +187,8 @@ bombyxd-pouw order act "${RPC[@]}" --order <order> --wait checkpoint --receipt p
   ```
 
 每笔付款都会被拆分：2% 给矿工，1% 给开发基金，其余归你。订单关闭时，你的保证金会被退还。
+
+如果客户发起关闭时报的金额低于你最新的回执，带 `--rpc` 运行的 `provider work` 会在挑战窗口内自动提出挑战。
 
 `--wait` 会等待该操作被打包进区块，如果在此之前过期，则会重新提交。
 

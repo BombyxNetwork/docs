@@ -16,13 +16,13 @@ fee = gas limit × gas price + transaction bytes × byte rate
 
 The whole fee is paid up front. When the call ends, the unused part, (gas limit − gas used) × gas price, is refunded in the same transaction to the first input's address, whether the call succeeded or failed. A call that runs out of gas uses its whole limit and gets nothing back. `reel call` and the SDKs simulate before sending, so a call that would fail is not sent.
 
-Measured on a local chain at the minimum prices, with the counter from [Your first contract](../tutorials/00-counter.md):
+Measured on the public devnet at the minimum prices, with the counter from [Your first contract](../tutorials/00-counter.md):
 
 | Transaction | Gas used | Fee after refund | Storage deposit |
 |---|---|---|---|
 | BOMX transfer | — | 14,734 atoms (0.00015 BOMX) | — |
-| Deploy the 4,370-byte program | — | 405,450 atoms | 5,203,000 atoms (0.052 BOMX) |
-| Register its IDL | 144,959 | 161,105 atoms (0.0016 BOMX) | — |
+| Deploy the program (3,739 bytes on chain) | — | 405,450 atoms | 4,572,000 atoms (0.046 BOMX) |
+| Register its IDL | 144,959 | 161,105 atoms (0.0016 BOMX) | 617,000 atoms (0.0062 BOMX) |
 | `init`, creating a 40-byte account | 333,409 | 348,321 atoms (0.0035 BOMX) | 440,000 atoms (0.0044 BOMX) |
 | `bump` | 332,003 | 346,849 atoms (0.0035 BOMX) | — |
 
@@ -43,7 +43,7 @@ About 15,000 atoms of each fee pay for the transaction's bytes, mostly the post-
 | Creating a PDA | 2,000, plus 1 per 4 bytes of space |
 | Other `Ctx` functions | 50 or more |
 
-For `bump` above, loading the 4,370 bytes of code costs about 122,000 gas and writing the counter back about 121,000. The arithmetic itself is a small part.
+For `bump` above, loading the 3,739 bytes of code costs about 105,000 gas and writing the counter back about 121,000. The arithmetic itself is a small part.
 
 A call may use at most 1,000,000,000 gas, the limit for a whole block. A call that runs out of gas fails and pays its full limit.
 

@@ -45,12 +45,12 @@
 
 | 角色 | 地址 |
 |---|---|
-| 矿池 | `dbx1qpv08lejtyr5wtznyqdqc5wmqdt4hwa7r2r4tntqsle0gmde8z78q9ulp4l` |
-| 网关 | `dbx1q5e0hhd8u9xdwwmudf3yjk86dfxmdn0gpn9v0ruf5tvg8dtavzdxss6mwx4` |
-| 服务商 | `dbx1qun6sft3npfpl4gd0zxdslm7qd53y4k7dc0dvwq2nlv6vng039wvs9pv7j4` |
+| 矿池 | `dbx1qpj7j8wkvfzjl5me7qynue8ftv3g2y7jsjauudfucq5gg3qhggu9sf22mx3` |
+| 网关 | `dbx1qj8s9st03zxz9d6jln5gvahr7z9vg7wvnc8c7lg2nlatex046pxpqnyaxkx` |
+| 服务商 | `dbx1qrcv6gcjqjcjkemdlthsgkt7mrv9c5h9hplkhkqkuw4kqgyvsdprsdja65x` |
 | 仲裁人 | `dbx1qmnpdw9cn945a20uwx02jaard73kqx3t8auyg4wxtmxshxd3szaysqjqm9d` |
 
-官方模型为 `qwen3-1.7b`，其 `manifest` ID 见网关模型目录。在同一主机上，`/v1/models/{manifest}/manifest` 给出每千个输入或输出 token 的价格（单位为 atom），`/v1/models/{manifest}/tokenizer` 提供分词器。
+官方模型为 `qwen3.5-2b`，其 `manifest` ID 见网关模型目录。在同一主机上，`/v1/models/{manifest}/manifest` 给出每千个输入或输出 token 的价格（单位为 atom），`/v1/models/{manifest}/tokenizer` 提供分词器。
 
 ## 公共 RPC 限额
 

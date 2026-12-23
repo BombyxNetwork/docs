@@ -45,12 +45,12 @@ The indexer also serves [chain statistics](https://explorer-api.devnet.bombyx.ne
 
 | Role | Address |
 |---|---|
-| Pool | `dbx1qpv08lejtyr5wtznyqdqc5wmqdt4hwa7r2r4tntqsle0gmde8z78q9ulp4l` |
-| Gateway | `dbx1q5e0hhd8u9xdwwmudf3yjk86dfxmdn0gpn9v0ruf5tvg8dtavzdxss6mwx4` |
-| Provider | `dbx1qun6sft3npfpl4gd0zxdslm7qd53y4k7dc0dvwq2nlv6vng039wvs9pv7j4` |
+| Pool | `dbx1qpj7j8wkvfzjl5me7qynue8ftv3g2y7jsjauudfucq5gg3qhggu9sf22mx3` |
+| Gateway | `dbx1qj8s9st03zxz9d6jln5gvahr7z9vg7wvnc8c7lg2nlatex046pxpqnyaxkx` |
+| Provider | `dbx1qrcv6gcjqjcjkemdlthsgkt7mrv9c5h9hplkhkqkuw4kqgyvsdprsdja65x` |
 | Arbitrator | `dbx1qmnpdw9cn945a20uwx02jaard73kqx3t8auyg4wxtmxshxd3szaysqjqm9d` |
 
-The official model is `qwen3-1.7b`. Its `manifest` ID is in the gateway catalog. On the same host, `/v1/models/{manifest}/manifest` gives prices in atoms per 1,000 input or output tokens and `/v1/models/{manifest}/tokenizer` serves the tokenizer.
+The official model is `qwen3.5-2b`. Its `manifest` ID is in the gateway catalog. On the same host, `/v1/models/{manifest}/manifest` gives prices in atoms per 1,000 input or output tokens and `/v1/models/{manifest}/tokenizer` serves the tokenizer.
 
 ## Public RPC limits
 

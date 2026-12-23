@@ -8,7 +8,7 @@
 | `bool` | `bool` | 1 | 开关 | `public=true` |
 | `Id` | `id` | 32 | 地址、账户、程序 | `owner=dev:1` |
 | `Hash` | `array(48)` | 48 | SHA-384 摘要 | `digest=hex:…` |
-| `[u8; N]` | `array(N)` | `N` | 定长数据，`N` ≤ 1,024 | `tag=text:todo` |
+| `[u8; N]` | `array(N)` | `N` | 定长数据，`N` ≤ 8,192 | `tag=text:todo` |
 | `Bytes<N>` | `bytes(N)` | `1 + N` | 至多 `N` 字节的短文本或数据，`N` ≤ 255 | `title=text:Buy milk` |
 
 没有有符号整数、浮点数和字符串。金额一律用 `u64` 表示的 atom：1 BOMX = 100,000,000 atom。
@@ -88,7 +88,7 @@ digest: ctx.sha384(b"note", &title),
 accounts.note.init(&[b"note", &owner, &tag], note)?;
 ```
 
-恰好 `N` 字节，`N` ≤ 1,024。长度固定时用它，比如上面 4 字节的 `tag`，它还是 PDA 的种子之一。调用方必须恰好传 `N` 字节；长度不对时，`reel call` 在发送前就会拒绝。
+恰好 `N` 字节，`N` ≤ 8,192。长度固定时用它，比如上面 4 字节的 `tag`，它还是 PDA 的种子之一。调用方必须恰好传 `N` 字节；长度不对时，`reel call` 在发送前就会拒绝。
 
 ## `Bytes<N>`
 
@@ -114,6 +114,7 @@ pub fn rename(ctx: &Ctx, accounts: &mut Rename, title: Bytes<32>) -> Result {
 #[error_code]
 pub enum NoteError {
     EmptyTitle,
+    BadSignature,
 }
 ```
 

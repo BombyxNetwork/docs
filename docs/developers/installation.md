@@ -17,8 +17,8 @@ reel --version
 Apple 芯片 Mac 和 x86-64、ARM64 Linux 可从[最新发布](https://github.com/BombyxNetwork/bombyx/releases/latest)下载 `install.sh`，带上版本标签运行：
 
 ```bash
-curl -fsSLO https://github.com/BombyxNetwork/bombyx/releases/download/v0.4.0/install.sh
-sh install.sh v0.4.0
+curl -fsSLO https://github.com/BombyxNetwork/bombyx/releases/download/v0.4.1/install.sh
+sh install.sh v0.4.1
 export PATH="$HOME/.local/bin:$PATH"
 ```
 

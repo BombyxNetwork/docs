@@ -60,6 +60,11 @@ pub mod notes {
         Ok(())
     }
 
+    pub fn check(ctx: &Ctx, key: [u8; 2592], msg: Hash, sig: [u8; 4627]) -> Result {
+        require!(ctx.verify_mldsa(&key, &msg, &sig), NoteError::BadSignature);
+        Ok(())
+    }
+
     pub fn find(ctx: &Ctx, owner: Id, tag: [u8; 4]) -> Result {
         let id = ctx.pda(ctx.program_id(), &[b"note", &owner, &tag])?;
         ctx.set_return(&id);
@@ -107,5 +112,6 @@ pub mod notes {
     #[error_code]
     pub enum NoteError {
         EmptyTitle,
+        BadSignature,
     }
 }

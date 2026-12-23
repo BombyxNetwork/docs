@@ -4,7 +4,7 @@
 
 ## 准备工作
 
-[安装](../developers/installation.md)：Reel v0.4.0、Rust 和 `wasm32v1-none` 目标。
+[安装](../developers/installation.md)：Reel v0.4.1、Rust 和 `wasm32v1-none` 目标。
 
 ## 1. 创建项目
 
@@ -21,9 +21,9 @@ reel node
 
 本地链有十个已注资的测试账户 `dev:0` 到 `dev:9`。不加 `--key` 时，Reel 用 `dev:0` 签名。
 
-## 2. 编写合约
+## 2. 定义账户
 
-替换 `src/lib.rs`：
+替换 `src/lib.rs`。后面每一步都把代码加到模块里 `…` 的位置：
 
 ```rust
 #![cfg_attr(target_arch = "wasm32", no_std)]
@@ -34,91 +34,114 @@ use bombyx_contract::prelude::*;
 pub mod token {
     use super::*;
 
-    pub fn create_mint(ctx: &Ctx, accounts: &mut CreateMint, authority: Id) -> Result {
-        ctx.require_signer(&authority)?;
-        accounts.mint.init(&[b"mint", &authority], Mint { authority, supply: 0 })?;
-        Ok(())
-    }
-
-    pub fn open(_ctx: &Ctx, accounts: &mut Open, owner: Id) -> Result {
-        let mint = accounts.mint.id();
-        accounts.holder.init(&[b"holder", &mint, &owner], Holder { mint, owner, amount: 0 })?;
-        Ok(())
-    }
-
-    pub fn mint_to(_ctx: &Ctx, accounts: &mut MintTo, amount: u64) -> Result {
-        let mint = &mut accounts.mint;
-        mint.supply = mint.supply.checked_add(amount).ok_or(Error::OVERFLOW)?;
-        accounts.to.amount = accounts.to.amount.checked_add(amount).ok_or(Error::OVERFLOW)?;
-        Ok(())
-    }
-
-    pub fn transfer(ctx: &Ctx, accounts: &mut Transfer, amount: u64) -> Result {
-        let (from, to) = (&mut accounts.from, &mut accounts.to);
-        from.amount = from.amount.checked_sub(amount).ok_or(TokenError::InsufficientFunds)?;
-        to.amount = to.amount.checked_add(amount).ok_or(Error::OVERFLOW)?;
-        emit!(ctx, TransferEvent { from: from.owner, to: to.owner, amount })
-    }
-
-    #[state(tag = b'M')]
-    pub struct Mint {
-        pub authority: Id,
-        pub supply: u64,
-    }
-
-    #[state(tag = b'H')]
-    pub struct Holder {
-        pub mint: Id,
-        pub owner: Id,
-        pub amount: u64,
-    }
-
-    #[derive(Accounts)]
-    pub struct CreateMint {
-        pub mint: Uninit<Mint>,
-    }
-
-    #[derive(Accounts)]
-    pub struct Open {
-        pub mint: Account<Mint>,
-        pub holder: Uninit<Holder>,
-    }
-
-    #[derive(Accounts)]
-    pub struct MintTo {
-        #[account(mut, signed_by = authority)]
-        pub mint: Account<Mint>,
-        #[account(mut, constraint = to.mint == mint.id())]
-        pub to: Account<Holder>,
-    }
-
-    #[derive(Accounts)]
-    pub struct Transfer {
-        #[account(mut, signed_by = owner)]
-        pub from: Account<Holder>,
-        #[account(mut, constraint = to.mint == from.mint)]
-        pub to: Account<Holder>,
-    }
-
-    #[event]
-    pub struct TransferEvent {
-        pub from: Id,
-        pub to: Id,
-        pub amount: u64,
-    }
-
-    #[error_code]
-    pub enum TokenError {
-        InsufficientFunds,
-    }
+    …
 }
 ```
 
-- `#[program]` 模块里的每个 `pub fn` 是一条指令。
-- `#[state]` 结构体是账户数据。类型标记字节区分类型，`Holder` 不会被当作 `Mint` 读入。
+两种账户：一个铸币账户，以及该铸币下每个持有人一个持有账户：
+
+```rust
+#[state(tag = b'M')]
+pub struct Mint {
+    pub authority: Id,
+    pub supply: u64,
+}
+
+#[state(tag = b'H')]
+pub struct Holder {
+    pub mint: Id,
+    pub owner: Id,
+    pub amount: u64,
+}
+```
+
+`#[state]` 结构体是账户数据。类型标记字节区分类型，`Holder` 不会被当作 `Mint` 读入。
+
+## 3. 创建铸币账户和持有账户
+
+```rust
+pub fn create_mint(ctx: &Ctx, accounts: &mut CreateMint, authority: Id) -> Result {
+    ctx.require_signer(&authority)?;
+    accounts.mint.init(&[b"mint", &authority], Mint { authority, supply: 0 })?;
+    Ok(())
+}
+
+pub fn open(_ctx: &Ctx, accounts: &mut Open, owner: Id) -> Result {
+    let mint = accounts.mint.id();
+    accounts.holder.init(&[b"holder", &mint, &owner], Holder { mint, owner, amount: 0 })?;
+    Ok(())
+}
+
+#[derive(Accounts)]
+pub struct CreateMint {
+    pub mint: Uninit<Mint>,
+}
+
+#[derive(Accounts)]
+pub struct Open {
+    pub mint: Account<Mint>,
+    pub holder: Uninit<Holder>,
+}
+```
+
+- `#[program]` 模块里的每个 `pub fn` 是一条指令，它的 `#[derive(Accounts)]` 结构体列出用到的账户。
 - `Uninit<T>` 在给定种子处创建程序派生账户（PDA）。铸币账户位于 `["mint", authority]`，持有账户位于 `["holder", mint, owner]`。
-- `#[derive(Accounts)]` 结构体列出每条指令的账户。`signed_by = owner` 要求账户的 `owner` 字段已签名；`constraint` 拒绝其他铸币的持有账户。两者都在处理函数之前执行。
+- 任何人都可以为任何持有人开户，新账户余额为零。
+
+## 4. 铸币
+
+```rust
+pub fn mint_to(_ctx: &Ctx, accounts: &mut MintTo, amount: u64) -> Result {
+    let mint = &mut accounts.mint;
+    mint.supply = mint.supply.checked_add(amount).ok_or(Error::OVERFLOW)?;
+    accounts.to.amount = accounts.to.amount.checked_add(amount).ok_or(Error::OVERFLOW)?;
+    Ok(())
+}
+
+#[derive(Accounts)]
+pub struct MintTo {
+    #[account(mut, signed_by = authority)]
+    pub mint: Account<Mint>,
+    #[account(mut, constraint = to.mint == mint.id())]
+    pub to: Account<Holder>,
+}
+```
+
+- `signed_by = authority` 要求铸币账户的 `authority` 字段已签名；`constraint` 拒绝其他铸币的持有账户。两者都在处理函数之前执行。
 - 处理函数返回 `Ok` 时，`mut` 账户的改动会被保存；出错则不做任何改动。
+
+## 5. 转账
+
+```rust
+pub fn transfer(ctx: &Ctx, accounts: &mut Transfer, amount: u64) -> Result {
+    let (from, to) = (&mut accounts.from, &mut accounts.to);
+    from.amount = from.amount.checked_sub(amount).ok_or(TokenError::InsufficientFunds)?;
+    to.amount = to.amount.checked_add(amount).ok_or(Error::OVERFLOW)?;
+    emit!(ctx, TransferEvent { from: from.owner, to: to.owner, amount })
+}
+
+#[derive(Accounts)]
+pub struct Transfer {
+    #[account(mut, signed_by = owner)]
+    pub from: Account<Holder>,
+    #[account(mut, constraint = to.mint == from.mint)]
+    pub to: Account<Holder>,
+}
+
+#[event]
+pub struct TransferEvent {
+    pub from: Id,
+    pub to: Id,
+    pub amount: u64,
+}
+
+#[error_code]
+pub enum TokenError {
+    InsufficientFunds,
+}
+```
+
+`transfer` 需要转出方签名，余额不足时返回 `InsufficientFunds`，并发出 `TransferEvent` 供客户端读取。
 
 构建：
 
@@ -131,7 +154,7 @@ reel build
       "deposit_atoms": "7701000",
 ```
 
-## 3. 为账户命名
+## 6. 为账户命名
 
 Reel 从 `reel.toml` 解析账户名。把 `[accounts.counter]` 一节换成：
 
@@ -151,7 +174,7 @@ seeds = ["text:holder", "id:$mint", "id:dev:2"]
 
 `dev:0` 是铸币权限方，`dev:1` 是 Alice，`dev:2` 是 Bob。`$mint` 引用上面的别名。与别名同名的指令账户（如 `mint`）会自动填入。
 
-## 4. 部署并创建账户
+## 7. 部署并创建账户
 
 ```bash
 reel deploy
@@ -162,7 +185,7 @@ reel call token open owner=dev:2 --account holder=bob --deposit holder:min:73
 
 每个账户都存有存储押金。`--deposit mint:min:41` 按 41 字节的铸币账户支付最低押金：1 个类型标记字节、32 字节 ID 和一个 `u64`。
 
-## 5. 铸币与转账
+## 8. 铸币与转账
 
 ```bash
 reel call token mint_to amount=1000 --account to=alice
@@ -191,7 +214,7 @@ reel show bob
     "type": "Holder"
 ```
 
-## 6. 尝试一笔失败的转账
+## 9. 尝试一笔失败的转账
 
 Bob 签名，从 Alice 的账户转出：
 

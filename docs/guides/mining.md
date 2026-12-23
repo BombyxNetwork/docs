@@ -37,7 +37,7 @@ scripts/build-images.sh miner
 ```bash
 docker run -d --init --name bombyx-miner -v bombyx-miner:/data \
   bombyx-miner:<tag> --pool "pool.devnet.bombyx.network:18460" \
-  --pool-id dbx1qpv08lejtyr5wtznyqdqc5wmqdt4hwa7r2r4tntqsle0gmde8z78q9ulp4l --worker rig-a
+  --pool-id dbx1qpj7j8wkvfzjl5me7qynue8ftv3g2y7jsjauudfucq5gg3qhggu9sf22mx3 --worker rig-a
 ```
 
 首次启动时，矿工会在 `bombyx-miner` 卷中创建一个密钥，并打印你的地址：
@@ -75,7 +75,7 @@ docker run --rm -v bombyx-miner:/data -v "$PWD":/backup --entrypoint cp \
 
 ```toml
 pool = "pool.devnet.bombyx.network:18460"
-pool_id = "dbx1qpv08lejtyr5wtznyqdqc5wmqdt4hwa7r2r4tntqsle0gmde8z78q9ulp4l"
+pool_id = "dbx1qpj7j8wkvfzjl5me7qynue8ftv3g2y7jsjauudfucq5gg3qhggu9sf22mx3"
 worker = "rig-b"
 ```
 

@@ -123,7 +123,7 @@ Built-in errors:
 | `u8`, `u16`, `u32`, `u64` | same | Little-endian |
 | `bool` | `bool` | One byte, `0` or `1` |
 | `Id` | `id` | 32 bytes |
-| `[u8; N]` | `array(N)` | Exactly `N` bytes (`N` ≤ 1,024) |
+| `[u8; N]` | `array(N)` | Exactly `N` bytes (`N` ≤ 8,192) |
 | `Bytes<N>` | `bytes(N)` | Length byte, then up to `N` bytes (`N` ≤ 255). In state, always `1 + N` bytes |
 
 ## `instructions!`

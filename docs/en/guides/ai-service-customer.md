@@ -57,13 +57,12 @@ Run this command in the directory containing `wallet.json`. Use the same path fo
 bombyx-client serve --network bombyx-devnet-pouw --data client.d --key wallet.json:0 \
   --rpc 127.0.0.1:18911 --rpc-cookie "$HOME/.bombyx/devnet-pouw/node.cookie" \
   --gateway gateway.devnet.bombyx.network:18470 \
-  --provider dbx1qun6sft3npfpl4gd0zxdslm7qd53y4k7dc0dvwq2nlv6vng039wvs9pv7j4 \
-  --arbitrator dbx1qmnpdw9cn945a20uwx02jaard73kqx3t8auyg4wxtmxshxd3szaysqjqm9d \
+  --provider dbx1qrcv6gcjqjcjkemdlthsgkt7mrv9c5h9hplkhkqkuw4kqgyvsdprsdja65x \
   --bond 2 --deposit 1 --max-penalty 1 --min-budget 8 --max-batch-price 6
 ```
 
 ```
-[client] gateway a65f7bb4fc299ae76f8d4c492b1f4d49b6d9bd019958f1f1345b1076afac134d models ["qwen3-1.7b"]
+[client] gateway 91e0582df1118456ea5f9d10cedc7e11588f3993c1f1efa153ff57933eba0982 models ["qwen3.5-2b"]
 [client] listening on http://127.0.0.1:8090/v1
 ```
 
@@ -82,6 +81,7 @@ Other options:
 | Option | Default | Meaning |
 |---|---|---|
 | `--key wallet.json:<index>` | — | The bridge spends only from this address. `wallet send` sends change to a new address and can empty address 0. Use `wallet balance` to pick a funded index or fund the selected address first |
+| `--arbitrator <address>` | The official devnet arbitrator on `bombyx-devnet-pouw` | Who rules on disputes. Use another address only if the provider accepts it. See [Arbitrators](arbitrator.md) |
 | `--listen <address>` | `127.0.0.1:8090` | Where the bridge listens. Loopback only |
 | `--wallet <ip:port>` and `--wallet-token-file <file>` | — | Sign with the [local web wallet](cli-wallet.md#local-web-wallet) instead of `--key`. Your key never enters the bridge, and signatures above the limit you set wait for your approval in the wallet |
 | `--manual-accept` | Off | Review each result before paying. See [Review results before paying](#review-results-before-paying) |
@@ -104,7 +104,7 @@ Replace the gateway address, provider and arbitrator with those for your gateway
 Each line of the input file is one request:
 
 ```json
-{"custom_id":"q1","method":"POST","url":"/v1/chat/completions","body":{"model":"qwen3-1.7b","messages":[{"role":"user","content":"hello"}],"max_tokens":4}}
+{"custom_id":"q1","method":"POST","url":"/v1/chat/completions","body":{"model":"qwen3.5-2b","messages":[{"role":"user","content":"hello"}],"max_tokens":4}}
 ```
 
 `custom_id` must be unique, and all lines must use the same model. The [pricing reference](../specs/service-pricing.md) lists the accepted fields.
@@ -209,33 +209,13 @@ After a rejection, the bridge stops using the order. If the provider then delive
 
 After a successful batch, the order stays open. The bridge reuses its remaining budget for later batches. If the provider misses a deadline or you dispute a result, the bridge stops using the order but leaves it open.
 
-When you are done with the order, the same two steps apply in either case. Run `start-close`, then `finalize` after the challenge period. Find the `order` ID in `/v1/billing` and sign with the address that opened the order. Replace `0` in `/wallet.json:0` below with that address index.
+When you are done with the order, ask the bridge to close it. Find the `order` ID in `/v1/billing`:
 
 ```bash
-read -r -p "Order ID: " ORDER
-RPC=(--rpc 127.0.0.1:18911 --rpc-cookie /data/node.cookie)
-NODE=/bombyx/chain/pouw-node/target/release/bombyxd-pouw
-IMAGE=$(docker inspect --format '{{.Config.Image}}' bombyx-devnet)
-docker run --rm -it --network none --user "$(id -u):$(id -g)" \
-  -v "$PWD/wallet.json:/wallet.json:ro" -v "$HOME/.bombyx/devnet-pouw:/data" \
-  --entrypoint "$NODE" "$IMAGE" order sign --key /wallet.json:0 \
-  --order "$ORDER" --out /data/start.auth start --party customer &&
-  docker exec bombyx-devnet "$NODE" order act "${RPC[@]}" --order "$ORDER" --wait start-close --auth /data/start.auth
+curl -sf -H "$AUTH" -X POST $BR/v1/orders/<order>/close
 ```
 
-Once `start-close` is confirmed, check the `deadline` on the `closing` line.
-
-```bash
-docker exec bombyx-devnet "$NODE" order show "${RPC[@]}" --order "$ORDER"
-```
-
-Run `order show` again. When `mining height` exceeds that deadline, the challenge period (`--challenge-blocks`) is over and you can run `finalize`. With the default 720 blocks, this takes about 4 hours on the public devnet.
-
-```bash
-docker exec bombyx-devnet "$NODE" order act "${RPC[@]}" --order "$ORDER" --wait finalize
-```
-
-Once `finalize` is confirmed, the unused budget returns to the address that opened the order. Run `wallet balance` again to verify the refund.
+The bridge starts closing at the amount of your latest receipt, then finalizes once the challenge period (`--challenge-blocks`) is over. Mining blocks come about every 2 minutes, so the default 720 blocks take about 24 hours. Keep the bridge running until then. The unused budget returns to the address that opened the order.
 
 ## Troubleshooting
 

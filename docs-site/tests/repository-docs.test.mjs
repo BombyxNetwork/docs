@@ -53,7 +53,7 @@ test('tutorials use standalone Reel projects and the published SDK', () => {
     const dir = path.join(code, project);
     const manifest = readFileSync(path.join(dir, 'Cargo.toml'), 'utf8');
     for (const crate of ['bombyx-contract', 'bombyx-contract-test']) {
-      assert.ok(manifest.includes(crate + ' = { version = "0.4.0" }'), project);
+      assert.ok(manifest.includes(crate + ' = { version = "0.4.1" }'), project);
     }
     const name = manifest.match(/^name = "([^"]+)"/m)[1];
     assert.ok(readFileSync(path.join(dir, 'reel.toml'), 'utf8').includes('name = "' + name + '"'));

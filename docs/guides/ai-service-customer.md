@@ -57,13 +57,12 @@ bx-…
 bombyx-client serve --network bombyx-devnet-pouw --data client.d --key wallet.json:0 \
   --rpc 127.0.0.1:18911 --rpc-cookie "$HOME/.bombyx/devnet-pouw/node.cookie" \
   --gateway gateway.devnet.bombyx.network:18470 \
-  --provider dbx1qun6sft3npfpl4gd0zxdslm7qd53y4k7dc0dvwq2nlv6vng039wvs9pv7j4 \
-  --arbitrator dbx1qmnpdw9cn945a20uwx02jaard73kqx3t8auyg4wxtmxshxd3szaysqjqm9d \
+  --provider dbx1qrcv6gcjqjcjkemdlthsgkt7mrv9c5h9hplkhkqkuw4kqgyvsdprsdja65x \
   --bond 2 --deposit 1 --max-penalty 1 --min-budget 8 --max-batch-price 6
 ```
 
 ```
-[client] gateway a65f7bb4fc299ae76f8d4c492b1f4d49b6d9bd019958f1f1345b1076afac134d models ["qwen3-1.7b"]
+[client] gateway 91e0582df1118456ea5f9d10cedc7e11588f3993c1f1efa153ff57933eba0982 models ["qwen3.5-2b"]
 [client] listening on http://127.0.0.1:8090/v1
 ```
 
@@ -82,6 +81,7 @@ bombyx-client serve --network bombyx-devnet-pouw --data client.d --key wallet.js
 | 选项 | 默认值 | 含义 |
 |---|---|---|
 | `--key wallet.json:<index>` | — | 桥接只从这个地址付款。`wallet send` 会把找零转到新地址，0 号地址可能已空。用 `wallet balance` 选择余额足够的序号，或先给指定地址转账 |
+| `--arbitrator <address>` | `bombyx-devnet-pouw` 上为官方开发网仲裁人 | 争议的裁决方。只有服务商也接受时才能换成其他地址。参见[仲裁人](arbitrator.md) |
 | `--listen <address>` | `127.0.0.1:8090` | 桥接的监听地址。仅限回环地址 |
 | `--wallet <ip:port>` 和 `--wallet-token-file <file>` | — | 使用[本地网页钱包](cli-wallet.md#本地网页钱包)而不是 `--key` 签名。你的密钥从不进入桥接，超出你所设限额的签名会在钱包中等待你批准 |
 | `--manual-accept` | 关闭 | 付款前审核每个结果。参见[付款前审核结果](#付款前审核结果) |
@@ -104,7 +104,7 @@ bombyx-client serve --network bombyx-devnet-pouw --data client.d --key wallet.js
 输入文件的每一行是一个请求：
 
 ```json
-{"custom_id":"q1","method":"POST","url":"/v1/chat/completions","body":{"model":"qwen3-1.7b","messages":[{"role":"user","content":"hello"}],"max_tokens":4}}
+{"custom_id":"q1","method":"POST","url":"/v1/chat/completions","body":{"model":"qwen3.5-2b","messages":[{"role":"user","content":"hello"}],"max_tokens":4}}
 ```
 
 `custom_id` 必须唯一，并且所有行必须使用同一个模型。[定价参考](../specs/service-pricing.md)列出了可接受的字段。
@@ -211,33 +211,13 @@ curl -sf -H "$AUTH" -H 'content-type: application/json' -d @review.json $BR/v1/b
 
 批次正常完成后，订单仍然开放，桥接会为后续批次复用该订单的剩余预算。如果服务商错过截止时间或你对结果发起争议，桥接会停止使用该订单，但不会自动关单。
 
-不再使用该订单时，两种情况都先执行 `start-close`，等挑战期结束后再执行 `finalize`。从 `/v1/billing` 中找到对应的 `order`，用开单时的地址签名。把下方 `/wallet.json:0` 中的 `0` 换成开单所用的序号。
+不再使用该订单时，让桥接关闭它。从 `/v1/billing` 中找到对应的 `order`：
 
 ```bash
-read -r -p "Order ID: " ORDER
-RPC=(--rpc 127.0.0.1:18911 --rpc-cookie /data/node.cookie)
-NODE=/bombyx/chain/pouw-node/target/release/bombyxd-pouw
-IMAGE=$(docker inspect --format '{{.Config.Image}}' bombyx-devnet)
-docker run --rm -it --network none --user "$(id -u):$(id -g)" \
-  -v "$PWD/wallet.json:/wallet.json:ro" -v "$HOME/.bombyx/devnet-pouw:/data" \
-  --entrypoint "$NODE" "$IMAGE" order sign --key /wallet.json:0 \
-  --order "$ORDER" --out /data/start.auth start --party customer &&
-  docker exec bombyx-devnet "$NODE" order act "${RPC[@]}" --order "$ORDER" --wait start-close --auth /data/start.auth
+curl -sf -H "$AUTH" -X POST $BR/v1/orders/<order>/close
 ```
 
-等 `start-close` 确认后，查看 `closing` 行的 `deadline`。
-
-```bash
-docker exec bombyx-devnet "$NODE" order show "${RPC[@]}" --order "$ORDER"
-```
-
-再次运行 `order show`。当 `mining height` 超过该高度，挑战期（`--challenge-blocks`）已结束，即可执行 `finalize`。默认 720 个块在公共开发网上约需 4 小时。
-
-```bash
-docker exec bombyx-devnet "$NODE" order act "${RPC[@]}" --order "$ORDER" --wait finalize
-```
-
-`finalize` 确认后，未用完的预算会退回开单地址。再次运行 `wallet balance` 核对到账金额。
+桥接会按你最新回执的金额发起关闭，挑战期（`--challenge-blocks`）结束后自动完成结算。挖矿块约每 2 分钟一个，默认 720 块约 24 小时，在此之前保持桥接运行。未用完的预算会退回开单所用的地址。
 
 ## 故障排查
 

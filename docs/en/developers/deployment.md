@@ -74,7 +74,7 @@ reel --network devnet balance
 reel --network devnet deploy
 ```
 
-Reel asks for the wallet password, or reads `BOMBYX_WALLET_PASSWORD` or `BOMBYX_WALLET_PASSWORD_FILE`. Deploying the quickstart counter and calling it twice costs about 0.08 BOMX, including refundable deposits.
+Reel asks for the wallet password, or reads `BOMBYX_WALLET_PASSWORD` or `BOMBYX_WALLET_PASSWORD_FILE`. Deploying the quickstart counter and calling it twice costs about 0.07 BOMX, including refundable deposits.
 
 The `devnet` profile in `reel.toml` signs with `wallet.json:0`. The `dev:*` test keys work only on a local chain.
 

@@ -28,7 +28,7 @@ publish = false
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-bombyx-contract = { version = "0.4.0" }
+bombyx-contract = { version = "0.4.1" }
 ```
 
 在 `Cargo.toml` 中，把空的 `[workspace]` 一节换成：
@@ -43,7 +43,7 @@ default-members = [".", "token"]
 
 ```toml
 [dev-dependencies]
-bombyx-contract-test = { version = "0.4.0" }
+bombyx-contract-test = { version = "0.4.1" }
 token = { path = "token" }
 ```
 

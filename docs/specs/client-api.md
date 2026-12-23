@@ -50,6 +50,7 @@ bombyx-client serve --data <dir> --key <客户密钥> --gateway <host:port> --rp
 | GET | `/v1/batches/{id}/review` | 只读的签收预览：仅 `bombyx.phase = "review"` 时，否则 400 `no result is awaiting review` → `{object:"batch.review", batch_id, order, seq, micro_batch, lines:{start,end}, request_counts, input_tokens, output_tokens, metered, authorized_price, receipt_cumulative, deliver_by, unit:"atom"}`。数字与 `accept` 签收时由同一函数对同一份已存结果计算：`receipt_cumulative` 即将签的收据累计额，`metered` 为本微批按量费用 |
 | GET | `/v1/batches/{id}/review/content` | 待复核微批的结果 JSONL（即被计量的字节）；条件同上 |
 | GET | `/v1/billing` | → 账单（§7） |
+| POST | `/v1/orders/{order}/close` | 停用该订单，按最新回执发起关闭，挑战期结束后自动结算。未知订单 404，仍有批次在用 409 |
 
 ### 4.1 上传校验
 
@@ -167,7 +168,7 @@ OpenAI 字段全部给出：`id, object:"batch", endpoint, errors, input_file_id
 
 ## 6. 已知限制（v1）
 
-- 退役的订单（超时、争议）不会自动关闭；余额用 `bombyxd order sign … start --party customer` + `bombyxd order act … start-close`，挑战期满后 `finalize` 取回。超时退役后过期预授权不再计入 `authorized_unsettled`，未结算时 `refundable` = 整个预算，关闭后预算全数退回（订单动作无字节手续费，矿工只分新结算额的 2%）。
+- 退役的订单（超时、争议）不会自动关闭；`POST /v1/orders/{order}/close` 按最新回执发起关闭，挑战期满后自动 finalize，期间 `closing` 为 true。超时退役后过期预授权不再计入 `authorized_unsettled`，未结算时 `refundable` = 整个预算，关闭后预算全数退回（订单动作无字节手续费，矿工只分新结算额的 2%）。
 - 只复用桥自己开过的订单。
 - 网关若返回签名不符的结果，该微批停在 `submitted` 并反复记 `last_error`（不签任何东西）；需要人工处理。
 - `completion_window` 只表达 OpenAI 语义，链上截止由 `--deliver-in` 决定。
@@ -176,7 +177,7 @@ OpenAI 字段全部给出：`id, object:"batch", endpoint, errors, input_file_id
 
 ```json
 {"object":"billing","unit":"atom","wallet":"…","settled":"…","authorized_unsettled":"…","refundable":"…",
- "orders":[{"order","open":true,"retired","budget","settled","authorized_unsettled","refundable","disputing"}
+ "orders":[{"order","open":true,"retired","budget","settled","authorized_unsettled","refundable","disputing","closing"}
           | {"order","open":false,"budget","settled","refunded","penalty_received","closed_height","closing_txid"}],
  "batches":[{"batch","status","quote","metered"}]}
 ```

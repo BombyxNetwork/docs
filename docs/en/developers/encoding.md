@@ -89,4 +89,4 @@ let rep = sum(&mut sb, program, Ix::op(0).u8(3).u64(2).u64(3).u64(5));
 assert_eq!(rep.return_data, [&[3u8][..], &10u64.to_le_bytes()].concat());
 ```
 
-Prefer `#[program]`. Use `entrypoint!` only for input over 1,024 bytes in one piece, such as an ML-DSA signature read with `r.array::<4627>()?`.
+Prefer `#[program]`. Use `entrypoint!` only for input that no IDL type describes, such as a list of variable length.
