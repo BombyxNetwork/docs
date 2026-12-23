@@ -50,7 +50,7 @@ The indexer also serves [chain statistics](https://explorer-api.devnet.bombyx.ne
 | Provider | `dbx1qrcv6gcjqjcjkemdlthsgkt7mrv9c5h9hplkhkqkuw4kqgyvsdprsdja65x` |
 | Arbitrator | `dbx1qmnpdw9cn945a20uwx02jaard73kqx3t8auyg4wxtmxshxd3szaysqjqm9d` |
 
-The official model is `qwen3.5-2b`. Its `manifest` ID is in the gateway catalog. On the same host, `/v1/models/{manifest}/manifest` gives prices in atoms per 1,000 input or output tokens and `/v1/models/{manifest}/tokenizer` serves the tokenizer.
+The official models are `qwen3.5-2b` and `qwen3.5-4b`. Their `manifest` IDs are in the gateway catalog. On the same host, `/v1/models/{manifest}/manifest` gives prices in atoms per 1,000 input or output tokens and `/v1/models/{manifest}/tokenizer` serves the tokenizer.
 
 ## Public RPC limits
 

@@ -6,7 +6,7 @@ Install `reel` to develop smart contracts, along with the node, wallet and AI se
 
 On [Releases](https://github.com/BombyxNetwork/bombyx/releases), choose a release with `install.sh`, `SHA256SUMS` and three archives for your platform, one each for `reel`, `bombyxd` and `bombyx-client`. Download that release’s `install.sh`. For older releases, use the installer attached to the same release. Versions without a Reel archive won’t install Reel.
 
-Open Bash in the download directory. At the prompt, enter the release tag, for example `v0.4.1`.
+Open Bash in the download directory. At the prompt, enter the release tag, for example `v0.4.2`.
 
 ```bash
 read -r -p 'Release tag: ' VERSION

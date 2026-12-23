@@ -62,7 +62,7 @@ bombyx-client serve --network bombyx-devnet-pouw --data client.d --key wallet.js
 ```
 
 ```
-[client] gateway 91e0582df1118456ea5f9d10cedc7e11588f3993c1f1efa153ff57933eba0982 models ["qwen3.5-2b"]
+[client] gateway 91e0582df1118456ea5f9d10cedc7e11588f3993c1f1efa153ff57933eba0982 models ["qwen3.5-2b", "qwen3.5-4b"]
 [client] listening on http://127.0.0.1:8090/v1
 ```
 
@@ -107,7 +107,7 @@ bombyx-client serve --network bombyx-devnet-pouw --data client.d --key wallet.js
 {"custom_id":"q1","method":"POST","url":"/v1/chat/completions","body":{"model":"qwen3.5-2b","messages":[{"role":"user","content":"hello"}],"max_tokens":4}}
 ```
 
-`custom_id` 必须唯一，并且所有行必须使用同一个模型。[定价参考](../specs/service-pricing.md)列出了可接受的字段。
+`custom_id` 必须唯一，并且所有行必须使用同一个模型。`qwen3.5-4b` 回答质量更好，价格是 2B 的 2.5 倍。若你的服务商不提供该模型，建批次会失败并报 `the provider does not serve model`。[定价参考](../specs/service-pricing.md)列出了可接受的字段。
 
 ### 使用 OpenAI Python 包
 

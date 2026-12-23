@@ -62,7 +62,7 @@ bombyx-client serve --network bombyx-devnet-pouw --data client.d --key wallet.js
 ```
 
 ```
-[client] gateway 91e0582df1118456ea5f9d10cedc7e11588f3993c1f1efa153ff57933eba0982 models ["qwen3.5-2b"]
+[client] gateway 91e0582df1118456ea5f9d10cedc7e11588f3993c1f1efa153ff57933eba0982 models ["qwen3.5-2b", "qwen3.5-4b"]
 [client] listening on http://127.0.0.1:8090/v1
 ```
 
@@ -107,7 +107,7 @@ Each line of the input file is one request:
 {"custom_id":"q1","method":"POST","url":"/v1/chat/completions","body":{"model":"qwen3.5-2b","messages":[{"role":"user","content":"hello"}],"max_tokens":4}}
 ```
 
-`custom_id` must be unique, and all lines must use the same model. The [pricing reference](../specs/service-pricing.md) lists the accepted fields.
+`custom_id` must be unique, and all lines must use the same model. `qwen3.5-4b` answers better and costs 2.5 times as much. If your provider does not serve the model, creating the batch fails with `the provider does not serve model`. The [pricing reference](../specs/service-pricing.md) lists the accepted fields.
 
 ### With the OpenAI Python package
 

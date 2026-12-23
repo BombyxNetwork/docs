@@ -30,13 +30,22 @@ export PATH="$PWD/target/release:$PATH"
 
 ## 使用公共网关
 
-公共网关地址为 `gateway.devnet.bombyx.network:18470`，官方模型 `qwen3.5-2b` 可在 CPU 上运行。安装 `bombyx-worker` 和挖矿模块 `bombyx_native`，将模型权重和分词器放入 `./qwen3.5-2b`，对照[模型目录](https://gateway.devnet.bombyx.network/v1/info)核对版本。从存放服务商密钥和挖矿密钥的目录运行。
+公共网关地址为 `gateway.devnet.bombyx.network:18470`，提供 `qwen3.5-2b` 和 `qwen3.5-4b`。安装 `bombyx-worker` 和挖矿模块 `bombyx_native`。把要服务的每个模型放进以模型名命名的目录：Hugging Face 权重取[模型目录](https://gateway.devnet.bombyx.network/v1/info)中的版本，目录中的 manifest 保存为 `manifest.json`：
+
+```bash
+CATALOG=https://gateway.devnet.bombyx.network/v1
+ID=$(curl -s $CATALOG/info | jq -r '.models[] | select(.name == "qwen3.5-2b") | .manifest')
+curl -s $CATALOG/models/$ID/manifest > qwen3.5-2b/manifest.json
+```
+
+从存放服务商密钥和挖矿密钥的目录运行。每个模型给一个 `--manifest`；网关只会给你派这些模型的任务。
 
 ```bash
 GATEWAY=gateway.devnet.bombyx.network:18470
 POOL=pool.devnet.bombyx.network:18460
 bombyx-gw provider work --network bombyx-devnet-pouw --gateway "$GATEWAY" --key prov.key --dir prov.d \
-  --cmd "bombyx-worker run --model ./qwen3.5-2b --max-output-tokens 512 --pool $POOL --pool-id dbx1qpj7j8wkvfzjl5me7qynue8ftv3g2y7jsjauudfucq5gg3qhggu9sf22mx3 --key miner.key --worker rig-a"
+  --manifest qwen3.5-2b/manifest.json \
+  --cmd "bombyx-worker run --model \"\$BOMBYX_MODEL_DIR\" --pool $POOL --pool-id dbx1qpj7j8wkvfzjl5me7qynue8ftv3g2y7jsjauudfucq5gg3qhggu9sf22mx3 --key miner.key --worker rig-a"
 ```
 
 在[服务商面板](https://provider.devnet.bombyx.network)查询自己的地址。上面的命令保留手动接单。若需自动接单，请先查看下文的策略，使用 `--arbitrator` 指定信任的仲裁人。官方仲裁人地址见[网络信息](public-devnet.md#官方服务)。
@@ -97,6 +106,7 @@ done 3e9726fc0f1fd76754ef67deac551ca3349a72cfb1270554d507097aa6d2d6a7ea75ffa651a
 | 选项 | 默认值 | 含义 |
 |---|---|---|
 | `--cmd <command>` | 必填 | 你的模型命令 |
+| `--manifest <file>` | 网关的全部模型 | 你服务的一个模型。每个模型重复一次 |
 | `--workers <N>` | `1` | 同时运行的微批次数，例如每个 GPU 一个 |
 | `--dir <directory>` | `.` | 已签名的订单和回执。请保留该目录：获得报酬时需要它 |
 | `--heartbeat-secs <seconds>` | `30` | 向网关报告在线状态的频率 |
@@ -113,6 +123,8 @@ done 3e9726fc0f1fd76754ef67deac551ca3349a72cfb1270554d507097aa6d2d6a7ea75ffa651a
 |---|---|
 | `BOMBYX_WORKER` | worker 编号，从 0 开始。可据此选择 GPU |
 | `BOMBYX_ORDER`、`BOMBYX_SEQ` | 订单 ID 和微批次编号 |
+| `BOMBYX_MANIFEST` | 该微批次所用模型的 manifest ID |
+| `BOMBYX_MODEL`、`BOMBYX_MODEL_DIR` | 该模型的名称，以及其 `--manifest` 文件所在目录 |
 | `BOMBYX_PLAIN_SHARES` | 如果客户要求不向矿池透露其数据，则为 `forbid`；否则为 `allow` |
 
 如果网关拒绝某个结果，它会报告原因。失败的微批次不会重试。
@@ -122,7 +134,7 @@ done 3e9726fc0f1fd76754ef67deac551ca3349a72cfb1270554d507097aa6d2d6a7ea75ffa651a
 把 `bombyx-worker run` 设为模型命令后，服务商可以利用推理中的整数矩阵乘法挖矿。工作进程从标准输入读取微批次，逐行输出网关所需的结果。
 
 ```bash
---cmd "bombyx-worker run --model ./qwen3.5-2b --max-output-tokens 512 \
+--cmd "bombyx-worker run --model \"\$BOMBYX_MODEL_DIR\" \
   --pool $POOL --pool-id dbx1qpj7j8wkvfzjl5me7qynue8ftv3g2y7jsjauudfucq5gg3qhggu9sf22mx3 --key /data/miner.key --worker rig-a \
   --hold-lock /data/mining.lock"
 ```
@@ -133,7 +145,7 @@ done 3e9726fc0f1fd76754ef67deac551ca3349a72cfb1270554d507097aa6d2d6a7ea75ffa651a
 bombyx-miner --pool pool.devnet.bombyx.network:18460 --pool-id dbx1qpj7j8wkvfzjl5me7qynue8ftv3g2y7jsjauudfucq5gg3qhggu9sf22mx3 --worker rig-a --yield-to /data/mining.lock
 ```
 
-微批次运行期间，worker 持有锁，矿工暂停；批次完成后，矿工自动恢复。两者使用同一个密钥，因此矿池会把全部份额记到同一个地址。请把 `--max-output-tokens` 设为 manifest 中的 `max_output_tokens`。
+微批次运行期间，worker 持有锁，矿工暂停；批次完成后，矿工自动恢复。两者使用同一个密钥，因此矿池会把全部份额记到同一个地址。worker 从模型目录中的 `manifest.json` 读取输出上限。
 
 ## 选择要接受的订单
 

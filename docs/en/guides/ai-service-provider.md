@@ -30,13 +30,22 @@ export PATH="$PWD/target/release:$PATH"
 
 ## Use the public gateway
 
-The public gateway at `gateway.devnet.bombyx.network:18470` serves `qwen3.5-2b` on CPU. Install `bombyx-worker` and its `bombyx_native` mining module. Put the model weights and tokenizer in `./qwen3.5-2b` and check the version against the [model catalog](https://gateway.devnet.bombyx.network/v1/info). Run from the directory containing your provider and mining keys.
+The public gateway at `gateway.devnet.bombyx.network:18470` serves `qwen3.5-2b` and `qwen3.5-4b`. Install `bombyx-worker` and its `bombyx_native` mining module. Put each model you serve in a directory named after it, with the Hugging Face weights at the revision in the [model catalog](https://gateway.devnet.bombyx.network/v1/info) and the catalog's manifest saved as `manifest.json`:
+
+```bash
+CATALOG=https://gateway.devnet.bombyx.network/v1
+ID=$(curl -s $CATALOG/info | jq -r '.models[] | select(.name == "qwen3.5-2b") | .manifest')
+curl -s $CATALOG/models/$ID/manifest > qwen3.5-2b/manifest.json
+```
+
+Run from the directory containing your provider and mining keys. Give one `--manifest` per model; the gateway sends you only those models.
 
 ```bash
 GATEWAY=gateway.devnet.bombyx.network:18470
 POOL=pool.devnet.bombyx.network:18460
 bombyx-gw provider work --network bombyx-devnet-pouw --gateway "$GATEWAY" --key prov.key --dir prov.d \
-  --cmd "bombyx-worker run --model ./qwen3.5-2b --max-output-tokens 512 --pool $POOL --pool-id dbx1qpj7j8wkvfzjl5me7qynue8ftv3g2y7jsjauudfucq5gg3qhggu9sf22mx3 --key miner.key --worker rig-a"
+  --manifest qwen3.5-2b/manifest.json \
+  --cmd "bombyx-worker run --model \"\$BOMBYX_MODEL_DIR\" --pool $POOL --pool-id dbx1qpj7j8wkvfzjl5me7qynue8ftv3g2y7jsjauudfucq5gg3qhggu9sf22mx3 --key miner.key --worker rig-a"
 ```
 
 Find your address on the [provider dashboard](https://provider.devnet.bombyx.network). This command leaves acceptance manual. To accept automatically, review the policy below and set `--arbitrator` to an address you trust. [Network information](public-devnet.md#official-services) lists the official arbitrator.
@@ -98,6 +107,7 @@ done 3e9726fc0f1fd76754ef67deac551ca3349a72cfb1270554d507097aa6d2d6a7ea75ffa651a
 | Option | Default | Meaning |
 |---|---|---|
 | `--cmd <command>` | Required | Your model command |
+| `--manifest <file>` | All models of the gateway | A model you serve. Repeat for each model |
 | `--workers <N>` | `1` | Micro-batches to run at the same time, for example one per GPU |
 | `--dir <directory>` | `.` | Signed orders and receipts. Keep this directory: you need it to get paid |
 | `--heartbeat-secs <seconds>` | `30` | How often to tell the gateway you are online |
@@ -113,6 +123,8 @@ Your command can read these environment variables:
 |---|---|
 | `BOMBYX_WORKER` | Worker number, from 0. Use it to choose a GPU |
 | `BOMBYX_ORDER`, `BOMBYX_SEQ` | Order ID and micro-batch number |
+| `BOMBYX_MANIFEST` | Manifest ID of the micro-batch's model |
+| `BOMBYX_MODEL`, `BOMBYX_MODEL_DIR` | Name of that model and the directory of its `--manifest` file |
 | `BOMBYX_PLAIN_SHARES` | `forbid` if the customer asked that their data not be revealed to a mining pool; otherwise `allow` |
 
 If the gateway rejects a result, it reports why. Failed micro-batches are not retried.
@@ -122,7 +134,7 @@ If the gateway rejects a result, it reports why. Failed micro-batches are not re
 Set `bombyx-worker run` as the model command to mine with the integer matrix multiplications from inference. The worker reads a micro-batch from standard input and writes the result lines expected by the gateway.
 
 ```bash
---cmd "bombyx-worker run --model ./qwen3.5-2b --max-output-tokens 512 \
+--cmd "bombyx-worker run --model \"\$BOMBYX_MODEL_DIR\" \
   --pool $POOL --pool-id dbx1qpj7j8wkvfzjl5me7qynue8ftv3g2y7jsjauudfucq5gg3qhggu9sf22mx3 --key /data/miner.key --worker rig-a \
   --hold-lock /data/mining.lock"
 ```
@@ -133,7 +145,7 @@ To keep mining when there are no orders, run the miner on the same machine with 
 bombyx-miner --pool pool.devnet.bombyx.network:18460 --pool-id dbx1qpj7j8wkvfzjl5me7qynue8ftv3g2y7jsjauudfucq5gg3qhggu9sf22mx3 --worker rig-a --yield-to /data/mining.lock
 ```
 
-While a micro-batch runs, the worker holds the lock and the miner pauses. When the batch is done, the miner resumes. Both use the same key, so the pool credits all shares to one address. Set `--max-output-tokens` to your manifest's `max_output_tokens`.
+While a micro-batch runs, the worker holds the lock and the miner pauses. When the batch is done, the miner resumes. Both use the same key, so the pool credits all shares to one address. The worker takes the output limit from `manifest.json` in the model directory.
 
 ## Choose which orders to accept
 
