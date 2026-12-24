@@ -69,7 +69,7 @@ bombyxd wallet send --file wallet.json "${RPC[@]}" --to "$RECIPIENT" --amount 0.
 
 ```
 txid b6ebd255066df97de9e1079b7ad1fa00730e8549fe205af69a072bd2fc5b3a84bbdb5999394b5af13e03d9a998bcfb82
-fee 0.00014734 BOMX size 7367 change_index 1
+fee 0.00010818 BOMX size 5409 change_index 1
 ```
 
 The wallet pays from any of its addresses and sends the change to a new address of yours (`change_index`). The fee defaults to 2 atoms per byte; set `--fee <atoms>` to change it. 1 BOMX = 100,000,000 atoms.

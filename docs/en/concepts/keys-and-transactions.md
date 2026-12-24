@@ -4,12 +4,12 @@ Bombyx uses only post-quantum cryptography. This page explains what that means f
 
 ## Keys
 
-Every key is an **ML-DSA-87** key pair, the lattice-based signature scheme standardized in FIPS 204 at its highest security level.
+Every key is an **ML-DSA-65** key pair, the lattice-based signature scheme standardized in FIPS 204, at NIST security category 3.
 
-| | ML-DSA-87 | For comparison: secp256k1 |
+| | ML-DSA-65 | For comparison: secp256k1 |
 |---|---|---|
-| Public key | 2,592 bytes | 33 bytes |
-| Signature | 4,627 bytes | 64–72 bytes |
+| Public key | 1,952 bytes | 33 bytes |
+| Signature | 3,309 bytes | 64–72 bytes |
 
 Keys and signatures are much larger than on elliptic-curve chains, so transactions are larger too. There is no elliptic-curve fallback anywhere in the protocol, so an attacker with a quantum computer has no weaker path to attack instead.
 
@@ -23,7 +23,7 @@ Each key is derived from the phrase and an optional passphrase along a path of f
 
 | Part | Meaning |
 |---|---|
-| Algorithm | 1 for ML-DSA-87. A future signature type gets separate keys from the same phrase |
+| Algorithm | 3 for ML-DSA-65. A future signature type gets separate keys from the same phrase |
 | Network class | 0 main network, 1 testnet, 2 devnet. The same phrase gives different addresses on each |
 | Account | Separate groups of addresses |
 | Index | One address per index |
@@ -39,7 +39,7 @@ An address is the 32-byte SHA-256 hash of a **spending policy**: the rule that s
 - A **single-key policy** is one public key.
 - A **multisig policy** is *m* of *n* public keys, with *n* from 2 to 7.
 
-Both kinds look the same, and the public keys are revealed only when the address is spent from. Addresses are written in Bech32m:
+Both kinds look the same, and the public keys are revealed only when the address is first spent from. Addresses are written in Bech32m:
 
 | Network | Prefix | Length |
 |---|---|---|
@@ -77,7 +77,7 @@ Contracts keep their state in **accounts** instead. BOMX moves between the two t
 | Deploy | Uploads a contract |
 | Call | Calls a contract |
 
-Each input carries its policy and signatures. A signature covers the network ID, every input and output, the amounts and locks being spent, and the transaction type, so it cannot be reused on another network or for another transaction. In a multisig, all signers sign the same digest, so they can sign on separate machines in any order.
+The first spend from an address carries its policy and registers it on the chain. Later spends from that address carry only signatures and reference the registered policy, about 1.9 KB smaller per input. Consensus accepts only this form, and wallets choose it automatically with [`getpolicy`](../reference/node-rpc.md#getpolicy). A signature covers the network ID, every input and output, the amounts and locks being spent, and the transaction type, so it cannot be reused on another network or for another transaction. In a multisig, all signers sign the same digest, so they can sign on separate machines in any order.
 
 A transaction ID is the hash of the transaction without its signatures, so it is fixed before anyone signs.
 
@@ -90,7 +90,7 @@ A transaction ID is the hash of the transaction without its signatures, so it is
 | Deploy | The gas needed to load and store the code, plus the byte fee |
 | Order action | The 2% miner share of any amount it settles; no byte fee is needed |
 
-Every input carries a public key and a signature, about 7.2 KB, so each input adds about 7,200 atoms (0.000072 BOMX) at the minimum rate. Combining many small outputs costs more than on chains with small signatures.
+At the minimum rate, an input from an address's first spend carries a public key and a signature, about 5.3 KB or 5,300 atoms (0.000053 BOMX). Inputs from an address that has already spent carry only a signature, about 3.3 KB or 3,300 atoms. Combining many small outputs costs more than on chains with small signatures.
 
 `bombyxd rpc estimatefee` suggests a rate based on recent blocks. All fees go to the block's miner.
 

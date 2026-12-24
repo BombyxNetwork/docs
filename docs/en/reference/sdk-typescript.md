@@ -37,29 +37,37 @@ const HRP: Record<Network, string> = { main: "bx", test: "tbx", dev: "dbx" };
 
 Bech32m address prefixes: `bx` for main, `tbx` for test, and `dbx` for development.
 
+### ALG_ML_DSA_65 {#ALG_ML_DSA_65}
+
+```ts
+const ALG_ML_DSA_65 = 3;
+```
+
+Policy algorithm number of ML-DSA-65: 3.
+
 ### PUBKEY_LEN {#PUBKEY_LEN}
 
 ```ts
-const PUBKEY_LEN = 2592;
+const PUBKEY_LEN = 1952;
 ```
 
-ML-DSA-87 public-key length in bytes: 2592.
+ML-DSA-65 public-key length in bytes: 1952.
 
 ### POLICY_LEN {#POLICY_LEN}
 
 ```ts
-const POLICY_LEN = 2594;
+const POLICY_LEN = 1954;
 ```
 
-Single-key policy length in bytes, including the two-byte `01 01` prefix.
+Single-key policy length in bytes, including the two-byte `01 03` prefix.
 
 ### SIG_LEN {#SIG_LEN}
 
 ```ts
-const SIG_LEN = 4627;
+const SIG_LEN = 3309;
 ```
 
-ML-DSA-87 signature length in bytes: 4627.
+ML-DSA-65 signature length in bytes: 3309.
 
 ### chainId {#chainId}
 
@@ -95,7 +103,7 @@ function checkPolicy(policy: Uint8Array, what?: string): void;
 
 Validates the length and prefix of a single-key authorization policy.
 
-**Parameters** policy: Bytes in the form `01 01` followed by a 2592-byte ML-DSA-87 public key.\
+**Parameters** policy: Bytes in the form `01 03` followed by a 1952-byte ML-DSA-65 public key.\
 what: Label included in validation errors; defaults to `policy`.
 
 **Returns** Nothing if the policy has the required encoding.
@@ -113,7 +121,7 @@ Maximum number of public keys in a threshold spending policy: 7.
 ### MAX_POLICY_LEN {#MAX_POLICY_LEN}
 
 ```ts
-const MAX_POLICY_LEN = 18148;
+const MAX_POLICY_LEN = 13668;
 ```
 
 Maximum threshold spending policy length in bytes, including its four-byte header.
@@ -240,30 +248,38 @@ type Input = Prev & ({
     key_index: number;
     signature: string;
   }[];
+} | {
+  sigs: {
+    key_index: number;
+    signature: string;
+  }[];
 });
 ```
 
-A spending input with a single-key or threshold witness encoded as lowercase hexadecimal.
+A spending input with a single-key, threshold, or reference witness encoded as lowercase hexadecimal.
 Threshold witnesses contain exactly `m` signatures with strictly increasing, zero-based `key_index` values.
+A reference witness omits `policy`: the spender's address registered it with an earlier signed spend, and the chain resolves it from there.
 
 | Name | Type | Description |
 | --- | --- | --- |
 | policy | string | Spending policy as lowercase hexadecimal. |
-| signature | string | ML-DSA-87 signature as lowercase hexadecimal. |
+| signature | string | ML-DSA-65 signature as lowercase hexadecimal. |
 | sigs | object[] | Exactly the policy threshold number of signatures, ordered by increasing key index. |
 | sigs.key_index | number | Zero-based public-key index in the threshold policy. |
-| sigs.signature | string | ML-DSA-87 signature as lowercase hexadecimal. |
+| sigs.signature | string | ML-DSA-65 signature as lowercase hexadecimal. |
+| sigs | object[] | 1–7 signatures checked against the registered policy; a single-key policy takes one with `key_index` 0. |
+| sigs.key_index | number | Zero-based public-key index in the registered policy. |
 
 ### Auth {#Auth}
 
 `interface Auth`
 
-A single-key off-chain authorization containing a hexadecimal policy and ML-DSA-87 signature.
+A single-key off-chain authorization containing a hexadecimal policy and ML-DSA-65 signature.
 
 | Name | Type | Description |
 | --- | --- | --- |
 | policy | string | Single-key policy as lowercase hexadecimal, including its two-byte prefix. |
-| signature | string | ML-DSA-87 signature as lowercase hexadecimal. |
+| signature | string | ML-DSA-65 signature as lowercase hexadecimal. |
 
 ### Terms {#Terms}
 
@@ -770,7 +786,7 @@ const encodeAuth: (a: Auth) => Uint8Array;
 
 Encodes a single-key policy and signature with their byte-length prefixes.
 
-**Parameters** a: Lowercase hexadecimal policy and ML-DSA-87 signature.
+**Parameters** a: Lowercase hexadecimal policy and ML-DSA-65 signature.
 
 **Returns** The binary authorization.
 
@@ -870,7 +886,7 @@ order: Expected AI service order ID.\
 kind: Expected authorization purpose.\
 fields: Expected canonical fields; amounts are decimal atoms.
 
-**Returns** The 48-byte digest for verification by an ML-DSA-87 implementation.
+**Returns** The 48-byte digest for verification by an ML-DSA-65 implementation.
 
 **Throws** BombyxError with code `mismatch` if the request or signer differs, or a validation code if the policy or message fields are invalid.
 
@@ -1902,6 +1918,22 @@ Contract account state paired with its account ID.
 | --- | --- | --- |
 | id | Hex32 | Identifier of this entity. |
 
+### PolicyInfo {#PolicyInfo}
+
+```ts
+type PolicyInfo = {
+  policy: string;
+  height: number;
+};
+```
+
+Spend policy an address registered with its first signed spend.
+
+| Name | Type | Description |
+| --- | --- | --- |
+| policy | string | Encoded spend policy as hexadecimal text. |
+| height | number | Ledger height of the block that registered the policy. |
+
 ### ContractReceipt {#ContractReceipt}
 
 `interface ContractReceipt`
@@ -2222,6 +2254,18 @@ Lists unspent outputs for an address.
 **Parameters** address: Address accepted by the node RPC.
 
 **Returns** Spendable outputs with amounts in decimal-string atoms; unsettled rewards are not included.
+
+#### NodeRpc.getPolicy {#NodeRpc.getPolicy}
+
+```ts
+getPolicy(address: string): Promise<PolicyInfo | null>;
+```
+
+Reads the spend policy an address registered on the best chain; later spends from it can use reference witnesses.
+
+**Parameters** address: Address accepted by the node RPC.
+
+**Returns** The registered policy and its ledger height, or null if the address has not spent yet.
 
 #### NodeRpc.getAddressTxs {#NodeRpc.getAddressTxs}
 
@@ -4506,7 +4550,7 @@ function deriveSigner(
 
 Import from `@bombyx/sdk/signing`
 
-Derives an ML-DSA-87 signer for one wallet address.
+Derives an ML-DSA-65 signer for one wallet address.
 
 **Parameters** seed: The 64-byte seed returned by `recover`.\
 net: Address network class.\
@@ -4525,7 +4569,7 @@ index: Unsigned 32-bit address index within the account, defaulting to zero.
 | close | () => void | Erases the secret key and disables further signing. |
 | signMessage | (network: string, origin: string, text: string) => { policy: string; signature: string; } | Signs a message bound to the full chain name and web origin. |
 | signMessage.policy | string | Signer's single-key spending policy as hexadecimal text. |
-| signMessage.signature | string | ML-DSA-87 signature as hexadecimal text. |
+| signMessage.signature | string | ML-DSA-65 signature as hexadecimal text. |
 | signPayment | (network: string, prepared: Prepared, intent: PaymentIntent & { maxFee: bigint; }) => Prepared | Checks the payment intent, change address, and fee limit before signing the funding inputs. |
 | signCall | (network: string, prepared: Prepared, intent: CallIntent & { maxFee: bigint; }) => Prepared | Signs every funding input of a prepared contract call after `checkCall` confirms it matches the intent. Change may only return to this signer. A fee above `intent.maxFee` is rejected. |
 
@@ -5076,7 +5120,7 @@ Small integers use numbers, optional values use `null`, and struct fields are en
 | Name | Type | Description |
 | --- | --- | --- |
 | readonly bytes | number | Maximum byte-string length, encoded with a four-byte length prefix. |
-| readonly kind? | "policy" \| "sig" | Optional validation of a single-key policy or ML-DSA-87 signature encoding. |
+| readonly kind? | "policy" \| "sig" | Optional validation of a single-key policy or ML-DSA-65 signature encoding. |
 | readonly enum | readonly string[] | Variant names in their one-byte discriminator order. |
 | readonly opt | Spec | Schema for the value following a presence flag; absent values use null. |
 | readonly list | Spec | Schema for each element of a length-prefixed list. |
@@ -5212,13 +5256,13 @@ Encoding schema for an atom-denominated output value and its spending lock.
 ```ts
 const AUTH: Spec = {
   struct: [
-    ["policy", { bytes: 2594, kind: "policy" }],
-    ["signature", { bytes: 4627, kind: "sig" }]
+    ["policy", { bytes: 1954, kind: "policy" }],
+    ["signature", { bytes: 3309, kind: "sig" }]
   ]
 };
 ```
 
-Encoding schema for a single-key authorization policy and ML-DSA-87 signature.
+Encoding schema for a single-key authorization policy and ML-DSA-65 signature.
 
 ### TX {#TX}
 

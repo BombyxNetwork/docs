@@ -18,7 +18,7 @@ pub fn whoami(ctx: &Ctx) -> Result {
 | [`height()`, `mining_height()`, `time()`](#block) | The current block |
 | [`pda(&program, seeds)`](#pda) | A program-derived address |
 | [`sha384(domain, data)`](#sha384) | A 48-byte `Hash` |
-| [`verify_mldsa(&pk, &msg, &sig)`](#verify_mldsa) | Whether an ML-DSA-87 signature is valid |
+| [`verify_mldsa(&pk, &msg, &sig)`](#verify_mldsa) | Whether an ML-DSA-65 signature is valid |
 | [`set_return(data)`, `return_data(&mut buf)`](#return-data) | Data passed back to the caller |
 | [`emit(topic, parts)`, `log(msg)`](#events-and-logs) | Events and logs |
 | [`invoke(...)`](cross-program-calls.md) | A call into another program |
@@ -104,13 +104,13 @@ SHA-384 with a domain: `H(CONTRACT_HASH, len(domain) ‖ domain ‖ data)`. The 
 ## `verify_mldsa`
 
 ```text
-verify_mldsa(&self, pk: &[u8; 2592], msg: &Hash, sig: &[u8; 4627]) -> bool
+verify_mldsa(&self, pk: &[u8; 1952], msg: &Hash, sig: &[u8; 3309]) -> bool
 ```
 
-Checks an ML-DSA-87 signature over `H(CONTRACT_SIG, program ID ‖ msg)`. The program ID is part of the signed message, so a signature made for one program, or for a transaction, is never accepted by another. Both fit in instruction arguments:
+Checks an ML-DSA-65 signature over `H(CONTRACT_SIG, program ID ‖ msg)`. The program ID is part of the signed message, so a signature made for one program, or for a transaction, is never accepted by another. Both fit in instruction arguments:
 
 ```rust
-pub fn check(ctx: &Ctx, key: [u8; 2592], msg: Hash, sig: [u8; 4627]) -> Result {
+pub fn check(ctx: &Ctx, key: [u8; 1952], msg: Hash, sig: [u8; 3309]) -> Result {
     require!(ctx.verify_mldsa(&key, &msg, &sig), NoteError::BadSignature);
     Ok(())
 }

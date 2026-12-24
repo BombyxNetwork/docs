@@ -33,7 +33,7 @@ Address prefix for each network class: `bx`, `tbx`, and `dbx`.
 ### POLICY_LEN {#POLICY_LEN}
 
 ```python
-POLICY_LEN: int = 2594
+POLICY_LEN: int = 1954
 ```
 
 Single-key spending policy length in bytes, including its prefix.
@@ -41,7 +41,7 @@ Single-key spending policy length in bytes, including its prefix.
 ### SIG_LEN {#SIG_LEN}
 
 ```python
-SIG_LEN: int = 4627
+SIG_LEN: int = 3309
 ```
 
 Signature length in bytes.
@@ -443,7 +443,7 @@ Encode a single-key policy and signature as an order authorization.
 
 **Parameters**
 
-- `a`: Mapping containing only `policy` and `signature` as lowercase hex; the policy is 2 594 bytes starting with 0101 and the signature is 4 627 bytes.
+- `a`: Mapping containing only `policy` and `signature` as lowercase hex; the policy is 1 954 bytes starting with 0103 and the signature is 3 309 bytes.
 
 **Returns** Length-prefixed policy bytes followed by length-prefixed signature bytes.
 
@@ -479,7 +479,7 @@ Derive the address hash of an authorization's single-key policy.
 
 **Parameters**
 
-- `a`: Authorization mapping containing a 2 594-byte lowercase hex policy; the signature is not examined.
+- `a`: Authorization mapping containing a 1 954-byte lowercase hex policy; the signature is not examined.
 
 **Returns** The signer's 32-byte address hash as lowercase hexadecimal.
 
@@ -1427,6 +1427,29 @@ List unspent payment outputs for an address.
 - `address`: Network Bech32m address or 64 hexadecimal digits.
 
 **Returns** Spendable output dictionaries with decimal atom amounts and mining heights; unsettled rewards are not included (see `getseat`).
+
+**Throws**
+
+- `RpcError`: The node rejects the request or returns a malformed RPC response.
+- `ApiError`: The HTTP request is rejected.
+- `OSError`: The connection fails or times out.
+- `ValueError`: The response is not valid JSON.
+
+#### NodeRpc.getpolicy {#NodeRpc.getpolicy}
+
+```python
+def getpolicy(address: str) -> dict | None
+```
+
+Read the spend policy an address registered on the best chain.
+
+Later spends from a registered address can use reference witnesses.
+
+**Parameters**
+
+- `address`: Network Bech32m address or 64 hexadecimal digits.
+
+**Returns** `{"policy": hex, "height": int}`, or None if the address has not spent yet.
 
 **Throws**
 
@@ -3816,7 +3839,7 @@ Schema for an amount in atoms and its output lock.
 ```python
 AUTH: tuple[str, tuple[tuple[str, object], ...]] = (
     ('struct',
-     (('policy', ('bytes', 2594, 'policy')), ('signature', ('bytes', 4627, 'sig'))))
+     (('policy', ('bytes', 1954, 'policy')), ('signature', ('bytes', 3309, 'sig'))))
 )
 ```
 

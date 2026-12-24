@@ -18,7 +18,7 @@ pub fn whoami(ctx: &Ctx) -> Result {
 | [`height()`、`mining_height()`、`time()`](#区块) | 当前区块 |
 | [`pda(&program, seeds)`](#pda) | 程序派生地址 |
 | [`sha384(domain, data)`](#sha384) | 48 字节的 `Hash` |
-| [`verify_mldsa(&pk, &msg, &sig)`](#verify_mldsa) | ML-DSA-87 签名是否有效 |
+| [`verify_mldsa(&pk, &msg, &sig)`](#verify_mldsa) | ML-DSA-65 签名是否有效 |
 | [`set_return(data)`、`return_data(&mut buf)`](#返回数据) | 传回给调用方的数据 |
 | [`emit(topic, parts)`、`log(msg)`](#事件与日志) | 事件与日志 |
 | [`invoke(...)`](cross-program-calls.md) | 调用另一个程序 |
@@ -104,13 +104,13 @@ digest: ctx.sha384(b"note", &title),
 ## `verify_mldsa`
 
 ```text
-verify_mldsa(&self, pk: &[u8; 2592], msg: &Hash, sig: &[u8; 4627]) -> bool
+verify_mldsa(&self, pk: &[u8; 1952], msg: &Hash, sig: &[u8; 3309]) -> bool
 ```
 
-校验对 `H(CONTRACT_SIG, 程序 ID ‖ msg)` 的 ML-DSA-87 签名。程序 ID 是被签消息的一部分，所以为某个程序或某笔交易做的签名，永远不会被另一个程序接受。公钥和签名都可以直接作为指令参数：
+校验对 `H(CONTRACT_SIG, 程序 ID ‖ msg)` 的 ML-DSA-65 签名。程序 ID 是被签消息的一部分，所以为某个程序或某笔交易做的签名，永远不会被另一个程序接受。公钥和签名都可以直接作为指令参数：
 
 ```rust
-pub fn check(ctx: &Ctx, key: [u8; 2592], msg: Hash, sig: [u8; 4627]) -> Result {
+pub fn check(ctx: &Ctx, key: [u8; 1952], msg: Hash, sig: [u8; 3309]) -> Result {
     require!(ctx.verify_mldsa(&key, &msg, &sig), NoteError::BadSignature);
     Ok(())
 }

@@ -45,10 +45,10 @@
 
 | 角色 | 地址 |
 |---|---|
-| 矿池 | `dbx1qpj7j8wkvfzjl5me7qynue8ftv3g2y7jsjauudfucq5gg3qhggu9sf22mx3` |
-| 网关 | `dbx1qj8s9st03zxz9d6jln5gvahr7z9vg7wvnc8c7lg2nlatex046pxpqnyaxkx` |
-| 服务商 | `dbx1qrcv6gcjqjcjkemdlthsgkt7mrv9c5h9hplkhkqkuw4kqgyvsdprsdja65x` |
-| 仲裁人 | `dbx1qmnpdw9cn945a20uwx02jaard73kqx3t8auyg4wxtmxshxd3szaysqjqm9d` |
+| 矿池 | `dbx1q5ack3r97zecp6vuejehc7f8sadyx7yq2egc563wmasg9gaz5780qxcf2gr` |
+| 网关 | `dbx1qr9dj9eu769y46dvq5cafl9pej355a7ryjmhw8rwehhfnjt3f27nq30h0zy` |
+| 服务商 | `dbx1qljuxfd550anwe0gyxsg8kknt8q6zy6n87u6rjv8ftg2qujx4yyrqgxn4ms` |
+| 仲裁人 | `dbx1qsdgp8krgx673vz0u2tgvmsshfxjxxcandwqqd78nejn5q5gacywquzck2n` |
 
 [官方模型](models.md)为 `qwen3.5-2b` 和 `qwen3.5-4b`，其 `manifest` ID 见网关模型目录。在同一主机上，`/v1/models/{manifest}/manifest` 给出每千个输入或输出 token 的价格（单位为 atom），`/v1/models/{manifest}/tokenizer` 提供分词器。
 
@@ -58,6 +58,6 @@
 
 | 类别 | 方法 | 请求体上限 | 每分钟请求数 |
 |---|---|---|---|
-| 读取 | `getinfo`, `getblockhash`, `getblock`, `getblockheader`, `getseat`, `getsettlement`, `gettx`, `txstatus`, `getutxos`, `getaddresstxs`, `addressesused`, `estimatefee`, `getmempool`, `getmempooltx`, `getorder`, `getordersof`, `getaccount`, `getreceipts`, `validateaddress` | 32 KiB | 合计 120 |
+| 读取 | `getinfo`, `getblockhash`, `getblock`, `getblockheader`, `getseat`, `getsettlement`, `gettx`, `txstatus`, `getutxos`, `getpolicy`, `getaddresstxs`, `addressesused`, `estimatefee`, `getmempool`, `getmempooltx`, `getorder`, `getordersof`, `getaccount`, `getreceipts`, `validateaddress` | 32 KiB | 合计 120 |
 | 模拟 | `simulatecall` | 64 KiB | 10 |
 | 交易 | `sendrawtx`, `testtx` | 约 2 MiB | 合计 10 |

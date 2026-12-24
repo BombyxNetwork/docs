@@ -19,7 +19,7 @@
 | | `acc.withdraw(&address, atoms)` | 把 BOMX 付给钱包地址 |
 | 地址 | `ctx.pda(&program, seeds)` | 程序派生地址 |
 | 密码学 | `ctx.sha384(domain, data)` | 48 字节哈希 |
-| | `ctx.verify_mldsa(&pk, &msg, &sig)` | ML-DSA-87 签名是否有效 |
+| | `ctx.verify_mldsa(&pk, &msg, &sig)` | ML-DSA-65 签名是否有效 |
 | 其他程序 | `ctx.invoke(program, accounts, data, pda_signers)` | 调用另一个程序，并替本程序的 PDA 签名 |
 | | `ctx.set_return(data)`、`ctx.return_data(&mut buf)` | 向调用方返回数据；读取被调程序的返回数据 |
 | 输出 | `emit!(ctx, Event { … })` | 客户端可按名字解码的事件 |
@@ -53,7 +53,7 @@
 |---|---|---|
 | 随机数、区块哈希 | 矿工可以操纵 | 提交-揭示：用户先提交秘密的 `sha384`，之后再揭示 |
 | 其他哈希（SHA-256、Keccak） | 全链统一用 SHA-384 | `sha384`。链下按同样的带域构造计算 |
-| ECDSA、Ed25519 签名 | 只接受后量子签名 | ML-DSA-87 密钥 |
+| ECDSA、Ed25519 签名 | 只接受后量子签名 | ML-DSA-65 密钥 |
 | 浮点数 | 每个节点的结果必须完全一致 | 用最小单位的整数，配合 `checked_*` 运算 |
 | 字符串、动态数组 | 账户布局固定 | `Bytes<N>`、`[u8; N]`，或调整账户大小后用 `Reader` 读取 |
 | 钱包余额 | 钱包持有的是输出，不是账户 | 让用户存入某个账户 |

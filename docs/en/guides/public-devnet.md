@@ -45,10 +45,10 @@ The indexer also serves [chain statistics](https://explorer-api.devnet.bombyx.ne
 
 | Role | Address |
 |---|---|
-| Pool | `dbx1qpj7j8wkvfzjl5me7qynue8ftv3g2y7jsjauudfucq5gg3qhggu9sf22mx3` |
-| Gateway | `dbx1qj8s9st03zxz9d6jln5gvahr7z9vg7wvnc8c7lg2nlatex046pxpqnyaxkx` |
-| Provider | `dbx1qrcv6gcjqjcjkemdlthsgkt7mrv9c5h9hplkhkqkuw4kqgyvsdprsdja65x` |
-| Arbitrator | `dbx1qmnpdw9cn945a20uwx02jaard73kqx3t8auyg4wxtmxshxd3szaysqjqm9d` |
+| Pool | `dbx1q5ack3r97zecp6vuejehc7f8sadyx7yq2egc563wmasg9gaz5780qxcf2gr` |
+| Gateway | `dbx1qr9dj9eu769y46dvq5cafl9pej355a7ryjmhw8rwehhfnjt3f27nq30h0zy` |
+| Provider | `dbx1qljuxfd550anwe0gyxsg8kknt8q6zy6n87u6rjv8ftg2qujx4yyrqgxn4ms` |
+| Arbitrator | `dbx1qsdgp8krgx673vz0u2tgvmsshfxjxxcandwqqd78nejn5q5gacywquzck2n` |
 
 The [official models](models.md) are `qwen3.5-2b` and `qwen3.5-4b`. Their `manifest` IDs are in the gateway catalog. On the same host, `/v1/models/{manifest}/manifest` gives prices in atoms per 1,000 input or output tokens and `/v1/models/{manifest}/tokenizer` serves the tokenizer.
 
@@ -58,6 +58,6 @@ One JSON-RPC 2.0 request per HTTPS POST to `/`. No batches or WebSocket. Limits 
 
 | Class | Methods | Body limit | Requests per minute |
 |---|---|---|---|
-| Read | `getinfo`, `getblockhash`, `getblock`, `getblockheader`, `getseat`, `getsettlement`, `gettx`, `txstatus`, `getutxos`, `getaddresstxs`, `addressesused`, `estimatefee`, `getmempool`, `getmempooltx`, `getorder`, `getordersof`, `getaccount`, `getreceipts`, `validateaddress` | 32 KiB | 120 shared |
+| Read | `getinfo`, `getblockhash`, `getblock`, `getblockheader`, `getseat`, `getsettlement`, `gettx`, `txstatus`, `getutxos`, `getpolicy`, `getaddresstxs`, `addressesused`, `estimatefee`, `getmempool`, `getmempooltx`, `getorder`, `getordersof`, `getaccount`, `getreceipts`, `validateaddress` | 32 KiB | 120 shared |
 | Simulation | `simulatecall` | 64 KiB | 10 |
 | Transaction | `sendrawtx`, `testtx` | About 2 MiB | 10 shared |

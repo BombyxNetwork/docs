@@ -212,7 +212,7 @@ bombyxd node-send "${RPC[@]}" --key miner --to "$RECIPIENT" --amount 1.5
 
 ```
 txid 2bf49635bccf3ac0a25fc63437e3598f4ae0485a2780e07215ba9a7399cf99791cbcba43efd5685a147901fc928b1892
-fee 0.00014734 BOMX size 7367
+fee 0.00010818 BOMX size 5409
 ```
 
 `--amount` 以 BOMX 为单位，最多 8 位小数。手续费默认为每交易字节 2 atom；设置 `--fee <atoms>` 可以修改。

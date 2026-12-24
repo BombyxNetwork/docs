@@ -37,29 +37,37 @@ const HRP: Record<Network, string> = { main: "bx", test: "tbx", dev: "dbx" };
 
 网络的 Bech32m 人类可读前缀，分别为 `bx`、`tbx` 和 `dbx`。
 
+### ALG_ML_DSA_65 {#ALG_ML_DSA_65}
+
+```ts
+const ALG_ML_DSA_65 = 3;
+```
+
+ML-DSA-65 的策略算法号为 3。
+
 ### PUBKEY_LEN {#PUBKEY_LEN}
 
 ```ts
-const PUBKEY_LEN = 2592;
+const PUBKEY_LEN = 1952;
 ```
 
-ML-DSA-87 公钥长度为 2,592 字节。
+ML-DSA-65 公钥长度为 1,952 字节。
 
 ### POLICY_LEN {#POLICY_LEN}
 
 ```ts
-const POLICY_LEN = 2594;
+const POLICY_LEN = 1954;
 ```
 
-单密钥策略共 2,594 字节，包含两字节前缀 `01 01`。
+单密钥策略共 1,954 字节，包含两字节前缀 `01 03`。
 
 ### SIG_LEN {#SIG_LEN}
 
 ```ts
-const SIG_LEN = 4627;
+const SIG_LEN = 3309;
 ```
 
-ML-DSA-87 签名长度为 4,627 字节。
+ML-DSA-65 签名长度为 3,309 字节。
 
 ### chainId {#chainId}
 
@@ -93,9 +101,9 @@ function networkOf(name: string): Network;
 function checkPolicy(policy: Uint8Array, what?: string): void;
 ```
 
-检查单密钥策略的字节数和 `01 01` 前缀，格式错误时抛出异常。
+检查单密钥策略的字节数和 `01 03` 前缀，格式错误时抛出异常。
 
-**参数** policy: 前缀 `01 01` 加 2,592 字节的 ML-DSA-87 公钥。\
+**参数** policy: 前缀 `01 03` 加 1,952 字节的 ML-DSA-65 公钥。\
 what: 校验错误中的标签，默认为 `policy`。
 
 **返回值** 编码正确时无返回值。
@@ -113,7 +121,7 @@ const MAX_KEYS = 7;
 ### MAX_POLICY_LEN {#MAX_POLICY_LEN}
 
 ```ts
-const MAX_POLICY_LEN = 18148;
+const MAX_POLICY_LEN = 13668;
 ```
 
 支付策略编码允许的最大字节数。
@@ -240,18 +248,25 @@ type Input = Prev & ({
     key_index: number;
     signature: string;
   }[];
+} | {
+  sigs: {
+    key_index: number;
+    signature: string;
+  }[];
 });
 ```
 
-花费已有输出的输入，含支付策略以及单个签名或按公钥索引递增排列的门限签名。
+花费已有输出的输入，见证为单钥、门限或引用形式（小写十六进制）。门限见证恰含 `m` 个签名，`key_index` 从零开始严格递增。引用见证不带 `policy`：花费地址已在更早的签名花费中登记策略，链从登记处解析。
 
 | 名称 | 类型 | 说明 |
 | --- | --- | --- |
 | policy | string | 小写十六进制支付策略。 |
-| signature | string | 小写十六进制 ML-DSA-87 签名。 |
+| signature | string | 小写十六进制 ML-DSA-65 签名。 |
 | sigs | object[] | 按密钥索引递增排列的签名，数量须等于策略门限。 |
 | sigs.key_index | number | 公钥在门限策略中从零开始的索引。 |
-| sigs.signature | string | 小写十六进制 ML-DSA-87 签名。 |
+| sigs.signature | string | 小写十六进制 ML-DSA-65 签名。 |
+| sigs | object[] | 按已登记策略核验的 1–7 个签名；单钥策略只带一个，`key_index` 为 0。 |
+| sigs.key_index | number | 公钥在已登记策略中从零开始的索引。 |
 
 ### Auth {#Auth}
 
@@ -262,7 +277,7 @@ type Input = Prev & ({
 | 名称 | 类型 | 说明 |
 | --- | --- | --- |
 | policy | string | 含两字节前缀的小写十六进制单密钥策略。 |
-| signature | string | 小写十六进制 ML-DSA-87 签名。 |
+| signature | string | 小写十六进制 ML-DSA-65 签名。 |
 
 ### Terms {#Terms}
 
@@ -756,7 +771,7 @@ const encodeAuth: (a: Auth) => Uint8Array;
 
 编码由支付策略和签名组成的单密钥授权。
 
-**参数** a: 小写十六进制的策略和 ML-DSA-87 签名。
+**参数** a: 小写十六进制的策略和 ML-DSA-65 签名。
 
 **返回值** 二进制授权数据。
 
@@ -853,7 +868,7 @@ order: 预期的 AI 服务订单 ID。\
 kind: 预期授权用途。\
 fields: 预期的规范字段，金额为十进制原子数。
 
-**返回值** 供 ML-DSA-87 实现验证的 48 字节摘要。
+**返回值** 供 ML-DSA-65 实现验证的 48 字节摘要。
 
 **异常** 抛出 `BombyxError`。请求或签名人不符时错误码为 `mismatch`，策略或消息字段无效时返回对应校验错误码。
 
@@ -1866,6 +1881,22 @@ type AccountInfo = AccountState & {
 | --- | --- | --- |
 | id | Hex32 | 实体标识符。 |
 
+### PolicyInfo {#PolicyInfo}
+
+```ts
+type PolicyInfo = {
+  policy: string;
+  height: number;
+};
+```
+
+地址首次签名花费时登记的花费策略。
+
+| 名称 | 类型 | 说明 |
+| --- | --- | --- |
+| policy | string | 编码后的花费策略，十六进制文本。 |
+| height | number | 登记该策略的区块所在账本高度。 |
+
 ### ContractReceipt {#ContractReceipt}
 
 `interface ContractReceipt`
@@ -2185,6 +2216,18 @@ getUtxos(address: string): Promise<Utxo[]>;
 **参数** address: 节点 RPC 接受的地址。
 
 **返回值** 可花费输出，金额为十进制原子数字符串，不含未结算奖励。
+
+#### NodeRpc.getPolicy {#NodeRpc.getPolicy}
+
+```ts
+getPolicy(address: string): Promise<PolicyInfo | null>;
+```
+
+读取地址在最佳链上登记的花费策略；登记后的花费可用引用见证。
+
+**参数** address: 节点 RPC 接受的地址。
+
+**返回值** 已登记的策略及其账本高度，地址尚未花费过时为 `null`。
 
 #### NodeRpc.getAddressTxs {#NodeRpc.getAddressTxs}
 
@@ -4455,7 +4498,7 @@ function deriveSigner(
 
 导入自 `@bombyx/sdk/signing`
 
-为单个钱包地址派生 ML-DSA-87 签名器。
+为单个钱包地址派生 ML-DSA-65 签名器。
 
 **参数** seed: `recover` 返回的 64 字节种子。\
 net: 地址网络类别。\
@@ -4474,7 +4517,7 @@ index: 账户内的 32 位无符号地址索引，默认为零。
 | close | () => void | 清除私钥并停止签名。 |
 | signMessage | (network: string, origin: string, text: string) => { policy: string; signature: string; } | 为绑定完整链名和网站来源的消息签名。 |
 | signMessage.policy | string | 签名者单密钥花费策略的十六进制表示。 |
-| signMessage.signature | string | ML-DSA-87 签名的十六进制表示。 |
+| signMessage.signature | string | ML-DSA-65 签名的十六进制表示。 |
 | signPayment | (network: string, prepared: Prepared, intent: PaymentIntent & { maxFee: bigint; }) => Prepared | 核对付款意图、找零地址和手续费上限后，为出资输入签名。 |
 | signCall | (network: string, prepared: Prepared, intent: CallIntent & { maxFee: bigint; }) => Prepared | 核对合约调用意图后，为每个出资输入签名。找零只能退回本地址，手续费不得超过 `intent.maxFee`。 |
 
@@ -5021,7 +5064,7 @@ type Spec = "hash" | "id" | "u8" | "u16" | "u32" | "u64" | "amt" | "bool" | {
 | 名称 | 类型 | 说明 |
 | --- | --- | --- |
 | readonly bytes | number | 字节串长度上限，编码时带四字节长度前缀。 |
-| readonly kind? | "policy" \| "sig" | 可选的单密钥策略或 ML-DSA-87 签名编码校验。 |
+| readonly kind? | "policy" \| "sig" | 可选的单密钥策略或 ML-DSA-65 签名编码校验。 |
 | readonly enum | readonly string[] | 按单字节标识顺序排列的变体名。 |
 | readonly opt | Spec | 存在标志之后的值的编码规则，缺失时用 `null`。 |
 | readonly list | Spec | 带长度前缀的列表中各元素的编码规则。 |
@@ -5157,8 +5200,8 @@ const OUTPUT: Spec = {
 ```ts
 const AUTH: Spec = {
   struct: [
-    ["policy", { bytes: 2594, kind: "policy" }],
-    ["signature", { bytes: 4627, kind: "sig" }]
+    ["policy", { bytes: 1954, kind: "policy" }],
+    ["signature", { bytes: 3309, kind: "sig" }]
   ]
 };
 ```

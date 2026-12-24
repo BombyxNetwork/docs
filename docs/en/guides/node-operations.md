@@ -212,7 +212,7 @@ bombyxd node-send "${RPC[@]}" --key miner --to "$RECIPIENT" --amount 1.5
 
 ```
 txid 2bf49635bccf3ac0a25fc63437e3598f4ae0485a2780e07215ba9a7399cf99791cbcba43efd5685a147901fc928b1892
-fee 0.00014734 BOMX size 7367
+fee 0.00010818 BOMX size 5409
 ```
 
 `--amount` is in BOMX with up to 8 decimal places. The fee defaults to 2 atoms per transaction byte; set `--fee <atoms>` to change it.

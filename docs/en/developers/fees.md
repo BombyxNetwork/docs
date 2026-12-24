@@ -20,13 +20,13 @@ Measured on the public devnet at the minimum prices, with the counter from [Your
 
 | Transaction | Gas used | Fee after refund | Storage deposit |
 |---|---|---|---|
-| BOMX transfer | — | 14,734 atoms (0.00015 BOMX) | — |
-| Deploy the program (3,739 bytes on chain) | — | 405,450 atoms | 4,572,000 atoms (0.046 BOMX) |
-| Register its IDL | 144,959 | 161,105 atoms (0.0016 BOMX) | 617,000 atoms (0.0062 BOMX) |
-| `init`, creating a 40-byte account | 333,409 | 348,321 atoms (0.0035 BOMX) | 440,000 atoms (0.0044 BOMX) |
-| `bump` | 332,003 | 346,849 atoms (0.0035 BOMX) | — |
+| BOMX transfer | — | 10,818 atoms (0.00011 BOMX) | — |
+| Deploy the program (3,739 bytes on chain) | — | 401,534 atoms | 4,572,000 atoms (0.046 BOMX) |
+| Register its IDL | 144,959 | 157,189 atoms (0.0016 BOMX) | 617,000 atoms (0.0062 BOMX) |
+| `init`, creating a 40-byte account | 333,409 | 344,405 atoms (0.0034 BOMX) | 440,000 atoms (0.0044 BOMX) |
+| `bump` | 332,003 | 342,933 atoms (0.0034 BOMX) | — |
 
-About 15,000 atoms of each fee pay for the transaction's bytes, mostly the post-quantum signature and public key. The storage deposit is not a fee: it stays in the account and returns when the account is closed. See [Storage deposit](accounts.md#storage-deposit).
+About 11,000 atoms of each fee pay for the transaction's bytes, mostly the post-quantum signature and public key. The storage deposit is not a fee: it stays in the account and returns when the account is closed. See [Storage deposit](accounts.md#storage-deposit).
 
 ## What uses gas
 

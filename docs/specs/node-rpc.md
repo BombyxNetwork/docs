@@ -69,6 +69,7 @@ HTTP 层：204（整个请求都是通知时，无正文）、400（请求正文
 | `gettx` | `txid` | `{hex, height, mining_height, block, index, final}`（最佳链，交易索引）或 `null`；`index` 为块内序号（先挖矿块 coinbase，后交易）；交易池中的用 `getmempooltx` |
 | `txstatus` | `txid`, `hex`? | `{status:"mempool"}` / `{status:"confirmed", height, final, block}` / `{status:"missing"}` / `{status:"conflicted"}`。不给 `hex` 时只能区分前两者与 `"unknown"`；给出时按输入是否仍未花费区分 missing 与 conflicted |
 | `getutxos` | `address` | `[{txid, index, amount, mining_height, coinbase}]`：该地址的 Pay 输出（交易池已花费的不列出），全部可花费；`coinbase` 为席位结算发放的奖励或手续费，待结算的奖励用 `getseat` 查 |
+| `getpolicy` | `address` | `{policy, height}` 或 `null`：该地址首次签名花费时在最优链上登记的花费策略（`policy` 为策略编码的 hex，`height` 为登记所在的账本高度）。已登记地址用引用见证花费 |
 | `getaddresstxs` | `address`, `before`?, `limit`=50 | `{txs:[{txid, height, index}], next}`：最佳链上收到或花费过该地址 Pay 输出（含合约追加输出）的交易，从新到旧；`index` 为块内序号。`limit` ∈ [1, 100]；`before` 为上一页的 `next`（游标 `"<高度>:<序号>"`，只取严格更早的）；本页满 `limit` 条时 `next` 为最后一条的游标，否则 `null`。不含创世块与交易池 |
 | `addressesused` | `addresses` | `[bool]`：与输入同序，各地址是否在最佳链上收到或花费过 Pay 输出（钱包缺口扫描用；花光的地址仍为 `true`）。1–256 个地址 |
 | `sendrawtx` | `hex` | txid |

@@ -25,7 +25,7 @@ The provider's inference also produces candidate mining work. A **pool** collect
 - **Service payments and block rewards are separate.** Customer payments never create new coins, and a block reward never depends on whether a customer was satisfied.
 - **A customer cannot invalidate a block, and a missed block cannot make a service free.** Payment for a batch follows the order's rules, whether or not that computation found a block.
 - **Arbitrators control only their own orders.** An arbitrator can decide a disputed batch and the bond pledged for that order. It cannot touch any other balance, the block reward, or consensus.
-- **Post-quantum only.** Every signature uses ML-DSA-87, every identifier is a SHA-2 hash, and there is no elliptic-curve fallback path.
+- **Post-quantum only.** Every signature uses ML-DSA-65, every identifier is a SHA-2 hash, and there is no elliptic-curve fallback path.
 - **AI output is not a truth guarantee.** The network can prove that the agreed computation was paid for and delivered; it does not claim that a model's answer is correct.
 
 ## The network at a glance
@@ -37,7 +37,7 @@ The provider's inference also produces candidate mining work. A **pool** collect
 | Difficulty adjustment | ASERT, recalculated every mining block, 1-hour half-life |
 | Maximum mining block size | 4 MiB, including the work certificate |
 | Work certificate | Hash-based zero-knowledge proof (STARK/FRI family) of a matrix multiplication |
-| Signatures | ML-DSA-87 (FIPS 204) |
+| Signatures | ML-DSA-65 (FIPS 204) |
 | Addresses, program IDs, and account IDs | SHA-256, 32 bytes, separated by purpose |
 | Transaction, block, and order IDs | SHA-384, 48 bytes, separated by purpose |
 | Address format | Bech32m: `dbx1…` devnet, `tbx1…` testnet, `bx1…` main network |

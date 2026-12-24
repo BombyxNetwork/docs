@@ -419,8 +419,8 @@ curl -fsS "https://$INDEXER/api/tx/3aebc18ef60a6e731af9791d3de3f0101778835a207a5
 ```json
 {
   "block_id": "566e3f4d2388b2ad88a7ba8d6fcf12b08ed79246422d297ed98e0318d5990b67f48130f96042b5869b7995123b0218bc",
-  "fee_atoms": "14734",
-  "fee_bomx": "0.00014734",
+  "fee_atoms": "10818",
+  "fee_bomx": "0.00010818",
   "final": true,
   "height": 1023,
   "index": 9,
@@ -449,11 +449,11 @@ curl -fsS "https://$INDEXER/api/tx/3aebc18ef60a6e731af9791d3de3f0101778835a207a5
       "appended": false,
       "index": 1,
       "lock": "pay",
-      "value_atoms": "1745719871",
-      "value_bomx": "17.45719871"
+      "value_atoms": "1745723787",
+      "value_bomx": "17.45723787"
     }
   ],
-  "size": 7367,
+  "size": 5409,
   "timestamp": 1797135568,
   "txid": "3aebc18ef60a6e731af9791d3de3f0101778835a207a5f6f3dd2a5bdd6bfde26dfa5561ec6d50bb793e22d963bd50bff"
 }
@@ -743,10 +743,10 @@ curl 'https://explorer-api.devnet.bombyx.network/api/transactions?address=dbx1q3
   "transactions": [
     {
       "block_id": "566e3f4d2388b2ad88a7ba8d6fcf12b08ed79246422d297ed98e0318d5990b67f48130f96042b5869b7995123b0218bc",
-      "delta_atoms": "-250014734",
-      "delta_bomx": "-2.50014734",
-      "fee_atoms": "14734",
-      "fee_bomx": "0.00014734",
+      "delta_atoms": "-250010818",
+      "delta_bomx": "-2.50010818",
+      "fee_atoms": "10818",
+      "fee_bomx": "0.00010818",
       "final": true,
       "height": 1023,
       "index": 9,
@@ -775,11 +775,11 @@ curl 'https://explorer-api.devnet.bombyx.network/api/transactions?address=dbx1q3
           "appended": false,
           "index": 1,
           "lock": "pay",
-          "value_atoms": "1745719871",
-          "value_bomx": "17.45719871"
+          "value_atoms": "1745723787",
+          "value_bomx": "17.45723787"
         }
       ],
-      "size": 7367,
+      "size": 5409,
       "timestamp": 1797135568,
       "txid": "3aebc18ef60a6e731af9791d3de3f0101778835a207a5f6f3dd2a5bdd6bfde26dfa5561ec6d50bb793e22d963bd50bff"
     }
@@ -944,9 +944,9 @@ curl 'https://explorer-api.devnet.bombyx.network/api/mempool?limit=5'
 ```json
 [
   {
-    "fee_atoms": "14734",
-    "fee_bomx": "0.00014734",
-    "size": 7367,
+    "fee_atoms": "10818",
+    "fee_bomx": "0.00010818",
+    "size": 5409,
     "txid": "7554a957a372d21a7597a5ca385b16e48d82bb3ef64ac77a123109b217091c07787a68791ed6d74bdabfd62200e8ca10"
   }
 ]

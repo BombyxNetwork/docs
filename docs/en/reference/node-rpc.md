@@ -76,7 +76,7 @@ curl -s --user "$(cat node.cookie)" -H 'content-type: application/json' \
     "peers": 0,
     "state_root": "534a82a8c81be27781c28b4218c1a8600b4e10cd35148aea7d7eaed04d6a517420d52b9245de46d123e2630d45f8949b",
     "tip": "89c89b7acefc811b2b2248c6228be42b71cfbf59264c01703c8ef3c58712812f876902516602aa9e053765a9610419e0",
-    "version": "0.4.2"
+    "version": "0.5.0"
   }
 }
 ```
@@ -256,7 +256,7 @@ Response:
     "peers": 0,
     "state_root": "534a82a8c81be27781c28b4218c1a8600b4e10cd35148aea7d7eaed04d6a517420d52b9245de46d123e2630d45f8949b",
     "tip": "89c89b7acefc811b2b2248c6228be42b71cfbf59264c01703c8ef3c58712812f876902516602aa9e053765a9610419e0",
-    "version": "0.4.2"
+    "version": "0.5.0"
   }
 }
 ```
@@ -1035,6 +1035,39 @@ Response:
     }
   ]
 }
+```
+
+### getpolicy
+
+Returns the spend policy an address registered on the best chain. An address registers its policy with its first signed spend; later spends reference it instead of repeating the public key, which makes them about 1.9 KB smaller. Wallets use this to size fees.
+
+**Parameters**
+
+| Name | Type | Required | Description |
+|---|---|---|---|
+| `address` | string (address) | Yes | Address to look up |
+
+**Result**
+
+`null` if the address has not registered a policy, otherwise:
+
+| Field | Type | Description |
+|---|---|---|
+| `policy` | string (hex) | Encoded spend policy |
+| `height` | number | Ledger height of the block that registered it |
+
+**Example**
+
+Request:
+
+```json
+{"jsonrpc": "2.0", "id": 1, "method": "getpolicy", "params": ["dbx1q8nwspmjnkjdduw7pyadwdsmlnjptceqp0as3nt28v23xqwxxy4nsx5zyss"]}
+```
+
+Response (`policy` shortened):
+
+```json
+{"id": 1, "jsonrpc": "2.0", "result": {"height": 1402, "policy": "0103a4f1…"}}
 ```
 
 ### getaddresstxs

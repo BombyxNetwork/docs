@@ -50,7 +50,7 @@
 
 **Mining block.** A block with a proof of useful work certificate, about every 120 seconds. It pays the block reward and gives its miner a committee seat.
 
-**ML-DSA.** The post-quantum signature scheme (FIPS 204) used for all keys. Bombyx uses ML-DSA-87.
+**ML-DSA.** The post-quantum signature scheme (FIPS 204) used for all keys. Bombyx uses ML-DSA-65.
 
 **ML-KEM.** The post-quantum key exchange (FIPS 203) used to encrypt connections between nodes and to services such as gateways and pools.
 
@@ -60,7 +60,7 @@
 
 **Plain share.** A pool share sent as the raw data of the winning computation instead of a certificate. The pool generates the certificate only if the share wins a block.
 
-**Policy.** The rule that decides who can spend from an address: one key, or *m* of *n* keys.
+**Policy.** The rule that decides who can spend from an address: one key, or *m* of *n* keys. The chain registers it with the address's first spend, and later spends reference it.
 
 **Pool.** A service that combines many miners' work and pays them by their share of it.
 

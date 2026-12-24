@@ -4,7 +4,7 @@ Build a small token: one mint, a holder account per owner, `mint_to` and `transf
 
 ## Prerequisites
 
-[Installation](../developers/installation.md): Reel v0.4.2, Rust and the `wasm32v1-none` target.
+[Installation](../developers/installation.md): Reel v0.5.0, Rust and the `wasm32v1-none` target.
 
 ## 1. Create the project
 

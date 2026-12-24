@@ -2,6 +2,9 @@
 
 | Release | `bombyx-contract`, `bombyx-contract-test`, `bombyx-reel`, `bombyxd` | `@bombyx/sdk`, `bombyx` (PyPI) |
 |---|---|---|
+| 0.5.0 | 0.5.0 | 0.5.0 |
+| 0.4.2 | 0.4.2 | 0.4.1 |
+| 0.4.1 | 0.4.1 | 0.4.1 |
 | 0.4.0 | 0.4.0 | 0.4.0 |
 | 0.3.2 | 0.3.2 | 0.3.2 |
 | 0.3.1 | 0.3.1 | 0.3.0 |
@@ -9,7 +12,55 @@
 | 0.2.0 | 0.2.0 | 0.2.0 |
 | 0.1.x | 0.1.1 | 0.1.0 |
 
-Instruction encoding, account data, events and error codes have not changed since 0.1. Contracts written for earlier releases build and run without changes.
+Instruction encoding, account data, events and error codes have not changed since 0.1. Contracts written for earlier releases build and run without changes, except those that verify ML-DSA signatures themselves (see 0.5.0).
+
+## 0.4 → 0.5.0
+
+Account keys move from ML-DSA-87 to ML-DSA-65, and an address's spending policy goes on chain only once. A typical transfer shrinks from 7,367 to 5,409 bytes, and to 3,457 bytes when the address has spent before.
+
+### Update
+
+```toml
+[dependencies]
+bombyx-contract = "0.5.0"
+
+[dev-dependencies]
+bombyx-contract-test = "0.5.0"
+```
+
+```bash
+cargo install bombyx-reel bombyxd
+npm install @bombyx/sdk@0.5.0
+pip install bombyx==0.5.0
+```
+
+0.5.0 nodes start a new devnet. Older nodes, SDKs and wallets cannot follow it, and programs must be deployed again. Update the [wallet extension](https://chromewebstore.google.com/detail/bombyx-wallet/bpaooofancemenbpfpoelajbpoffmgip) to 0.5.0.
+
+### New addresses
+
+The same recovery phrase derives different keys and addresses, because the derivation path carries the algorithm number (3 for ML-DSA-65). Restore wallets from their phrases, and update any address you have stored or shared. Multisig addresses must be created again from the members' new keys.
+
+| | 0.4 | 0.5.0 |
+|---|---|---|
+| Public key | 2,592 bytes | 1,952 bytes |
+| Signature | 4,627 bytes | 3,309 bytes |
+| Single-key policy | `01 01` + key, 2,594 bytes | `01 03` + key, 1,954 bytes |
+| Signing context | `bombyx/v1/ml-dsa-87` | `bombyx/v1/ml-dsa-65` |
+| dApp message context | `bombyx/v1/dapp-message/ml-dsa-87` | `bombyx/v1/dapp-message/ml-dsa-65` |
+
+`PUBKEY_LEN`, `SIG_LEN` and `POLICY_LEN` in both SDKs and `MLDSA_PK_LEN`, `MLDSA_SIG_LEN` in `bombyx-contract` follow these sizes, and the SDKs export `ALG_ML_DSA_65`. Contracts that call `verify_mldsa` take `&[u8; 1952]` keys and `&[u8; 3309]` signatures. Message proofs signed by 0.4 wallets do not verify with 0.5.0 SDKs, and the reverse.
+
+### Reference inputs
+
+An address registers its policy with its first signed spend. Later inputs from it carry only signatures:
+
+```json
+{ "txid": "…", "index": 0, "sigs": [{ "key_index": 0, "signature": "…" }] }
+```
+
+Consensus accepts exactly one form per input: the policy inline while the address is unregistered, and only the first time within a transaction; a reference after that. Code that reads `input.policy` from decoded transactions must handle inputs without it, and can find the owner from the spent output's address.
+
+The CLI wallet, the local wallet API (`Wallet` in the SDKs) and the extension choose the form and price the smaller size. If you build transactions yourself, call `getPolicy(address)` / `getpolicy(address)`, which returns the registered policy or `null`; the SDK signers sign both forms. Nodes still accept a transaction built entirely with inline policies and rewrite it, but such a transaction is priced for its larger size and overpays.
 
 ## 0.3.2 → 0.4.0
 

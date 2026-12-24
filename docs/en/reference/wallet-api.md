@@ -389,8 +389,8 @@ The first two transactions of the response:
       "txid": "17cc8b6e60d852c285b4d4d4f01726481015a3f5a68106908c44b6abaa0ddb83913de5a52520e88b8468b7a3a57678c5"
     },
     {
-      "delta_atoms": "-150014734",
-      "delta_bomx": "-1.50014734",
+      "delta_atoms": "-150010818",
+      "delta_bomx": "-1.50010818",
       "height": 183,
       "txid": "afea6f745c86a06c04c18de121c3c27d65bf7352d8df942b5f1f4cfee4123b3c0a7d13217bd24c8a278eafb8ebade58e"
     },
@@ -461,14 +461,14 @@ curl http://127.0.0.1:8091/api/send/prepare \
     "bomx": "0.50000000"
   },
   "change": {
-    "atoms": "2289546575",
-    "bomx": "22.89546575"
+    "atoms": "2289550491",
+    "bomx": "22.89550491"
   },
   "change_address": "dbx1qjsy36alwtawuph6dge8ulq0snj2rrutdkc9hvjkmguugvtq0t5nqmv42qc",
   "expires_in_secs": 120,
   "fee": {
-    "atoms": "14734",
-    "bomx": "0.00014734"
+    "atoms": "10818",
+    "bomx": "0.00010818"
   },
   "id": "…",
   "inputs": 1,
@@ -476,7 +476,7 @@ curl http://127.0.0.1:8091/api/send/prepare \
     "atoms": "2339561309",
     "bomx": "23.39561309"
   },
-  "size": 7367,
+  "size": 5409,
   "spent_hex": [
     "…"
   ],

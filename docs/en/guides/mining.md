@@ -37,7 +37,7 @@ The public pool listens at `pool.devnet.bombyx.network:18460`. Pin the pool iden
 ```bash
 docker run -d --init --name bombyx-miner -v bombyx-miner:/data \
   bombyx-miner:<tag> --pool "pool.devnet.bombyx.network:18460" \
-  --pool-id dbx1qpj7j8wkvfzjl5me7qynue8ftv3g2y7jsjauudfucq5gg3qhggu9sf22mx3 --worker rig-a
+  --pool-id dbx1q5ack3r97zecp6vuejehc7f8sadyx7yq2egc563wmasg9gaz5780qxcf2gr --worker rig-a
 ```
 
 On first start, the miner creates a key in the `bombyx-miner` volume and prints your address:
@@ -75,7 +75,7 @@ Instead of passing options every time, put them in `/data/miner.toml`:
 
 ```toml
 pool = "pool.devnet.bombyx.network:18460"
-pool_id = "dbx1qpj7j8wkvfzjl5me7qynue8ftv3g2y7jsjauudfucq5gg3qhggu9sf22mx3"
+pool_id = "dbx1q5ack3r97zecp6vuejehc7f8sadyx7yq2egc563wmasg9gaz5780qxcf2gr"
 worker = "rig-b"
 ```
 

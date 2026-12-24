@@ -45,7 +45,7 @@ GATEWAY=gateway.devnet.bombyx.network:18470
 POOL=pool.devnet.bombyx.network:18460
 bombyx-gw provider work --network bombyx-devnet-pouw --gateway "$GATEWAY" --key prov.key --dir prov.d \
   --manifest qwen3.5-2b/manifest.json \
-  --cmd "bombyx-worker run --model \"\$BOMBYX_MODEL_DIR\" --pool $POOL --pool-id dbx1qpj7j8wkvfzjl5me7qynue8ftv3g2y7jsjauudfucq5gg3qhggu9sf22mx3 --key miner.key --worker rig-a"
+  --cmd "bombyx-worker run --model \"\$BOMBYX_MODEL_DIR\" --pool $POOL --pool-id dbx1q5ack3r97zecp6vuejehc7f8sadyx7yq2egc563wmasg9gaz5780qxcf2gr --key miner.key --worker rig-a"
 ```
 
 在[服务商面板](https://provider.devnet.bombyx.network)查询自己的地址。上面的命令保留手动接单。若需自动接单，请先查看下文的策略，使用 `--arbitrator` 指定信任的仲裁人。官方仲裁人地址见[网络信息](public-devnet.md#官方服务)。
@@ -152,14 +152,14 @@ done 3e9726fc0f1fd76754ef67deac551ca3349a72cfb1270554d507097aa6d2d6a7ea75ffa651a
 
 ```bash
 --cmd "bombyx-worker run --model \"\$BOMBYX_MODEL_DIR\" \
-  --pool $POOL --pool-id dbx1qpj7j8wkvfzjl5me7qynue8ftv3g2y7jsjauudfucq5gg3qhggu9sf22mx3 --key /data/miner.key --worker rig-a \
+  --pool $POOL --pool-id dbx1q5ack3r97zecp6vuejehc7f8sadyx7yq2egc563wmasg9gaz5780qxcf2gr --key /data/miner.key --worker rig-a \
   --hold-lock /data/mining.lock"
 ```
 
 如果希望没有订单时也继续挖矿，请在同一台机器上用同一个锁文件运行矿工：
 
 ```bash
-bombyx-miner --pool pool.devnet.bombyx.network:18460 --pool-id dbx1qpj7j8wkvfzjl5me7qynue8ftv3g2y7jsjauudfucq5gg3qhggu9sf22mx3 --worker rig-a --yield-to /data/mining.lock
+bombyx-miner --pool pool.devnet.bombyx.network:18460 --pool-id dbx1q5ack3r97zecp6vuejehc7f8sadyx7yq2egc563wmasg9gaz5780qxcf2gr --worker rig-a --yield-to /data/mining.lock
 ```
 
 微批次运行期间，worker 持有锁，矿工暂停；批次完成后，矿工自动恢复。两者使用同一个密钥，因此矿池会把全部份额记到同一个地址。worker 从模型目录中的 `manifest.json` 读取输出上限。

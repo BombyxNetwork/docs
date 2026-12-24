@@ -33,18 +33,18 @@ HRP: dict[str, str] = {'main': 'bx', 'test': 'tbx', 'dev': 'dbx'}
 ### POLICY_LEN {#POLICY_LEN}
 
 ```python
-POLICY_LEN: int = 2594
+POLICY_LEN: int = 1954
 ```
 
-单密钥策略共 2,594 字节，包含两字节前缀 `01 01`。
+单密钥策略共 1,954 字节，包含两字节前缀 `01 03`。
 
 ### SIG_LEN {#SIG_LEN}
 
 ```python
-SIG_LEN: int = 4627
+SIG_LEN: int = 3309
 ```
 
-ML-DSA-87 签名长度为 4,627 字节。
+ML-DSA-65 签名长度为 3,309 字节。
 
 ### chain_id {#chain_id}
 
@@ -441,7 +441,7 @@ def encode_auth(a: dict) -> bytes
 
 **参数**
 
-- `a`: 只含小写十六进制 `policy` 和 `signature` 的字典。策略以 0101 开头，长 2594 字节，签名长 4627 字节。
+- `a`: 只含小写十六进制 `policy` 和 `signature` 的字典。策略以 0103 开头，长 1954 字节，签名长 3309 字节。
 
 **返回值** 带长度前缀的策略字节，随后是带长度前缀的签名字节。
 
@@ -477,7 +477,7 @@ def auth_signer(a: dict) -> str
 
 **参数**
 
-- `a`: 含 2594 字节小写十六进制策略的授权字典。此处不检查签名。
+- `a`: 含 1954 字节小写十六进制策略的授权字典。此处不检查签名。
 
 **返回值** 签名者 32 字节地址哈希的小写十六进制形式。
 
@@ -1415,6 +1415,29 @@ def getutxos(address: str) -> list[dict]
 - `address`: 当前网络的 Bech32m 地址或 64 位十六进制串。
 
 **返回值** 可花费输出字典列表，含十进制原子数和挖矿高度，不含未结算奖励（见 `getseat`）。
+
+**异常**
+
+- `RpcError`: 节点拒绝请求或返回格式错误的 RPC 响应。
+- `ApiError`: HTTP 请求被拒绝。
+- `OSError`: 连接失败或超时。
+- `ValueError`: 响应不是有效的 JSON。
+
+#### NodeRpc.getpolicy {#NodeRpc.getpolicy}
+
+```python
+def getpolicy(address: str) -> dict | None
+```
+
+读取地址在最佳链上登记的花费策略。
+
+登记后的地址再次花费时可用引用见证。
+
+**参数**
+
+- `address`: 当前网络的 Bech32m 地址或 64 位十六进制串。
+
+**返回值** `{"policy": hex, "height": int}`，地址尚未花费过时为 None。
 
 **异常**
 
@@ -3771,7 +3794,7 @@ OUTPUT: tuple[str, tuple[tuple[str, object], ...]] = (
 ```python
 AUTH: tuple[str, tuple[tuple[str, object], ...]] = (
     ('struct',
-     (('policy', ('bytes', 2594, 'policy')), ('signature', ('bytes', 4627, 'sig'))))
+     (('policy', ('bytes', 1954, 'policy')), ('signature', ('bytes', 3309, 'sig'))))
 )
 ```
 

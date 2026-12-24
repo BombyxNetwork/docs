@@ -69,7 +69,7 @@ bombyxd wallet send --file wallet.json "${RPC[@]}" --to "$RECIPIENT" --amount 0.
 
 ```
 txid b6ebd255066df97de9e1079b7ad1fa00730e8549fe205af69a072bd2fc5b3a84bbdb5999394b5af13e03d9a998bcfb82
-fee 0.00014734 BOMX size 7367 change_index 1
+fee 0.00010818 BOMX size 5409 change_index 1
 ```
 
 钱包可以从其任意地址付款，并把找零发送到你的一个新地址（`change_index`）。手续费默认为每字节 2 atom；设置 `--fee <atoms>` 可以修改。1 BOMX = 100,000,000 atom。

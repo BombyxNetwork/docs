@@ -60,7 +60,7 @@ pub mod notes {
         Ok(())
     }
 
-    pub fn check(ctx: &Ctx, key: [u8; 2592], msg: Hash, sig: [u8; 4627]) -> Result {
+    pub fn check(ctx: &Ctx, key: [u8; 1952], msg: Hash, sig: [u8; 3309]) -> Result {
         require!(ctx.verify_mldsa(&key, &msg, &sig), NoteError::BadSignature);
         Ok(())
     }

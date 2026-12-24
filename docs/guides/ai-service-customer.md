@@ -57,7 +57,7 @@ bx-…
 bombyx-client serve --network bombyx-devnet-pouw --data client.d --key wallet.json:0 \
   --rpc 127.0.0.1:18911 --rpc-cookie "$HOME/.bombyx/devnet-pouw/node.cookie" \
   --gateway gateway.devnet.bombyx.network:18470 \
-  --provider dbx1qrcv6gcjqjcjkemdlthsgkt7mrv9c5h9hplkhkqkuw4kqgyvsdprsdja65x \
+  --provider dbx1qljuxfd550anwe0gyxsg8kknt8q6zy6n87u6rjv8ftg2qujx4yyrqgxn4ms \
   --bond 2 --deposit 1 --max-penalty 1 --min-budget 8 --max-batch-price 6
 ```
 

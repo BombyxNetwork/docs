@@ -76,7 +76,7 @@ curl -s --user "$(cat node.cookie)" -H 'content-type: application/json' \
     "peers": 0,
     "state_root": "534a82a8c81be27781c28b4218c1a8600b4e10cd35148aea7d7eaed04d6a517420d52b9245de46d123e2630d45f8949b",
     "tip": "89c89b7acefc811b2b2248c6228be42b71cfbf59264c01703c8ef3c58712812f876902516602aa9e053765a9610419e0",
-    "version": "0.4.2"
+    "version": "0.5.0"
   }
 }
 ```
@@ -256,7 +256,7 @@ bombyxd rpc --rpc 127.0.0.1:18911 --rpc-cookie node.cookie getblockhash '[183]'
     "peers": 0,
     "state_root": "534a82a8c81be27781c28b4218c1a8600b4e10cd35148aea7d7eaed04d6a517420d52b9245de46d123e2630d45f8949b",
     "tip": "89c89b7acefc811b2b2248c6228be42b71cfbf59264c01703c8ef3c58712812f876902516602aa9e053765a9610419e0",
-    "version": "0.4.2"
+    "version": "0.5.0"
   }
 }
 ```
@@ -1035,6 +1035,39 @@ string (hex)：编码后的交易；如果交易不在交易池中，则为 `nul
     }
   ]
 }
+```
+
+### getpolicy
+
+返回地址在最优链上登记的花费策略。地址第一次签名花费时登记策略，之后的花费只引用它、不再重复公钥，每笔约小 1.9 KB。钱包据此估算手续费。
+
+**参数**
+
+| 名称 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `address` | string（地址） | 是 | 要查询的地址 |
+
+**结果**
+
+地址尚未登记时为 `null`，否则：
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `policy` | string（hex） | 花费策略编码 |
+| `height` | number | 登记所在块的账本高度 |
+
+**示例**
+
+请求：
+
+```json
+{"jsonrpc": "2.0", "id": 1, "method": "getpolicy", "params": ["dbx1q8nwspmjnkjdduw7pyadwdsmlnjptceqp0as3nt28v23xqwxxy4nsx5zyss"]}
+```
+
+响应（`policy` 已截断）：
+
+```json
+{"id": 1, "jsonrpc": "2.0", "result": {"height": 1402, "policy": "0103a4f1…"}}
 ```
 
 ### getaddresstxs

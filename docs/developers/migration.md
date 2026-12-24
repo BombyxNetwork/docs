@@ -2,6 +2,9 @@
 
 | 版本 | `bombyx-contract`, `bombyx-contract-test`, `bombyx-reel`, `bombyxd` | `@bombyx/sdk`, `bombyx` (PyPI) |
 |---|---|---|
+| 0.5.0 | 0.5.0 | 0.5.0 |
+| 0.4.2 | 0.4.2 | 0.4.1 |
+| 0.4.1 | 0.4.1 | 0.4.1 |
 | 0.4.0 | 0.4.0 | 0.4.0 |
 | 0.3.2 | 0.3.2 | 0.3.2 |
 | 0.3.1 | 0.3.1 | 0.3.0 |
@@ -9,7 +12,55 @@
 | 0.2.0 | 0.2.0 | 0.2.0 |
 | 0.1.x | 0.1.1 | 0.1.0 |
 
-自 0.1 起，指令编码、账户数据、事件和错误码都没有变，为早期版本编写的合约无需修改即可构建运行。
+自 0.1 起，指令编码、账户数据、事件和错误码都没有变，为早期版本编写的合约无需修改即可构建运行；自行验证 ML-DSA 签名的合约除外（见 0.5.0）。
+
+## 0.4 → 0.5.0
+
+账户密钥从 ML-DSA-87 换成 ML-DSA-65，地址的花费策略只上链一次。典型转账从 7,367 字节降到 5,409 字节；地址花费过之后再降到 3,457 字节。
+
+### 更新
+
+```toml
+[dependencies]
+bombyx-contract = "0.5.0"
+
+[dev-dependencies]
+bombyx-contract-test = "0.5.0"
+```
+
+```bash
+cargo install bombyx-reel bombyxd
+npm install @bombyx/sdk@0.5.0
+pip install bombyx==0.5.0
+```
+
+0.5.0 节点启动一条新的开发网。旧版节点、SDK 和钱包无法跟上，程序需要重新部署。请把[钱包插件](https://chromewebstore.google.com/detail/bombyx-wallet/bpaooofancemenbpfpoelajbpoffmgip)更新到 0.5.0。
+
+### 新地址
+
+同一个助记词会派生出不同的密钥和地址，因为派生路径带有算法号（ML-DSA-65 为 3）。请用助记词恢复钱包，并更新已保存或分享出去的地址。多签地址需要用成员的新密钥重新创建。
+
+| | 0.4 | 0.5.0 |
+|---|---|---|
+| 公钥 | 2,592 字节 | 1,952 字节 |
+| 签名 | 4,627 字节 | 3,309 字节 |
+| 单密钥策略 | `01 01` + 公钥，2,594 字节 | `01 03` + 公钥，1,954 字节 |
+| 签名上下文 | `bombyx/v1/ml-dsa-87` | `bombyx/v1/ml-dsa-65` |
+| dApp 消息上下文 | `bombyx/v1/dapp-message/ml-dsa-87` | `bombyx/v1/dapp-message/ml-dsa-65` |
+
+两个 SDK 的 `PUBKEY_LEN`、`SIG_LEN`、`POLICY_LEN` 以及 `bombyx-contract` 的 `MLDSA_PK_LEN`、`MLDSA_SIG_LEN` 随之改变，SDK 新增导出 `ALG_ML_DSA_65`。调用 `verify_mldsa` 的合约改为接收 `&[u8; 1952]` 公钥和 `&[u8; 3309]` 签名。0.4 钱包签的消息证明无法用 0.5.0 SDK 验证，反之亦然。
+
+### 引用输入
+
+地址在第一次签名花费时登记其策略，此后从该地址花费的输入只携带签名：
+
+```json
+{ "txid": "…", "index": 0, "sigs": [{ "key_index": 0, "signature": "…" }] }
+```
+
+共识对每个输入只接受一种形式：地址未登记时内联策略，且在一笔交易内只内联第一次；其后都用引用。从解码后的交易里读 `input.policy` 的代码要处理没有该字段的输入，可以从被花费输出的地址确定归属。
+
+CLI 钱包、本地钱包 API（SDK 中的 `Wallet`）和插件会自动选择形式并按较小的体积计费。自行构造交易时，调用 `getPolicy(address)` / `getpolicy(address)`，它返回已登记的策略或 `null`；SDK 签名器两种形式都能签。节点仍接受全部内联策略的交易并改写，但这样的交易按较大的体积计费，会多付手续费。
 
 ## 0.3.2 → 0.4.0
 
