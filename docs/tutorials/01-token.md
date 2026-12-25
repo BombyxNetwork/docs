@@ -4,7 +4,7 @@
 
 ## 准备工作
 
-[安装](../developers/installation.md)：Reel v0.5.0、Rust 和 `wasm32v1-none` 目标。
+[安装](../developers/installation.md)：Reel v0.6.0、Rust 和 `wasm32v1-none` 目标。
 
 ## 1. 创建项目
 

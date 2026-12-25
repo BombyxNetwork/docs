@@ -2,6 +2,7 @@
 
 | Release | `bombyx-contract`, `bombyx-contract-test`, `bombyx-reel`, `bombyxd` | `@bombyx/sdk`, `bombyx` (PyPI) |
 |---|---|---|
+| 0.6.0 | 0.6.0 | 0.6.0 |
 | 0.5.0 | 0.5.0 | 0.5.0 |
 | 0.4.2 | 0.4.2 | 0.4.1 |
 | 0.4.1 | 0.4.1 | 0.4.1 |
@@ -12,7 +13,26 @@
 | 0.2.0 | 0.2.0 | 0.2.0 |
 | 0.1.x | 0.1.1 | 0.1.0 |
 
-Instruction encoding, account data, events and error codes have not changed since 0.1. Contracts written for earlier releases build and run without changes, except those that verify ML-DSA signatures themselves (see 0.5.0).
+Instruction encoding, account data, events and error codes have not changed since 0.1. Contracts written for earlier releases build and run without changes, except those that verify ML-DSA signatures themselves (see 0.5.0) and clients of escrow `take` and multisig vault data (see 0.6.0).
+
+## 0.5 → 0.6.0
+
+The standard programs are built in. BRC-1, multisig, escrow, airdrop and Wrapped BOMX exist from genesis at fixed IDs (`bombyxd contract system`, `SYSTEM_PROGRAMS` in the SDKs), so apps no longer deploy their own copies.
+
+- Escrow `take` takes `give_amount` and `want_amount`, the terms the taker saw. It fails with `TERMS_CHANGED` (100) if the offer changed.
+- Multisig vaults store the creator and a `since` sequence; members start at offset 84. Action 2 changes members or threshold, and older proposals fail with `STALE` (104).
+- `contract deploy --salt <hex>` gives a program the same ID on every network: H(deployer, salt, code).
+- Outputs can carry a timed lock: spendable by the address from a given mining height. Explorer and SDKs report it as `timed` with `unlock_height`.
+
+### Update
+
+```toml
+[dependencies]
+bombyx-contract = "0.6.0"
+
+[dev-dependencies]
+bombyx-contract-test = "0.6.0"
+```
 
 ## 0.4 → 0.5.0
 

@@ -52,4 +52,4 @@ brc1_transfer(ctx, token_program, holder, dst, amount, seeds)?;
 - Check the callee's program ID before calling it, as `address = offer.program` does. A caller can pass any program.
 - Call `account.save()` before the callee reads an `Account<T>` you changed. Changes are otherwise saved when your handler returns.
 
-See the [escrow source](https://github.com/BombyxNetwork/bombyx/blob/v0.5.0/chain/contracts/standards/escrow/src/lib.rs) and the [cross-program call tutorial](../tutorials/04-cross-program-calls.md).
+See the [escrow source](https://github.com/BombyxNetwork/bombyx/blob/v0.6.0/chain/contracts/standards/escrow/src/lib.rs) and the [cross-program call tutorial](../tutorials/04-cross-program-calls.md).

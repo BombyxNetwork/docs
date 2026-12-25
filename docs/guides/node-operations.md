@@ -179,7 +179,7 @@ curl -s --user "$(cat node.cookie)" -H 'content-type: application/json' \
 ```
 
 ```
-{"id":1,"jsonrpc":"2.0","result":"1149fea1c1b979c1cd15bd6b61ab13f56638842291253b09a3050b9e893f5d18c2defead7bd63425cc2d10dcae5877e7"}
+{"id":1,"jsonrpc":"2.0","result":"2e876b75ce0428a8e44b24dc3b11d1693e7b3b61f705164af5a07110b7b0cc4fd4cae694fed10ec1d2be5d2226432077"}
 ```
 
 ### 常用方法

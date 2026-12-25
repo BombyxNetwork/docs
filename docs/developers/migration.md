@@ -2,6 +2,7 @@
 
 | 版本 | `bombyx-contract`, `bombyx-contract-test`, `bombyx-reel`, `bombyxd` | `@bombyx/sdk`, `bombyx` (PyPI) |
 |---|---|---|
+| 0.6.0 | 0.6.0 | 0.6.0 |
 | 0.5.0 | 0.5.0 | 0.5.0 |
 | 0.4.2 | 0.4.2 | 0.4.1 |
 | 0.4.1 | 0.4.1 | 0.4.1 |
@@ -12,7 +13,26 @@
 | 0.2.0 | 0.2.0 | 0.2.0 |
 | 0.1.x | 0.1.1 | 0.1.0 |
 
-自 0.1 起，指令编码、账户数据、事件和错误码都没有变，为早期版本编写的合约无需修改即可构建运行；自行验证 ML-DSA 签名的合约除外（见 0.5.0）。
+自 0.1 起，指令编码、账户数据、事件和错误码都没有变，为早期版本编写的合约无需修改即可构建运行；自行验证 ML-DSA 签名的合约（见 0.5.0）以及调用托管 `take`、读取多签金库数据的客户端（见 0.6.0）除外。
+
+## 0.5 → 0.6.0
+
+标准程序改为内置：BRC-1、多签、托管、空投、Wrapped BOMX 从创世起就以固定 ID 存在（`bombyxd contract system`，SDK 中的 `SYSTEM_PROGRAMS`），应用不再自行部署副本。
+
+- 托管 `take` 增加参数 `give_amount`、`want_amount`，即吃单人看到的条款；报价被改过则返回 `TERMS_CHANGED`（100）。
+- 多签金库记录创建人与 `since` 序号，成员从偏移 84 开始。动作 2 修改成员或门限，此前的提案返回 `STALE`（104）。
+- `contract deploy --salt <hex>` 让程序在各网络 ID 相同：H(部署者, salt, 代码)。
+- 输出可带锁定：到指定挖矿高度后才能由该地址花费。浏览器与 SDK 以 `timed` 和 `unlock_height` 表示。
+
+### 升级
+
+```toml
+[dependencies]
+bombyx-contract = "0.6.0"
+
+[dev-dependencies]
+bombyx-contract-test = "0.6.0"
+```
 
 ## 0.4 → 0.5.0
 

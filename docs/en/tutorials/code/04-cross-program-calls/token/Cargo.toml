@@ -8,4 +8,4 @@ publish = false
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-bombyx-contract = { version = "0.5.0" }
+bombyx-contract = { version = "0.6.0" }

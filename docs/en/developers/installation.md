@@ -17,8 +17,8 @@ reel --version
 On Apple silicon Macs and x86-64 or ARM64 Linux, download `install.sh` from the [latest release](https://github.com/BombyxNetwork/bombyx/releases/latest) and run it with the release tag:
 
 ```bash
-curl -fsSLO https://github.com/BombyxNetwork/bombyx/releases/download/v0.5.0/install.sh
-sh install.sh v0.5.0
+curl -fsSLO https://github.com/BombyxNetwork/bombyx/releases/download/v0.6.0/install.sh
+sh install.sh v0.6.0
 export PATH="$HOME/.local/bin:$PATH"
 ```
 
