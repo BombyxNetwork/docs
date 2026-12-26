@@ -80,6 +80,7 @@ export function Navigation({ language, groups, indexUrl }: { language: Language;
       <button className="search-trigger" onClick={() => showSearch()} aria-label={t.search}><Icon name="search"/><span>{t.search}</span><kbd>⌘ K</kbd></button>
       <nav className="top-links" aria-label={zh ? '更多网站' : 'More sites'}>
         <a href={sites.explorer}>{zh ? '浏览器' : 'Explorer'}</a>
+        <a href={sites.discord} aria-label="Discord"><Icon name="discord" size={21}/></a>
         <a href={sites.github} aria-label="GitHub"><Icon name="github" size={21}/></a>
       </nav>
       <a className="language-link" href={alternate} lang={zh ? 'en' : 'zh-CN'}>{zh ? 'English' : '中文'}</a>

@@ -29,6 +29,7 @@ export function DocumentLayout({ children, language }: { children: React.ReactNo
             <a href={sites.faucet}>{language === 'en' ? 'Faucet' : '水龙头'}</a>
             <a href={sites.console}>{language === 'en' ? 'Console' : '控制台'}</a>
             <a href={sites.provider}>{language === 'en' ? 'Provider' : '供应商'}</a>
+            <a href={sites.discord}>Discord</a>
             <a href={sites.github}>GitHub</a>
           </footer>
         </div>

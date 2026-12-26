@@ -1,6 +1,6 @@
 # 网络信息
 
-公共开发网的参数、端点和限额。
+公共开发网的参数、端点和限额。问题与反馈请到 [Discord](https://discord.gg/DXY59GGCNB)。
 
 ## 网络参数
 
@@ -45,9 +45,9 @@
 
 | 角色 | 地址 |
 |---|---|
-| 矿池 | `dbx1q5ack3r97zecp6vuejehc7f8sadyx7yq2egc563wmasg9gaz5780qxcf2gr` |
-| 网关 | `dbx1qr9dj9eu769y46dvq5cafl9pej355a7ryjmhw8rwehhfnjt3f27nq30h0zy` |
-| 服务商 | `dbx1qljuxfd550anwe0gyxsg8kknt8q6zy6n87u6rjv8ftg2qujx4yyrqgxn4ms` |
+| 矿池 | `dbx1qg9mffcy8fe3m3xena7y74t9d6fsyj2jgkm8646ekr5s82n4h2zfq7atx7d` |
+| 网关 | `dbx1qe97qhxpfeqj6z32hvv84j7q7rn24qmjkc22ex8z470tearxxkq2q2yhp24` |
+| 服务商 | `dbx1q3apmpqazhpafxhqf7pu6uh5x0x3k0sanhesqdzhnsm7v0cve3cxq6q0zvt` |
 | 仲裁人 | `dbx1qsdgp8krgx673vz0u2tgvmsshfxjxxcandwqqd78nejn5q5gacywquzck2n` |
 
 [官方模型](models.md)为 `qwen3.5-2b` 和 `qwen3.5-4b`，其 `manifest` ID 见网关模型目录。在同一主机上，`/v1/models/{manifest}/manifest` 给出每千个输入或输出 token 的价格（单位为 atom），`/v1/models/{manifest}/tokenizer` 提供分词器。

@@ -818,6 +818,54 @@ Derive a program identifier from its deployment transaction and index.
 
 - `BombyxError`: If the transaction identifier or index is invalid.
 
+### salted_program_id {#salted_program_id}
+
+```python
+def salted_program_id(authority: str, salt: str, code: bytes) -> str
+```
+
+Derive the identifier of a program deployed with a salt; the same on every network.
+
+**Parameters**
+
+- `authority`: Deployer address hash as 64 lowercase hex digits.
+- `salt`: 32-byte salt as 64 lowercase hex digits.
+- `code`: Deployed WebAssembly code.
+
+**Returns** The program identifier as 64 lowercase hexadecimal digits.
+
+**Throws**
+
+- `BombyxError`: If the authority or salt is invalid.
+
+### system_program_id {#system_program_id}
+
+```python
+def system_program_id(name: str) -> str
+```
+
+Derive the identifier of a system program preset in the genesis state.
+
+**Parameters**
+
+- `name`: System program name.
+
+**Returns** The program identifier as 64 lowercase hexadecimal digits.
+
+### SYSTEM_PROGRAMS {#SYSTEM_PROGRAMS}
+
+```python
+SYSTEM_PROGRAMS: dict[str, str] = (
+    {'brc1': '219e270215571df4e34537b6ac6dbe878d0089864d55dc039de92e6790c89a1b',
+     'multisig': 'b0ba78821855e2a0bab52c550de94bc008cf8ba60c4ec098c69d7205ae42c333',
+     'escrow': 'f13698677daa5b3b9c68d2b0974677648981bbe5a9eb396134d6dea8e3bcae67',
+     'airdrop': '67eb3bd7f4df4c895801b80e972a850ec65c657372bb7092dffc14bfba77c8c1',
+     'wbomx': '35a45e1d124b4799269eb8bada34c0251756758c2158856a4554c85d64ce258d'}
+)
+```
+
+IDs of the system programs preset in the genesis state, keyed by name: BRC-1 tokens, multisig vaults, escrow offers, Merkle airdrops and Wrapped BOMX.
+
 ### encode_seeds {#encode_seeds}
 
 ```python
@@ -1417,7 +1465,7 @@ Query transaction confirmation or mempool status.
 #### NodeRpc.getutxos {#NodeRpc.getutxos}
 
 ```python
-def getutxos(address: str) -> list[dict]
+def getutxos(address: str, timed: bool = False) -> list[dict]
 ```
 
 List unspent payment outputs for an address.
@@ -1425,8 +1473,9 @@ List unspent payment outputs for an address.
 **Parameters**
 
 - `address`: Network Bech32m address or 64 hexadecimal digits.
+- `timed`: Also list timed outputs whose unlock height has been reached; they carry `unlock`.
 
-**Returns** Spendable output dictionaries with decimal atom amounts and mining heights; unsettled rewards are not included (see `getseat`).
+**Returns** Spendable output dictionaries with decimal atom amounts and mining heights; unsettled rewards are not included (see `getseat`). A timed output's spent lock is timed with `unlock`.
 
 **Throws**
 
@@ -3764,6 +3813,22 @@ PROGRAM: str = 'bombyx/v1/program32'
 
 Deployed program identifier.
 
+#### Tag.PROGRAM_SALTED {#Tag.PROGRAM_SALTED}
+
+```python
+PROGRAM_SALTED: str = 'bombyx/v1/program-salted32'
+```
+
+Deterministic (salted) program identifier.
+
+#### Tag.SYSTEM_PROGRAM {#Tag.SYSTEM_PROGRAM}
+
+```python
+SYSTEM_PROGRAM: str = 'bombyx/v1/system-program32'
+```
+
+System program identifier preset in the genesis state.
+
 #### Tag.PDA {#Tag.PDA}
 
 ```python
@@ -3805,6 +3870,7 @@ LOCK: tuple[str, str, dict[str, tuple[int, list]]] = (
     ('union', 'type',
      {'pay': (0, [('address', 'id')]),
       'bond': (1, [('provider', 'id'), ('order', ('opt', 'hash'))]),
+      'timed': (3, [('address', 'id'), ('unlock', 'u64')]),
       'escrow': (2,
                  [('order_id', 'hash'), ('terms', TERMS), ('settled', 'amt'),
                   ('seq', 'u64'), ('penalty', 'amt'),
@@ -3900,6 +3966,7 @@ TX: tuple[str, str, dict[str, tuple[int, list]]] = (
                  ('funding', ('ins', 1000)), ('outputs', ('list', OUTPUT, 4000))]),
       'deploy': (3,
                  [('funding', ('ins', 1000)), ('code', ('bytes', 524288, None)),
+                  ('salt', ('opt', ('struct', (('authority', 'id'), ('salt', 'id'))))),
                   ('outputs', ('list', OUTPUT, 4000))]),
       'call': (4,
                [('funding', ('ins', 1000)),

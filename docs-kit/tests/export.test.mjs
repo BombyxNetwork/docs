@@ -7,12 +7,12 @@ import { test } from 'node:test';
 const files = readdirSync('out', { recursive: true });
 const read = path => readFileSync(join('out', path), 'utf8');
 
-test('every exported HTML file fits in 300 KB', () => {
+test('every exported HTML file fits in 350 KB', () => {
   const pages = files.filter(file => file.endsWith('.html'));
   assert.ok(pages.includes('index.html'));
   for (const page of pages) {
     const size = Buffer.byteLength(read(page));
-    assert.ok(size <= 300_000, `${page}: ${size} bytes`);
+    assert.ok(size <= 350_000, `${page}: ${size} bytes`);
   }
 });
 

@@ -808,6 +808,54 @@ def program_id(txid: str, index: int) -> str
 
 - `BombyxError`: 交易 ID 或索引无效。
 
+### salted_program_id {#salted_program_id}
+
+```python
+def salted_program_id(authority: str, salt: str, code: bytes) -> str
+```
+
+派生加盐部署的程序 ID；在所有网络上相同。
+
+**参数**
+
+- `authority`: 部署者地址哈希，64 位小写十六进制。
+- `salt`: 32 字节盐值，64 位小写十六进制。
+- `code`: 部署的 WebAssembly 代码。
+
+**返回值** 程序 ID，64 位小写十六进制。
+
+**异常**
+
+- `BombyxError`: authority 或 salt 无效时抛出。
+
+### system_program_id {#system_program_id}
+
+```python
+def system_program_id(name: str) -> str
+```
+
+派生创世状态中预置的系统程序的 ID。
+
+**参数**
+
+- `name`: 系统程序名称。
+
+**返回值** 程序 ID，64 位小写十六进制。
+
+### SYSTEM_PROGRAMS {#SYSTEM_PROGRAMS}
+
+```python
+SYSTEM_PROGRAMS: dict[str, str] = (
+    {'brc1': '219e270215571df4e34537b6ac6dbe878d0089864d55dc039de92e6790c89a1b',
+     'multisig': 'b0ba78821855e2a0bab52c550de94bc008cf8ba60c4ec098c69d7205ae42c333',
+     'escrow': 'f13698677daa5b3b9c68d2b0974677648981bbe5a9eb396134d6dea8e3bcae67',
+     'airdrop': '67eb3bd7f4df4c895801b80e972a850ec65c657372bb7092dffc14bfba77c8c1',
+     'wbomx': '35a45e1d124b4799269eb8bada34c0251756758c2158856a4554c85d64ce258d'}
+)
+```
+
+创世状态预置的系统程序 ID，按名称索引：BRC-1 代币、多签金库、托管报价、Merkle 空投与 Wrapped BOMX。
+
 ### encode_seeds {#encode_seeds}
 
 ```python
@@ -1405,7 +1453,7 @@ def txstatus(txid: str, hex: str | None = None) -> dict
 #### NodeRpc.getutxos {#NodeRpc.getutxos}
 
 ```python
-def getutxos(address: str) -> list[dict]
+def getutxos(address: str, timed: bool = False) -> list[dict]
 ```
 
 查询地址尚未花费的已确认输出，排除内存池中已花费的输出。
@@ -1413,8 +1461,9 @@ def getutxos(address: str) -> list[dict]
 **参数**
 
 - `address`: 当前网络的 Bech32m 地址或 64 位十六进制串。
+- `timed`: 同时列出已到解锁高度的锁定输出，这类输出带 `unlock`。
 
-**返回值** 可花费输出字典列表，含十进制原子数和挖矿高度，不含未结算奖励（见 `getseat`）。
+**返回值** 可花费输出字典列表，含十进制原子数和挖矿高度，不含未结算奖励（见 `getseat`）。锁定输出被花费时的锁为带 `unlock` 的锁定锁。
 
 **异常**
 
@@ -3719,6 +3768,22 @@ PROGRAM: str = 'bombyx/v1/program32'
 
 已部署程序 ID。
 
+#### Tag.PROGRAM_SALTED {#Tag.PROGRAM_SALTED}
+
+```python
+PROGRAM_SALTED: str = 'bombyx/v1/program-salted32'
+```
+
+确定性（加盐）程序 ID。
+
+#### Tag.SYSTEM_PROGRAM {#Tag.SYSTEM_PROGRAM}
+
+```python
+SYSTEM_PROGRAM: str = 'bombyx/v1/system-program32'
+```
+
+创世状态预置的系统程序 ID。
+
 #### Tag.PDA {#Tag.PDA}
 
 ```python
@@ -3760,6 +3825,7 @@ LOCK: tuple[str, str, dict[str, tuple[int, list]]] = (
     ('union', 'type',
      {'pay': (0, [('address', 'id')]),
       'bond': (1, [('provider', 'id'), ('order', ('opt', 'hash'))]),
+      'timed': (3, [('address', 'id'), ('unlock', 'u64')]),
       'escrow': (2,
                  [('order_id', 'hash'), ('terms', TERMS), ('settled', 'amt'),
                   ('seq', 'u64'), ('penalty', 'amt'),
@@ -3855,6 +3921,7 @@ TX: tuple[str, str, dict[str, tuple[int, list]]] = (
                  ('funding', ('ins', 1000)), ('outputs', ('list', OUTPUT, 4000))]),
       'deploy': (3,
                  [('funding', ('ins', 1000)), ('code', ('bytes', 524288, None)),
+                  ('salt', ('opt', ('struct', (('authority', 'id'), ('salt', 'id'))))),
                   ('outputs', ('list', OUTPUT, 4000))]),
       'call': (4,
                [('funding', ('ins', 1000)),

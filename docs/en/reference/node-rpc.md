@@ -996,6 +996,7 @@ Returns the unspent outputs of an address, leaving out those already spent by a 
 | Name | Type | Required | Description |
 |---|---|---|---|
 | `address` | string (address) | Yes | Address to look up |
+| `timed` | boolean | No | Also return Timed outputs that can be spent now. Default `false` |
 
 **Result**
 
@@ -1008,6 +1009,7 @@ Array of objects:
 | `amount` | string (atoms) | Amount |
 | `mining_height` | number | Mining height of the block that created the output. For a settled reward, the mining height of the block that earned it |
 | `coinbase` | boolean | `true` if the output is a block reward or fees paid at settlement |
+| `unlock` | number | Only on Timed outputs: the mining height they unlock at. Sign the input with the output's lock `Timed(address, unlock)` |
 
 Every listed output can be spent. Block rewards appear here only once they settle; use [`getseat`](#getseat) for rewards that have not settled yet.
 

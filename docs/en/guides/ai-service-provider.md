@@ -45,7 +45,7 @@ GATEWAY=gateway.devnet.bombyx.network:18470
 POOL=pool.devnet.bombyx.network:18460
 bombyx-gw provider work --network bombyx-devnet-pouw --gateway "$GATEWAY" --key prov.key --dir prov.d \
   --manifest qwen3.5-2b/manifest.json \
-  --cmd "bombyx-worker run --model \"\$BOMBYX_MODEL_DIR\" --pool $POOL --pool-id dbx1q5ack3r97zecp6vuejehc7f8sadyx7yq2egc563wmasg9gaz5780qxcf2gr --key miner.key --worker rig-a"
+  --cmd "bombyx-worker run --model \"\$BOMBYX_MODEL_DIR\" --pool $POOL --pool-id dbx1qg9mffcy8fe3m3xena7y74t9d6fsyj2jgkm8646ekr5s82n4h2zfq7atx7d --key miner.key --worker rig-a"
 ```
 
 Find your address on the [provider dashboard](https://provider.devnet.bombyx.network). This command leaves acceptance manual. To accept automatically, review the policy below and set `--arbitrator` to an address you trust. [Network information](public-devnet.md#official-services) lists the official arbitrator.
@@ -152,14 +152,14 @@ Set `bombyx-worker run` as the model command to mine with the integer matrix mul
 
 ```bash
 --cmd "bombyx-worker run --model \"\$BOMBYX_MODEL_DIR\" \
-  --pool $POOL --pool-id dbx1q5ack3r97zecp6vuejehc7f8sadyx7yq2egc563wmasg9gaz5780qxcf2gr --key /data/miner.key --worker rig-a \
+  --pool $POOL --pool-id dbx1qg9mffcy8fe3m3xena7y74t9d6fsyj2jgkm8646ekr5s82n4h2zfq7atx7d --key /data/miner.key --worker rig-a \
   --hold-lock /data/mining.lock"
 ```
 
 To keep mining when there are no orders, run the miner on the same machine with the same lock file:
 
 ```bash
-bombyx-miner --pool pool.devnet.bombyx.network:18460 --pool-id dbx1q5ack3r97zecp6vuejehc7f8sadyx7yq2egc563wmasg9gaz5780qxcf2gr --worker rig-a --yield-to /data/mining.lock
+bombyx-miner --pool pool.devnet.bombyx.network:18460 --pool-id dbx1qg9mffcy8fe3m3xena7y74t9d6fsyj2jgkm8646ekr5s82n4h2zfq7atx7d --worker rig-a --yield-to /data/mining.lock
 ```
 
 While a micro-batch runs, the worker holds the lock and the miner pauses. When the batch is done, the miner resumes. Both use the same key, so the pool credits all shares to one address. The worker takes the output limit from `manifest.json` in the model directory.

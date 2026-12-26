@@ -996,6 +996,7 @@ string (hex)：编码后的交易；如果交易不在交易池中，则为 `nul
 | 名称 | 类型 | 必填 | 说明 |
 |---|---|---|---|
 | `address` | string (address) | 是 | 要查询的地址 |
+| `timed` | boolean | 否 | 同时返回现在可花费的 Timed 输出。默认 `false` |
 
 **结果**
 
@@ -1008,6 +1009,7 @@ string (hex)：编码后的交易；如果交易不在交易池中，则为 `nul
 | `amount` | string (atoms) | 金额 |
 | `mining_height` | number | 创建该输出的区块的挖矿高度。对于已结算的奖励，为挣得该奖励的区块的挖矿高度 |
 | `coinbase` | boolean | 输出为区块奖励或结算时支付的手续费时为 `true` |
+| `unlock` | number | 仅 Timed 输出有：解锁的挖矿高度。签名时被花费输出的锁按 `Timed(address, unlock)` 计 |
 
 列出的每个输出都可以花费。区块奖励在结算后才会出现在这里；尚未结算的奖励请用 [`getseat`](#getseat) 查询。
 

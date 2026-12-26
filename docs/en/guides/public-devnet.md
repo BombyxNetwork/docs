@@ -1,6 +1,6 @@
 # Network information
 
-Settings, endpoints and limits of the public devnet.
+Settings, endpoints and limits of the public devnet. Ask questions and report problems on [Discord](https://discord.gg/DXY59GGCNB).
 
 ## Network
 
@@ -45,9 +45,9 @@ The indexer also serves [chain statistics](https://explorer-api.devnet.bombyx.ne
 
 | Role | Address |
 |---|---|
-| Pool | `dbx1q5ack3r97zecp6vuejehc7f8sadyx7yq2egc563wmasg9gaz5780qxcf2gr` |
-| Gateway | `dbx1qr9dj9eu769y46dvq5cafl9pej355a7ryjmhw8rwehhfnjt3f27nq30h0zy` |
-| Provider | `dbx1qljuxfd550anwe0gyxsg8kknt8q6zy6n87u6rjv8ftg2qujx4yyrqgxn4ms` |
+| Pool | `dbx1qg9mffcy8fe3m3xena7y74t9d6fsyj2jgkm8646ekr5s82n4h2zfq7atx7d` |
+| Gateway | `dbx1qe97qhxpfeqj6z32hvv84j7q7rn24qmjkc22ex8z470tearxxkq2q2yhp24` |
+| Provider | `dbx1q3apmpqazhpafxhqf7pu6uh5x0x3k0sanhesqdzhnsm7v0cve3cxq6q0zvt` |
 | Arbitrator | `dbx1qsdgp8krgx673vz0u2tgvmsshfxjxxcandwqqd78nejn5q5gacywquzck2n` |
 
 The [official models](models.md) are `qwen3.5-2b` and `qwen3.5-4b`. Their `manifest` IDs are in the gateway catalog. On the same host, `/v1/models/{manifest}/manifest` gives prices in atoms per 1,000 input or output tokens and `/v1/models/{manifest}/tokenizer` serves the tokenizer.

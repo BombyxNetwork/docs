@@ -12,4 +12,5 @@ export const sites = {
   status: process.env.NEXT_PUBLIC_STATUS_URL || "https://status.devnet.bombyx.network",
   developers: new URL(process.env.NEXT_PUBLIC_DEVELOPERS_URL || "https://developers.bombyx.network").origin,
   github: process.env.NEXT_PUBLIC_GITHUB_URL || "https://github.com/BombyxNetwork",
+  discord: process.env.NEXT_PUBLIC_DISCORD_URL || "https://discord.gg/DXY59GGCNB",
 };

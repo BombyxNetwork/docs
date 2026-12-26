@@ -306,6 +306,10 @@ type Lock = {
   type: "pay";
   address: Hex32;
 } | {
+  type: "timed";
+  address: Hex32;
+  unlock: U64;
+} | {
   type: "bond";
   provider: Hex32;
   order: Hex48 | null;
@@ -337,8 +341,10 @@ type Lock = {
 
 | 名称 | 类型 | 说明 |
 | --- | --- | --- |
-| type | "pay" \| "bond" \| "escrow" | 锁类型。 |
+| type | "pay" \| "timed" \| "bond" \| "escrow" | 锁类型。 |
 | address | Hex32 | 获准花费该款项的原始地址哈希。 |
+| address | Hex32 | 解锁后获准花费该输出的原始地址哈希。 |
+| unlock | U64 | 该输出可花费的起始挖矿高度，十进制无符号字符串。 |
 | provider | Hex32 | 保证金所属服务商的原始地址哈希。 |
 | order | Hex48 \| null | 绑定的 AI 服务订单 ID，未绑定时为 `null`。 |
 | order_id | Hex48 | 该托管输出控制的 AI 服务订单 ID。 |
@@ -497,6 +503,10 @@ type Tx = {
   kind: "deploy";
   funding: Input[];
   code: string;
+  salt: {
+    authority: Hex32;
+    salt: Hex32;
+  } | null;
   outputs: Output[];
 } | {
   kind: "call";
@@ -519,6 +529,9 @@ type Tx = {
 | action | Action | AI 服务订单状态变更。 |
 | funding | Input[] | 为手续费、存款或输出提供资金的已签名输入。 |
 | code | string | 小写十六进制 WebAssembly 合约代码。 |
+| salt | object \| null | 确定性部署：程序 ID 为 H(authority, salt, code)；为 `null` 时由交易 ID 派生。 |
+| salt.authority | Hex32 | 必须签署首个资金输入的地址。 |
+| salt.salt | Hex32 | 由 authority 选定的 32 字节盐值。 |
 | call | Call | 合约程序、账户、数据和 gas 配置。 |
 
 ### encodeTx {#encodeTx}
@@ -1215,6 +1228,48 @@ index: 部署交易中的 16 位无符号程序索引。
 **异常** 交易 ID 格式错误或索引超出 0 到 65,535 时抛出 `BombyxError`。\
 索引含小数或非有限值时抛出 `RangeError`。
 
+### saltedProgramId {#saltedProgramId}
+
+```ts
+const saltedProgramId: (authority: Hex32, salt: Hex32, code: Uint8Array) => Hex32;
+```
+
+派生加盐部署的程序 ID；同一部署者、盐值与代码在所有网络上相同。
+
+**参数** authority: 部署者地址哈希，64 位小写十六进制。\
+salt: 32 字节盐值，64 位小写十六进制。\
+code: 部署的 WebAssembly 代码。
+
+**返回值** 程序 ID，64 位小写十六进制。
+
+**异常** authority 或 salt 不是有效的 32 字节小写十六进制时抛出 BombyxError。
+
+### systemProgramId {#systemProgramId}
+
+```ts
+const systemProgramId: (name: string) => Hex32;
+```
+
+派生在每个网络创世状态中预置的系统程序的 ID。
+
+**参数** name: 系统程序名称。
+
+**返回值** 程序 ID，64 位小写十六进制。
+
+### SYSTEM_PROGRAMS {#SYSTEM_PROGRAMS}
+
+```ts
+const SYSTEM_PROGRAMS = {
+  brc1: "219e270215571df4e34537b6ac6dbe878d0089864d55dc039de92e6790c89a1b",
+  multisig: "b0ba78821855e2a0bab52c550de94bc008cf8ba60c4ec098c69d7205ae42c333",
+  escrow: "f13698677daa5b3b9c68d2b0974677648981bbe5a9eb396134d6dea8e3bcae67",
+  airdrop: "67eb3bd7f4df4c895801b80e972a850ec65c657372bb7092dffc14bfba77c8c1",
+  wbomx: "35a45e1d124b4799269eb8bada34c0251756758c2158856a4554c85d64ce258d"
+} as const;
+```
+
+创世状态预置的系统程序 ID：BRC-1 代币、多签金库、托管报价、Merkle 空投与 Wrapped BOMX。
+
 ### encodeSeeds {#encodeSeeds}
 
 ```ts
@@ -1719,6 +1774,7 @@ type TxStatus = {
 | amount | U64 | 以原子为单位的十进制金额字符串，1 BOMX 等于 100,000,000 原子。 |
 | mining_height | number | 创建输出时的挖矿高度。 |
 | coinbase | boolean | 是否为席位结算时支付的奖励或席位手续费。 |
+| unlock? | number | 仅锁定输出有：解锁的挖矿高度；被花费输出的锁为该地址与此高度的锁定锁。 |
 
 ### SeatStatus {#SeatStatus}
 
@@ -2208,12 +2264,13 @@ hex: 供节点评估冲突的完整交易十六进制，可省略。
 #### NodeRpc.getUtxos {#NodeRpc.getUtxos}
 
 ```ts
-getUtxos(address: string): Promise<Utxo[]>;
+getUtxos(address: string, opts?: { timed?: boolean; }): Promise<Utxo[]>;
 ```
 
 查询地址尚未花费的已确认输出，排除内存池中已花费的输出。
 
-**参数** address: 节点 RPC 接受的地址。
+**参数** address: 节点 RPC 接受的地址。\
+opts: 设 `timed` 时同时列出已可花费的锁定输出，这类输出带 `unlock`。
 
 **返回值** 可花费输出，金额为十进制原子数字符串，不含未结算奖励。
 
@@ -2844,7 +2901,8 @@ type ExplorerBlockDetail = ExplorerBlock & {
 
 | 名称 | 类型 | 说明 |
 | --- | --- | --- |
-| lock | "pay" \| "bond" \| "escrow" | 输出锁类型，可为付款、服务商保证金或 AI 服务订单托管。 |
+| lock | "pay" \| "bond" \| "escrow" \| "timed" | 输出锁类型，可为付款、服务商保证金、AI 服务订单托管或锁定（归属）。 |
+| unlock_height? | number | 锁定输出可花费的起始挖矿高度。 |
 | address? | string | 付款目标或查询地址。 |
 | provider? | string | 保证金或订单的服务商地址。 |
 | order? | Hex48 \| null | 保证金关联的 AI 服务订单 ID，未分配时为 `null`。 |
@@ -4901,6 +4959,8 @@ const Tag = {
   LOADER: "bombyx/v1/loader32",
   PROGRAM_META: "bombyx/v1/program-meta32",
   PROGRAM: "bombyx/v1/program32",
+  PROGRAM_SALTED: "bombyx/v1/program-salted32",
+  SYSTEM_PROGRAM: "bombyx/v1/system-program32",
   PDA: "bombyx/v1/pda32"
 } as const;
 ```
@@ -5126,6 +5186,7 @@ const LOCK: Spec = {
   variants: {
     pay: [0, [["address", "id"]]],
     bond: [1, [["provider", "id"], ["order", { opt: "hash" }]]],
+    timed: [3, [["address", "id"], ["unlock", "u64"]]],
     escrow: [2, [
       ["order_id", "hash"],
       ["terms", TERMS],
@@ -5164,6 +5225,7 @@ const OUTPUT: Spec = {
       variants: {
         pay: [0, [["address", "id"]]],
         bond: [1, [["provider", "id"], ["order", { opt: "hash" }]]],
+        timed: [3, [["address", "id"], ["unlock", "u64"]]],
         escrow: [2, [
           ["order_id", "hash"],
           ["terms", TERMS],
@@ -5263,6 +5325,7 @@ const TX: Spec = {
     deploy: [3, [
       ["funding", { ins: 1000 }],
       ["code", { bytes: 524288 }],
+      ["salt", { opt: { struct: [["authority", "id"], ["salt", "id"]] } }],
       ["outputs", { list: OUTPUT, max: 4000 }]
     ]],
     call: [4, [

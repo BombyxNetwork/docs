@@ -308,6 +308,10 @@ type Lock = {
   type: "pay";
   address: Hex32;
 } | {
+  type: "timed";
+  address: Hex32;
+  unlock: U64;
+} | {
   type: "bond";
   provider: Hex32;
   order: Hex48 | null;
@@ -341,8 +345,10 @@ A bond with `order: null` is unbound; escrow `closing` and `pending` are null wh
 
 | Name | Type | Description |
 | --- | --- | --- |
-| type | "pay" \| "bond" \| "escrow" | Lock variant discriminator. |
+| type | "pay" \| "timed" \| "bond" \| "escrow" | Lock variant discriminator. |
 | address | Hex32 | Raw address hash authorized to spend this payment. |
+| address | Hex32 | Raw address hash authorized to spend this output once unlocked. |
+| unlock | U64 | Mining height from which the output can be spent, as an unsigned decimal string. |
 | provider | Hex32 | Raw address hash of the provider owning the bond. |
 | order | Hex48 \| null | Bound AI service order ID, or null for an unbound bond. |
 | order_id | Hex48 | AI service order ID controlled by this escrow. |
@@ -503,6 +509,10 @@ type Tx = {
   kind: "deploy";
   funding: Input[];
   code: string;
+  salt: {
+    authority: Hex32;
+    salt: Hex32;
+  } | null;
   outputs: Output[];
 } | {
   kind: "call";
@@ -527,6 +537,9 @@ Byte fields are lowercase hexadecimal; amounts are decimal strings in atoms.
 | action | Action | AI service order state transition. |
 | funding | Input[] | Signed inputs funding fees, deposits, or outputs. |
 | code | string | Contract WebAssembly code as lowercase hexadecimal. |
+| salt | object \| null | Deterministic deployment: the program ID becomes H(authority, salt, code); null derives it from the txid. |
+| salt.authority | Hex32 | Address that must sign the first funding input. |
+| salt.salt | Hex32 | 32-byte salt chosen by the authority. |
 | call | Call | Contract program, accounts, data, and gas settings. |
 
 ### encodeTx {#encodeTx}
@@ -1239,6 +1252,48 @@ index: Unsigned 16-bit program index in the deployment transaction.
 **Throws** BombyxError if the transaction ID is malformed or the index is outside 0 through 65535.\
 RangeError if the index is fractional or nonfinite.
 
+### saltedProgramId {#saltedProgramId}
+
+```ts
+const saltedProgramId: (authority: Hex32, salt: Hex32, code: Uint8Array) => Hex32;
+```
+
+Derives the ID of a program deployed with a salt; the same on every network for the same deployer, salt and code.
+
+**Parameters** authority: Deployer address hash as 64 lowercase hexadecimal digits.\
+salt: 32-byte salt as 64 lowercase hexadecimal digits.\
+code: Deployed WebAssembly code.
+
+**Returns** The program ID as 64 lowercase hexadecimal digits.
+
+**Throws** BombyxError if the authority or salt is not a valid 32-byte lowercase hexadecimal value.
+
+### systemProgramId {#systemProgramId}
+
+```ts
+const systemProgramId: (name: string) => Hex32;
+```
+
+Derives the ID of a system program preset in the genesis state of every network.
+
+**Parameters** name: System program name.
+
+**Returns** The program ID as 64 lowercase hexadecimal digits.
+
+### SYSTEM_PROGRAMS {#SYSTEM_PROGRAMS}
+
+```ts
+const SYSTEM_PROGRAMS = {
+  brc1: "219e270215571df4e34537b6ac6dbe878d0089864d55dc039de92e6790c89a1b",
+  multisig: "b0ba78821855e2a0bab52c550de94bc008cf8ba60c4ec098c69d7205ae42c333",
+  escrow: "f13698677daa5b3b9c68d2b0974677648981bbe5a9eb396134d6dea8e3bcae67",
+  airdrop: "67eb3bd7f4df4c895801b80e972a850ec65c657372bb7092dffc14bfba77c8c1",
+  wbomx: "35a45e1d124b4799269eb8bada34c0251756758c2158856a4554c85d64ce258d"
+} as const;
+```
+
+IDs of the system programs preset in the genesis state: BRC-1 tokens, multisig vaults, escrow offers, Merkle airdrops and Wrapped BOMX.
+
 ### encodeSeeds {#encodeSeeds}
 
 ```ts
@@ -1756,6 +1811,7 @@ An unspent output belonging to an address.
 | amount | U64 | Amount as a decimal string in atoms; 1 BOMX = 100 000 000 atoms. |
 | mining_height | number | Mining height at which the output was created. |
 | coinbase | boolean | Whether the output is a reward or seat fee paid at seat settlement. |
+| unlock? | number | Only on timed outputs: mining height at which the output unlocks; the spent output's lock is timed with this address and height. |
 
 ### SeatStatus {#SeatStatus}
 
@@ -2246,12 +2302,13 @@ hex: Optional full transaction hex used by the node to assess conflicts.
 #### NodeRpc.getUtxos {#NodeRpc.getUtxos}
 
 ```ts
-getUtxos(address: string): Promise<Utxo[]>;
+getUtxos(address: string, opts?: { timed?: boolean; }): Promise<Utxo[]>;
 ```
 
 Lists unspent outputs for an address.
 
-**Parameters** address: Address accepted by the node RPC.
+**Parameters** address: Address accepted by the node RPC.\
+opts: Set timed to also list timed outputs that are already spendable; they carry unlock.
 
 **Returns** Spendable outputs with amounts in decimal-string atoms; unsettled rewards are not included.
 
@@ -2882,7 +2939,8 @@ A payment, bond, or escrow lock with its corresponding destination or order fiel
 
 | Name | Type | Description |
 | --- | --- | --- |
-| lock | "pay" \| "bond" \| "escrow" | Output lock category: payment, provider bond, or AI service order escrow. |
+| lock | "pay" \| "bond" \| "escrow" \| "timed" | Output lock category: payment, provider bond, AI service order escrow, or timed (vesting). |
+| unlock_height? | number | Mining height from which a timed output can be spent. |
 | address? | string | Payment destination or queried address. |
 | provider? | string | Provider address for a bond or AI service order. |
 | order? | Hex48 \| null | AI service order ID associated with a bond, or null for an unassigned bond. |
@@ -4954,6 +5012,8 @@ const Tag = {
   LOADER: "bombyx/v1/loader32",
   PROGRAM_META: "bombyx/v1/program-meta32",
   PROGRAM: "bombyx/v1/program32",
+  PROGRAM_SALTED: "bombyx/v1/program-salted32",
+  SYSTEM_PROGRAM: "bombyx/v1/system-program32",
   PDA: "bombyx/v1/pda32"
 } as const;
 ```
@@ -5182,6 +5242,7 @@ const LOCK: Spec = {
   variants: {
     pay: [0, [["address", "id"]]],
     bond: [1, [["provider", "id"], ["order", { opt: "hash" }]]],
+    timed: [3, [["address", "id"], ["unlock", "u64"]]],
     escrow: [2, [
       ["order_id", "hash"],
       ["terms", TERMS],
@@ -5207,7 +5268,7 @@ const LOCK: Spec = {
 };
 ```
 
-Tagged encoding schema for payment, provider bond, and AI service order escrow locks.
+Tagged encoding schema for payment, provider bond, AI service order escrow, and timed (vesting) locks.
 
 ### OUTPUT {#OUTPUT}
 
@@ -5220,6 +5281,7 @@ const OUTPUT: Spec = {
       variants: {
         pay: [0, [["address", "id"]]],
         bond: [1, [["provider", "id"], ["order", { opt: "hash" }]]],
+        timed: [3, [["address", "id"], ["unlock", "u64"]]],
         escrow: [2, [
           ["order_id", "hash"],
           ["terms", TERMS],
@@ -5319,6 +5381,7 @@ const TX: Spec = {
     deploy: [3, [
       ["funding", { ins: 1000 }],
       ["code", { bytes: 524288 }],
+      ["salt", { opt: { struct: [["authority", "id"], ["salt", "id"]] } }],
       ["outputs", { list: OUTPUT, max: 4000 }]
     ]],
     call: [4, [
