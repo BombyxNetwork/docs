@@ -23,6 +23,8 @@
 | 服务 | 端点 |
 |---|---|
 | 官网 | <https://bombyx.network> |
+| 下载页（Android APK） | <https://bombyx.network/download> |
+| 网页矿机 | <https://mine.devnet.bombyx.network> |
 | 文档 | <https://docs.bombyx.network> |
 | 钱包扩展 | [Chrome 网上应用店](https://chromewebstore.google.com/detail/bombyx-wallet/bpaooofancemenbpfpoelajbpoffmgip) |
 | 钱包 | <https://wallet.devnet.bombyx.network> |
@@ -39,7 +41,7 @@
 | 矿池 Stratum | `pool.devnet.bombyx.network:18460` |
 | P2P 种子节点 | `seed.devnet.bombyx.network:18444` |
 
-索引器还提供[链上统计](https://explorer-api.devnet.bombyx.network/api/stats)和[实时事件流](https://explorer-api.devnet.bombyx.network/api/stream)。矿池和网关的 HTTPS 端点为只读。
+索引器还提供[链上统计](https://explorer-api.devnet.bombyx.network/api/stats)和[实时事件流](https://explorer-api.devnet.bombyx.network/api/stream)。网关 HTTPS 端点为只读；矿池 HTTPS 端点除供网页与移动端提交明文份额的 `POST /v1/web-share` 外均为只读。
 
 ## 官方服务
 
@@ -50,7 +52,7 @@
 | 服务商 | `dbx1q3apmpqazhpafxhqf7pu6uh5x0x3k0sanhesqdzhnsm7v0cve3cxq6q0zvt` |
 | 仲裁人 | `dbx1qsdgp8krgx673vz0u2tgvmsshfxjxxcandwqqd78nejn5q5gacywquzck2n` |
 
-[官方模型](models.md)为 `qwen3.5-2b` 和 `qwen3.5-4b`，其 `manifest` ID 见网关模型目录。在同一主机上，`/v1/models/{manifest}/manifest` 给出每千个输入或输出 token 的价格（单位为 atom），`/v1/models/{manifest}/tokenizer` 提供分词器。
+[官方模型](models.md)为 `qwen3.5-0.8b`、`qwen3.5-2b` 和 `qwen3.5-4b`，其 `manifest` ID 见网关模型目录。在同一主机上，`/v1/models/{manifest}/manifest` 给出每千个输入或输出 token 的价格（单位为 atom），`/v1/models/{manifest}/tokenizer` 提供分词器。
 
 ## 公共 RPC 限额
 

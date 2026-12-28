@@ -30,7 +30,7 @@ export PATH="$PWD/target/release:$PATH"
 
 ## 使用公共网关
 
-公共网关地址为 `gateway.devnet.bombyx.network:18470`，提供 `qwen3.5-2b` 和 `qwen3.5-4b`。安装 `bombyx-worker` 和挖矿模块 `bombyx_native`。把要服务的每个模型放进以模型名命名的目录：Hugging Face 权重取[模型目录](https://gateway.devnet.bombyx.network/v1/info)中的版本，目录中的 manifest 保存为 `manifest.json`：
+公共网关地址为 `gateway.devnet.bombyx.network:18470`，提供 `qwen3.5-0.8b`、`qwen3.5-2b` 和 `qwen3.5-4b`。安装 `bombyx-worker` 和挖矿模块 `bombyx_native`。把要服务的每个模型放进以模型名命名的目录：Hugging Face 权重取[模型目录](https://gateway.devnet.bombyx.network/v1/info)中的版本，目录中的 manifest 保存为 `manifest.json`：
 
 ```bash
 CATALOG=https://gateway.devnet.bombyx.network/v1
@@ -66,6 +66,21 @@ worker/macos/build-native.sh
 首次构建需要几分钟，最后输出 `bombyx_native True`。在同一个终端里运行 `bombyx-gw provider work`。worker 的统计中会显示 `"device": "metal:…"`；设置 `BOMBYX_DEVICE=cpu` 可改用 CPU 挖矿。
 
 Mac 一边运行模型一边生成证书，每个证书约需 25 秒，矿池会因任务已过期拒绝很多份额。如果信任矿池，可在 `bombyx-worker` 命令中加 `--plain-shares`，由矿池生成证书。见[明文份额](mining.md#明文份额)。
+
+### 在 NVIDIA GPU 上运行
+
+CUDA 镜像支持 GTX 10 系列及更新的 NVIDIA 显卡。需要 580 或更高版本的驱动、Docker 和 [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html)。
+
+```bash
+IMG=ghcr.io/bombyxnetwork/bombyx-worker:cuda
+docker pull $IMG
+bombyx-gw provider work --network bombyx-devnet-pouw --gateway "$GATEWAY" --key prov.key --dir prov.d \
+  --manifest qwen3.5-2b/manifest.json \
+  --cmd "docker run --rm -i --gpus all -v \"\$BOMBYX_MODEL_DIR:/model:ro\" -v \"$PWD/miner.key:/miner.key:ro\" $IMG \
+    python3 -m bombyx_worker run --model /model --pool $POOL --pool-id dbx1qg9mffcy8fe3m3xena7y74t9d6fsyj2jgkm8646ekr5s82n4h2zfq7atx7d --key /miner.key --worker rig-a"
+```
+
+worker 的统计中会显示 `"device": "cuda:…"`。RTX 4090 运行 `qwen3.5-2b`、每批 16 条请求时，边挖矿边生成约每秒 150 个 token。每个证书用 8 个 CPU 线程约需 13 秒，可用 `--prove-threads` 调整。
 
 ## 自建网关
 

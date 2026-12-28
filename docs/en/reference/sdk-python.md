@@ -3324,7 +3324,7 @@ Create a batch from an uploaded JSONL input file.
 - `input_file_id`: Identifier of the uploaded input file.
 - `metadata`: Optional metadata copied into the request.
 - `max_price_atoms`: Optional integer price cap in atoms; converted to BOMX text and stored in metadata.max_price, replacing any existing value.
-- `endpoint`: Inference endpoint for the batch, normally /v1/chat/completions.
+- `endpoint`: Endpoint of the input lines: /v1/chat/completions, or /v1/bombyx/tools/<tool> for tool models such as extract-article.
 - `completion_window`: Completion-window string passed to the service, normally "24h".
 - `idempotency_key`: Optional Idempotency-Key header, forwarded unchanged; reuse the same key and request parameters when retrying a batch creation.
 
@@ -3581,6 +3581,50 @@ from bombyx import openai_client
 client = openai_client(api_key="your-api-key")
 models = client.models.list()
 print([model.id for model in models.data])
+```
+
+### EXTRACT_ARTICLE_ENDPOINT {#EXTRACT_ARTICLE_ENDPOINT}
+
+```python
+EXTRACT_ARTICLE_ENDPOINT: str = '/v1/bombyx/tools/extract-article'
+```
+
+Batch endpoint of extract-article tool lines.
+
+### extract_article_line {#extract_article_line}
+
+```python
+def extract_article_line(
+    custom_id: str,
+    model: str,
+    html: str,
+    url: str | None = None,
+    escalate: bool | None = None,
+) -> str
+```
+
+Build one JSONL input line for the extract-article tool, without the trailing newline.
+
+**Parameters**
+
+- `custom_id`: Caller ID copied to the result line.
+- `model`: Tool model name, such as webx-1.
+- `html`: Page HTML.
+- `url`: Optional page URL, 1..=2048 characters, used as a feature only and never fetched.
+- `escalate`: Optional flag allowing the fallback model for low-confidence lines; the service defaults it to True.
+
+**Returns** The line as compact JSON text.
+
+**Throws**
+
+- `BombyxError`: If custom_id, model or html is empty, or url is empty or longer than 2048 characters.
+
+**Example**
+
+```python
+lines = [extract_article_line(f"p{i}", "webx-1", p.html, p.url) for i, p in enumerate(pages)]
+f = client.upload_file(("\n".join(lines) + "\n").encode())
+client.create_batch(f["id"], endpoint=EXTRACT_ARTICLE_ENDPOINT)
 ```
 
 ## Bytes and amounts

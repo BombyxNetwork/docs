@@ -4312,6 +4312,7 @@ createBatch(
     };
     maxPrice?: bigint;
     idempotencyKey?: string;
+    endpoint?: string;
   }
 ): Promise<Batch>;
 ```
@@ -4454,6 +4455,71 @@ results(b: Batch): Promise<{ output: string | null; errors: string | null; }>;
 **返回值** 输出和错误文本，缺失的文件对应 `null`。
 
 **异常** 下载响应非 2xx 时抛出 `HttpError`，下载失败时抛出 fetch 或响应体读取错误。
+
+### EXTRACT_ARTICLE_ENDPOINT {#EXTRACT_ARTICLE_ENDPOINT}
+
+```ts
+const EXTRACT_ARTICLE_ENDPOINT: string = "/v1/bombyx/tools/extract-article";
+```
+
+extract-article 工具行的批次 endpoint。
+
+### Article {#Article}
+
+`interface Article`
+
+extract-article 工具返回的文章字段。
+
+| 名称 | 类型 | 说明 |
+| --- | --- | --- |
+| author | string \| null | 作者名；未找到时为 null。 |
+| date | string \| null | 发布日期，格式 YYYY-MM-DD；未找到时为 null。 |
+| text | string | 正文；页面无正文时为空串。 |
+| title | string \| null | 标题；未找到时为 null。 |
+
+### ArticleResult {#ArticleResult}
+
+`interface ArticleResult`
+
+extract-article 成功结果行的 body。
+
+| 名称 | 类型 | 说明 |
+| --- | --- | --- |
+| confidence | number | 四个字段全部正确的置信度，0..=1000。 |
+| escalated | boolean | 该行是否交给兜底模型。 |
+| fallback_content? | string | 兜底模型原始回答，仅在 escalated 时出现。 |
+| output | Article | 抽取出的文章。 |
+| tool | "extract-article" | 工具名，恒为 extract-article。 |
+
+### extractArticleLine {#extractArticleLine}
+
+```ts
+function extractArticleLine(
+  o: {
+    customId: string;
+    model: string;
+    html: string;
+    url?: string;
+    escalate?: boolean;
+  }
+): string;
+```
+
+构造一行 extract-article 工具的 JSONL 输入，不含末尾换行。
+
+**参数** o: 行的 custom ID、工具模型名、页面 HTML、可选页面 URL（仅作特征）、可选 escalate 标志（服务端缺省为 true，允许低置信度行交给兜底模型）。
+
+**返回值** 紧凑 JSON 文本形式的行。
+
+**异常** customId、model 或 html 为空，或 url 为空或超过 2048 个字符时抛出 BombyxError。
+
+**示例**
+
+```ts
+const input = pages.map((p, i) => extractArticleLine({ customId: `p${i}`, model: "webx-1", html: p.html, url: p.url })).join("\n") + "\n";
+const file = await client.uploadFile(input);
+await client.createBatch({ inputFileId: file.id, endpoint: EXTRACT_ARTICLE_ENDPOINT });
+```
 
 ## 签名
 

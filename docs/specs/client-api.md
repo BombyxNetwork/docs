@@ -36,7 +36,7 @@ bombyx-client serve --data <dir> --key <客户密钥> --gateway <host:port> --rp
 | 方法 | 路径 | 请求 → 响应 |
 |---|---|---|
 | GET | `/v1/models` | → `{object:"list", data:[{id: 模型名, object:"model", created:0, owned_by: 网关地址, bombyx: 网关 `/v1/info` 的模型项}]}` |
-| GET | `/v1/models/{id}` | → 单个模型 |
+| GET | `/v1/models/{id}` | → 单个模型；`bombyx.available` 为 `true` 表示所配置的供应商在线且服务该模型 |
 | POST | `/v1/files` | multipart：`purpose=batch`、`file` → File 对象（`status:"processed"`）。上限 128 MiB |
 | GET | `/v1/files`、`/v1/files/{id}` | → File 列表 / 对象 |
 | GET | `/v1/files/{id}/content` | → 文件字节（`application/octet-stream`） |

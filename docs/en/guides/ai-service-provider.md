@@ -30,7 +30,7 @@ export PATH="$PWD/target/release:$PATH"
 
 ## Use the public gateway
 
-The public gateway at `gateway.devnet.bombyx.network:18470` serves `qwen3.5-2b` and `qwen3.5-4b`. Install `bombyx-worker` and its `bombyx_native` mining module. Put each model you serve in a directory named after it, with the Hugging Face weights at the revision in the [model catalog](https://gateway.devnet.bombyx.network/v1/info) and the catalog's manifest saved as `manifest.json`:
+The public gateway at `gateway.devnet.bombyx.network:18470` serves `qwen3.5-0.8b`, `qwen3.5-2b`, and `qwen3.5-4b`. Install `bombyx-worker` and its `bombyx_native` mining module. Put each model you serve in a directory named after it, with the Hugging Face weights at the revision in the [model catalog](https://gateway.devnet.bombyx.network/v1/info) and the catalog's manifest saved as `manifest.json`:
 
 ```bash
 CATALOG=https://gateway.devnet.bombyx.network/v1
@@ -66,6 +66,21 @@ worker/macos/build-native.sh
 The first build takes several minutes and ends with `bombyx_native True`. Run `bombyx-gw provider work` from the same shell. The worker reports `"device": "metal:…"` in its statistics; set `BOMBYX_DEVICE=cpu` to mine on the CPU instead.
 
 While a Mac serves a model, each certificate takes about 25 seconds, and the pool rejects many shares as stale. With a pool you trust, add `--plain-shares` to the `bombyx-worker` command so the pool creates the certificates. See [Plain shares](mining.md#plain-shares).
+
+### On an NVIDIA GPU
+
+The CUDA image runs the worker on NVIDIA GPUs from the GTX 10 series onward. You need driver 580 or later, Docker, and the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html).
+
+```bash
+IMG=ghcr.io/bombyxnetwork/bombyx-worker:cuda
+docker pull $IMG
+bombyx-gw provider work --network bombyx-devnet-pouw --gateway "$GATEWAY" --key prov.key --dir prov.d \
+  --manifest qwen3.5-2b/manifest.json \
+  --cmd "docker run --rm -i --gpus all -v \"\$BOMBYX_MODEL_DIR:/model:ro\" -v \"$PWD/miner.key:/miner.key:ro\" $IMG \
+    python3 -m bombyx_worker run --model /model --pool $POOL --pool-id dbx1qg9mffcy8fe3m3xena7y74t9d6fsyj2jgkm8646ekr5s82n4h2zfq7atx7d --key /miner.key --worker rig-a"
+```
+
+The worker reports `"device": "cuda:…"` in its statistics. An RTX 4090 generates about 150 tokens per second with `qwen3.5-2b` and 16 requests per batch while mining. Each certificate takes about 13 seconds on 8 CPU threads; change this with `--prove-threads`.
 
 ## Host your own gateway
 

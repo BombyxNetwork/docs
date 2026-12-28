@@ -73,3 +73,17 @@ out(行)  = min(tok(结果 content), max_out(行))     # 仅成功行
 ## 6. 规范向量
 
 `chain/crates/bombyx-gateway/tests/vectors/pricing.json`：manifest 字节与哈希、若干输入/结果对的逐行 `in`/`out`、`max_price`、`metered`。tokenizer 为 Qwen3 `tokenizer.json`（SHA-256 `aeb13307…dae4`）。
+
+## 7. 第三方供应商目录与自报价（P2）
+
+网关目录分两层，均不改变 manifest 规范与计量公式：
+
+- `official`：网关启动时经 `--manifest` / `--tokenizer` 载入的模型。
+- `community`：网关启用 `--allow-provider-manifests` 后，供应商经加密签名接口 `POST /v1/provider/manifests` 注册的对话模型 manifest（不支持注册工具模型）。
+
+请求体为 JSON：`{"manifest":"<规范 JSON 字符串>","tokenizer":"<可选 tokenizer.json 文本>"}`。准入规则：
+
+1. `manifest` 须通过 §2 全部规范检查；`tokenizer` 省略时，网关须已有相同 `tokenizer_sha256` 的已注册分词器，否则拒绝。上传的 `tokenizer` 不得超过 16 MiB，且 SHA-256 与可解析性须匹配。
+2. 防冒名：若 `name` 与网关任一 `official` 对话模型重名，则 `model_weights_hash`、`tokenizer_sha256`、`quantization`、`kernel_profile`、`decoding`、`eval_suite_hash` 必须与该官方模型逐字一致（允许自定义 `price_in_per_1k`、`price_out_per_1k` 及行数/token 上限）。自定义模型须使用未与官方重名的 `name`。
+3. 防 DoS 限额：单网关最多收录 256 个 `community` manifest，单个供应商地址最多注册 8 个；同一供应商重复提交同一 manifest 幂等返回成功。注册记录持久化于网关本地数据库。
+4. 发现与选择：`GET /v1/info` 的 `models[]` 每项增加 `tier`（`"official"` 或 `"community"`），`community` 项附带注册者地址 `owner`。客户桥（`bombyx-client`）在为请求中的 `body.model` 选定 manifest 时，若配置的供应商在线并声明服务该名称对应的某个 manifest，优先选用该供应商的 manifest，使自报价与自定义模型对 OpenAI Batch 客户端完全透明。

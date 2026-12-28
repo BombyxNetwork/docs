@@ -21,7 +21,7 @@ Open **Activity** in the wallet to get the transaction ID, then search for it in
 ## Next steps
 
 - **Use AI services**: [buy inference](ai-service-customer.md) with BOMX or [provide it](ai-service-provider.md)
-- **Mine**: [join the pool](mining.md) or [run a node](node-operations.md)
+- **Mine**: start in a browser at [mine.devnet.bombyx.network](https://mine.devnet.bombyx.network), install the [Android APK](https://bombyx.network/download), [join the pool](mining.md), or [run a node](node-operations.md)
 - **Build**: [deploy a contract](contract-quickstart.md) or [connect a dApp to the wallet](../developers/wallet-integration.md)
 
 See [Wallet](wallet.md) for the rest of the extension and [Network information](public-devnet.md) for endpoints and limits.

@@ -1,12 +1,32 @@
 # 挖矿
 
-使用 `bombyx-miner` Docker 镜像挖取 BOMX，可以加入矿池，也可以连接自己的节点。
+可以通过浏览器、Android 官方安装包，或使用 `bombyx-miner` Docker 镜像（加入矿池或连接自己的节点）挖取 BOMX。
 
 ## 挖矿的工作方式
 
 Bombyx 使用有用工作量证明（Proof of Useful Work，PoUW）。对于每个区块，矿工要计算一次由区块头派生的大型矩阵乘法。当结果满足难度目标时，矿工会生成一份零知识证书，证明这次计算确实已经完成。节点无需重复计算即可验证证书。
 
 在矿池中，矿工针对一个更容易的目标提交份额。矿池按每个矿工在最近一个窗口内贡献的工作量，按比例分配区块奖励（PPLNS）。
+
+## 浏览器一键挖矿（电脑与 iOS / Android）
+
+零安装即可在开发网开挖：
+
+1. 在手机或电脑浏览器中打开[网页矿机](https://mine.devnet.bombyx.network)（iOS 用户可直接在 Safari 中挖矿）。
+2. 填入来自 [Bombyx 钱包](wallet.md)的 `dbx1…` 收款地址（也支持通过 `https://mine.devnet.bombyx.network/?address=<你的地址>` 预填）。私钥不会进入浏览器。
+3. 点击 **Start**。页面在支持 WebGPU 的浏览器上自动启用 GPU 加速（启动时与 WASM 参考核逐位校验一致），其余设备自动降级为多线程 WASM SIMD。
+
+网页矿机通过 HTTPS 向公共矿池提交明文份额（`0x8005`），份额命中区块目标时由矿池代为生成零知识证明。手机端挖矿时请保持页面处于前台。
+
+## Android 原生挖矿（官方签名 APK）
+
+Android 8.0 及以上（`arm64-v8a`）设备可从[下载页](https://bombyx.network/download)或 [GitHub Releases](https://github.com/BombyxNetwork/mining/releases/tag/mobile-v0.1.0) 获取官方签名直下 APK：
+
+- 原生 Rust ARM64 多核 PoUW 挖矿，内置充电与温控门控
+- 可选下载离线 `Qwen3.5-0.8B` int7 模型，在端侧推理 Prefill 阶段边推理边挖矿
+- 收益直接打入你填写的 `dbx1…` 地址
+
+## 使用 Docker 挖矿（`bombyx-miner`）
 
 `bombyx-miner` 镜像包含一个 CPU 证明器和一个负责配置它的启动器。
 

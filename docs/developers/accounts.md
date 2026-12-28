@@ -119,7 +119,7 @@ SDK 中用 `pda(program, seeds)`。见 [`ctx.pda`](ctx.md#pda)。
 reel call reference create owner='$signer' tag=text:todo title='text:Buy milk' public=true --deposit note:min:127
 ```
 
-关闭账户时押金退回。没有租金。见[限制](limits.md#storage-deposit)。
+关闭账户时押金退回。没有租金。见[限制](limits.md#存储押金)。
 
 ## 存入与取出 BOMX
 

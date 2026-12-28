@@ -3542,6 +3542,50 @@ models = client.models.list()
 print([model.id for model in models.data])
 ```
 
+### EXTRACT_ARTICLE_ENDPOINT {#EXTRACT_ARTICLE_ENDPOINT}
+
+```python
+EXTRACT_ARTICLE_ENDPOINT: str = '/v1/bombyx/tools/extract-article'
+```
+
+extract-article 工具行的批次 endpoint。
+
+### extract_article_line {#extract_article_line}
+
+```python
+def extract_article_line(
+    custom_id: str,
+    model: str,
+    html: str,
+    url: str | None = None,
+    escalate: bool | None = None,
+) -> str
+```
+
+构造一行 extract-article 工具的 JSONL 输入，不含末尾换行。
+
+**参数**
+
+- `custom_id`: 复制到结果行的调用方 ID。
+- `model`: 工具模型名，例如 webx-1。
+- `html`: 页面 HTML。
+- `url`: 可选页面 URL，1..=2048 个字符，仅作特征，不会被访问。
+- `escalate`: 可选标志，允许低置信度行交给兜底模型；服务端缺省为 True。
+
+**返回值** 紧凑 JSON 文本形式的行。
+
+**异常**
+
+- `BombyxError`: custom_id、model 或 html 为空，或 url 为空或超过 2048 个字符。
+
+**示例**
+
+```python
+lines = [extract_article_line(f"p{i}", "webx-1", p.html, p.url) for i, p in enumerate(pages)]
+f = client.upload_file(("\n".join(lines) + "\n").encode())
+client.create_batch(f["id"], endpoint=EXTRACT_ARTICLE_ENDPOINT)
+```
+
 ## 字节与金额
 
 ### BombyxError {#BombyxError}

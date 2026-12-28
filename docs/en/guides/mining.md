@@ -1,12 +1,32 @@
 # Mining
 
-Mine BOMX with the `bombyx-miner` Docker image, in a pool or against your own node.
+Mine BOMX from a browser, on Android, or with the `bombyx-miner` Docker image (in a pool or against your own node).
 
 ## How mining works
 
 Bombyx uses Proof of Useful Work (PoUW). For each block, a miner computes a large matrix multiplication derived from the block header. When the result meets the difficulty target, the miner creates a zero-knowledge certificate that proves the computation was done. Nodes check the certificate without repeating the work.
 
 In a pool, miners submit shares against an easier target. The pool pays block rewards in proportion to the work each miner contributed over a recent window (PPLNS).
+
+## Mine in a browser (desktop and iOS/Android)
+
+The fastest way to mine on devnet requires no installation:
+
+1. Open the [web miner](https://mine.devnet.bombyx.network) on a phone or computer (iOS users can mine directly in Safari).
+2. Paste a `dbx1…` payout address from [Bombyx Wallet](wallet.md) (or open `https://mine.devnet.bombyx.network/?address=<your address>` to prefill it). Your private keys never enter the browser.
+3. Tap **Start**. The page automatically uses WebGPU when supported (verified bit-for-bit against the WASM reference at startup) and falls back to multi-threaded WASM SIMD otherwise.
+
+Browser miners submit plain shares (`0x8005`) over HTTPS to the public pool, which generates the zero-knowledge proof when a share wins a block. Keep the browser tab active on mobile while mining.
+
+## Mine on Android (native APK)
+
+For native ARM64 speed on Android 8.0+ (`arm64-v8a`), install the official signed APK from the [downloads page](https://bombyx.network/download) or [GitHub Releases](https://github.com/BombyxNetwork/mining/releases/tag/mobile-v0.1.0).
+
+- Native Rust ARM64 PoUW mining with charging and thermal guards
+- Optional offline `Qwen3.5-0.8B` int7 AI download with mining during prefill
+- Payouts go directly to any `dbx1…` address you enter
+
+## Mine with Docker (`bombyx-miner`)
 
 The `bombyx-miner` image contains a CPU prover and a launcher that configures it.
 

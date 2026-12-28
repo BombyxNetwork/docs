@@ -21,7 +21,7 @@
 ## 下一步
 
 - **使用 AI 服务**：用 BOMX [购买推理](ai-service-customer.md)，或[提供推理](ai-service-provider.md)
-- **挖矿**：[加入矿池](mining.md)或[运行节点](node-operations.md)
+- **挖矿**：在[网页矿机](https://mine.devnet.bombyx.network)一键开挖、安装 [Android APK](https://bombyx.network/download)、[加入矿池](mining.md)或[运行节点](node-operations.md)
 - **开发**：[部署合约](contract-quickstart.md)，或[让 dApp 接入钱包](../developers/wallet-integration.md)
 
 钱包扩展的其他功能见[钱包](wallet.md)，端点和限额见[网络信息](public-devnet.md)。

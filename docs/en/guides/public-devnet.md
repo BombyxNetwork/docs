@@ -23,6 +23,8 @@ Mining height and ledger height are counted separately. RPC results report them 
 | Service | Endpoint |
 |---|---|
 | Website | <https://bombyx.network> |
+| Downloads (Android APK) | <https://bombyx.network/download> |
+| Web miner | <https://mine.devnet.bombyx.network> |
 | Documentation | <https://docs.bombyx.network> |
 | Wallet extension | [Chrome Web Store](https://chromewebstore.google.com/detail/bombyx-wallet/bpaooofancemenbpfpoelajbpoffmgip) |
 | Wallet | <https://wallet.devnet.bombyx.network> |
@@ -39,7 +41,7 @@ Mining height and ledger height are counted separately. RPC results report them 
 | Pool Stratum | `pool.devnet.bombyx.network:18460` |
 | P2P seed | `seed.devnet.bombyx.network:18444` |
 
-The indexer also serves [chain statistics](https://explorer-api.devnet.bombyx.network/api/stats) and [a live event stream](https://explorer-api.devnet.bombyx.network/api/stream). The pool and gateway HTTPS endpoints are read-only.
+The indexer also serves [chain statistics](https://explorer-api.devnet.bombyx.network/api/stats) and [a live event stream](https://explorer-api.devnet.bombyx.network/api/stream). The gateway HTTPS endpoint is read-only; the pool HTTPS endpoint is read-only except for browser/mobile plain-share submissions at `POST /v1/web-share`.
 
 ## Official services
 
@@ -50,7 +52,7 @@ The indexer also serves [chain statistics](https://explorer-api.devnet.bombyx.ne
 | Provider | `dbx1q3apmpqazhpafxhqf7pu6uh5x0x3k0sanhesqdzhnsm7v0cve3cxq6q0zvt` |
 | Arbitrator | `dbx1qsdgp8krgx673vz0u2tgvmsshfxjxxcandwqqd78nejn5q5gacywquzck2n` |
 
-The [official models](models.md) are `qwen3.5-2b` and `qwen3.5-4b`. Their `manifest` IDs are in the gateway catalog. On the same host, `/v1/models/{manifest}/manifest` gives prices in atoms per 1,000 input or output tokens and `/v1/models/{manifest}/tokenizer` serves the tokenizer.
+The [official models](models.md) are `qwen3.5-0.8b`, `qwen3.5-2b`, and `qwen3.5-4b`. Their `manifest` IDs are in the gateway catalog. On the same host, `/v1/models/{manifest}/manifest` gives prices in atoms per 1,000 input or output tokens and `/v1/models/{manifest}/tokenizer` serves the tokenizer.
 
 ## Public RPC limits
 

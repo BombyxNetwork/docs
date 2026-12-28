@@ -162,7 +162,7 @@ bombyxd rpc "${RPC[@]}" getinfo
 ```
 
 ```
-{"chain_id":"e578fc623f6e6bcdcf187c84d62d257ba0ab77fd948ac0702815915daa8cc426725314437b8829684aa0ef072aa82078","final_height":1099,"height":1189,"mempool":{"bytes":0,"txs":0},"mining_height":2504,"network":"bombyx-devnet","orphans":0,"peers":0,"state_root":"534a82a8c81be27781c28b4218c1a8600b4e10cd35148aea7d7eaed04d6a517420d52b9245de46d123e2630d45f8949b","tip":"89c89b7acefc811b2b2248c6228be42b71cfbf59264c01703c8ef3c58712812f876902516602aa9e053765a9610419e0","version":"0.1.0"}
+{"chain_id":"e578fc623f6e6bcdcf187c84d62d257ba0ab77fd948ac0702815915daa8cc426725314437b8829684aa0ef072aa82078","final_height":1099,"height":1189,"mempool":{"bytes":0,"txs":0},"mining_height":2504,"network":"bombyx-devnet","orphans":0,"peers":0,"state_root":"534a82a8c81be27781c28b4218c1a8600b4e10cd35148aea7d7eaed04d6a517420d52b9245de46d123e2630d45f8949b","tip":"89c89b7acefc811b2b2248c6228be42b71cfbf59264c01703c8ef3c58712812f876902516602aa9e053765a9610419e0","version":"0.6.0"}
 ```
 
 `bombyxd rpc <method> [params]` takes parameters as a JSON array or object. String results print as they are; other results print as one line of JSON. Errors print to stderr and exit with code 1:

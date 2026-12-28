@@ -4360,6 +4360,7 @@ createBatch(
     };
     maxPrice?: bigint;
     idempotencyKey?: string;
+    endpoint?: string;
   }
 ): Promise<Batch>;
 ```
@@ -4506,6 +4507,71 @@ Downloads a batch’s output and error JSONL as UTF-8 text.
 **Returns** Output and error text, with null for each absent file.
 
 **Throws** HttpError for a non-2xx download response; fetch or body-reading errors if a download fails.
+
+### EXTRACT_ARTICLE_ENDPOINT {#EXTRACT_ARTICLE_ENDPOINT}
+
+```ts
+const EXTRACT_ARTICLE_ENDPOINT: string = "/v1/bombyx/tools/extract-article";
+```
+
+Batch endpoint of extract-article tool lines.
+
+### Article {#Article}
+
+`interface Article`
+
+Article fields returned by the extract-article tool.
+
+| Name | Type | Description |
+| --- | --- | --- |
+| author | string \| null | Author name, or null when none was found. |
+| date | string \| null | Publication date as YYYY-MM-DD, or null when none was found. |
+| text | string | Main text; empty when the page has no article body. |
+| title | string \| null | Headline, or null when none was found. |
+
+### ArticleResult {#ArticleResult}
+
+`interface ArticleResult`
+
+Successful extract-article result body.
+
+| Name | Type | Description |
+| --- | --- | --- |
+| confidence | number | Confidence that all four fields are right, 0..=1000. |
+| escalated | boolean | Whether the line went to the fallback model. |
+| fallback_content? | string | Raw fallback model answer, present only when escalated. |
+| output | Article | Extracted article. |
+| tool | "extract-article" | Tool name, always extract-article. |
+
+### extractArticleLine {#extractArticleLine}
+
+```ts
+function extractArticleLine(
+  o: {
+    customId: string;
+    model: string;
+    html: string;
+    url?: string;
+    escalate?: boolean;
+  }
+): string;
+```
+
+Builds one JSONL input line for the extract-article tool, without the trailing newline.
+
+**Parameters** o: Line custom ID, tool model name, page HTML, optional page URL used as a feature only, and optional escalate flag (the service defaults it to true) that allows the fallback model for low-confidence lines.
+
+**Returns** The line as compact JSON text.
+
+**Throws** BombyxError if customId, model or html is empty, or url is empty or longer than 2048 characters.
+
+**Example**
+
+```ts
+const input = pages.map((p, i) => extractArticleLine({ customId: `p${i}`, model: "webx-1", html: p.html, url: p.url })).join("\n") + "\n";
+const file = await client.uploadFile(input);
+await client.createBatch({ inputFileId: file.id, endpoint: EXTRACT_ARTICLE_ENDPOINT });
+```
 
 ## Signing
 
