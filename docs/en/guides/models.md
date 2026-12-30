@@ -1,14 +1,46 @@
-# Official models
+# Models
 
-The public network defines three official models. Providers run them with int7 weights, so the matrix multiplications of every prompt are also mining work.
+Every model on Bombyx runs its linear-layer matrix multiplications in per-row symmetric **int7** (`[-63, 63]`), so every inference forward pass doubles as Proof-of-Useful-Work (PoUW) mining.
 
-| Model | Weights | Role | Price per 1,000 tokens (in / out) |
-|---|---|---|---|
-| `qwen3.5-0.8b` | [Qwen/Qwen3.5-0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B) at `2fc06364` | Phone tier: low-cost scoped tools (lookup, translation, extraction) | 0.001 / 0.004 BOMX |
-| `qwen3.5-2b` | [Qwen/Qwen3.5-2B](https://huggingface.co/Qwen/Qwen3.5-2B) at `15852e8c` | Default tier: general requests | 0.01 / 0.04 BOMX |
-| `qwen3.5-4b` | [Qwen/Qwen3.5-4B](https://huggingface.co/Qwen/Qwen3.5-4B) at `851bf6e8` | High-memory tier: harder questions | 0.025 / 0.10 BOMX |
+All official and multi-family calibrated weights are published as standard BF16 Hugging Face `safetensors` under [huggingface.co/BombyxNetwork](https://huggingface.co/BombyxNetwork), with SmoothQuant and QAT-LoRA deltas merged directly into standard `nn.Linear` and `RMSNorm` parameters (**zero runtime overhead**; drop-in compatible with `bombyx-worker`, `bombyx-cuda`, `bombyx-metal`, `vLLM`, and `transformers`).
 
-The [gateway catalog](https://gateway.devnet.bombyx.network/v1/info) lists each model's manifest with the exact revision and prices.
+## Official gateway models (live on Devnet)
+
+The public Devnet gateway serves three official models, all calibrated for Bombyx int7:
+
+| Model | Calibrated weights (Hugging Face) | Base model | Role | Price per 1,000 tokens (in / out) |
+|---|---|---|---|---|
+| `qwen3.5-0.8b` | [BombyxNetwork/Qwen3.5-0.8B-bombyx](https://huggingface.co/BombyxNetwork/Qwen3.5-0.8B-bombyx) (`v2` · `214cd25f`, incl. mobile `.bxm`) | `Qwen/Qwen3.5-0.8B` | Phone tier: low-cost scoped tools (lookup, translation, extraction, offline mobile) | 0.001 / 0.004 BOMX |
+| `qwen3.5-2b` | [BombyxNetwork/Qwen3.5-2B-bombyx](https://huggingface.co/BombyxNetwork/Qwen3.5-2B-bombyx) (`v2` · `7236eaa3`, 3M QAT KL `-45.46%`) | `Qwen/Qwen3.5-2B` | Default tier: general requests | 0.01 / 0.04 BOMX |
+| `qwen3.5-4b` | [BombyxNetwork/Qwen3.5-4B-bombyx](https://huggingface.co/BombyxNetwork/Qwen3.5-4B-bombyx) (`v2` · `aac4e0c9`, SmoothQuant `+2.44 pp`) | `Qwen/Qwen3.5-4B` | High-memory tier: harder questions | 0.025 / 0.10 BOMX |
+
+The [gateway catalog](https://gateway.devnet.bombyx.network/v1/info) lists each model's manifest with the exact revision, online providers, and prices.
+
+## Multi-family Bombyx-int7 catalog (community providers & BYO mining)
+
+Beyond Qwen3.5, Bombyx publishes SmoothQuant + 3M-token QAT-LoRA (rank 64) calibrated weights across **Mistral, Llama (DeepSeek-R1), Qwen2 (DeepSeek-R1 14B), and Microsoft Phi-4**. Community providers can advertise any of these models on the Devnet gateway, or run them privately with `bombyx-worker serve` to mine while serving their own workloads:
+
+| Model (Hugging Face) | Family / License | Params / Size | PoUW-minable layers | Recommended VRAM | int7 calibration gain (vs. uncalibrated int7) |
+|---|---|---:|---:|---:|---|
+| [BombyxNetwork/Mistral-7B-v0.3-bombyx](https://huggingface.co/BombyxNetwork/Mistral-7B-v0.3-bombyx) (`v1` · `ad3024d1`) | Mistral / Apache-2.0 | 7.2B / 13.50 GiB | 224 (100%) | ≥ 24 GB | KL **`-75.40%`** (`0.1290 → 0.0317`), Top-1 `45.6% → 68.2%` |
+| [BombyxNetwork/DeepSeek-R1-Llama-8B-bombyx](https://huggingface.co/BombyxNetwork/DeepSeek-R1-Llama-8B-bombyx) (`v1` · `d5a6f996`) | Llama 3 / MIT | 8.0B / 14.96 GiB | 224 (100%) | ≥ 24 GB | KL **`-58.86%`** (`0.1705 → 0.0701`), Top-1 `67.2% → 78.4%` |
+| [BombyxNetwork/DeepSeek-R1-Qwen-14B-bombyx](https://huggingface.co/BombyxNetwork/DeepSeek-R1-Qwen-14B-bombyx) (`v1` · `fa787343`) | Qwen2 / MIT | 14.8B / 27.51 GiB | 336 (100%) | 48–80 GB | SmoothQuant KL **`-62.61%`** (`0.0792 → 0.0296`, Top-1 `71.2%`) + 3M QAT merged |
+| [BombyxNetwork/Phi-4-14B-bombyx](https://huggingface.co/BombyxNetwork/Phi-4-14B-bombyx) (`v1` · `0f6a5179`) | Phi-4 / MIT | 14.7B / 27.31 GiB | 160 fused (100%) | 48–80 GB | KL **`-73.08%`** (`0.0984 → 0.0265`), Top-1 `59.4% → 68.3%` |
+
+Every repository includes `SHA256SUMS.txt`, `smoothquant.scales.safetensors`, `smoothquant_report.json`, and `qat_report.json` for independent verification.
+
+### Serving & BYO quickstart
+
+- **Serve on the public gateway**: download any calibrated model directory and start `bombyx-gw provider work` as described in the [provider guide](ai-service-provider.md). Because the Devnet gateway runs with `--allow-provider-manifests`, community models automatically appear in the [Console](https://console.devnet.bombyx.network) and [AI Chat](https://chat.devnet.bombyx.network) with live latency and privacy badges.
+- **Run a private OpenAI-compatible BYO mining server**:
+
+```bash
+huggingface-cli download BombyxNetwork/Mistral-7B-v0.3-bombyx --local-dir ./models/mistral-7b-v0.3
+bombyx-worker serve --model ./models/mistral-7b-v0.3 \
+  --pool pool.devnet.bombyx.network:18460 \
+  --pool-id dbx1qg9mffcy8fe3m3xena7y74t9d6fsyj2jgkm8646ekr5s82n4h2zfq7atx7d \
+  --key ./miner.key
+```
 
 ## Quality
 

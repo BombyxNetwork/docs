@@ -20,7 +20,7 @@ Browser miners submit plain shares (`0x8005`) over HTTPS to the public pool, whi
 
 ## Mine on Android (native APK)
 
-For native ARM64 speed on Android 8.0+ (`arm64-v8a`), install the official signed APK from the [downloads page](https://bombyx.network/download) or [GitHub Releases](https://github.com/BombyxNetwork/mining/releases/tag/mobile-v0.1.1).
+For native ARM64 speed on Android 8.0+ (`arm64-v8a`), install the official signed APK from the [downloads page](https://bombyx.network/download) or [GitHub Releases](https://github.com/BombyxNetwork/mining/releases/tag/mobile-v0.1.2).
 
 - Native Rust ARM64 PoUW mining with charging and thermal guards
 - Optional offline `Qwen3.5-0.8B` int7 AI download with mining during prefill

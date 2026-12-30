@@ -20,7 +20,7 @@ Bombyx 使用有用工作量证明（Proof of Useful Work，PoUW）。对于每�
 
 ## Android 原生挖矿（官方签名 APK）
 
-Android 8.0 及以上（`arm64-v8a`）设备可从[下载页](https://bombyx.network/download)或 [GitHub Releases](https://github.com/BombyxNetwork/mining/releases/tag/mobile-v0.1.1) 获取官方签名直下 APK：
+Android 8.0 及以上（`arm64-v8a`）设备可从[下载页](https://bombyx.network/download)或 [GitHub Releases](https://github.com/BombyxNetwork/mining/releases/tag/mobile-v0.1.2) 获取官方签名直下 APK：
 
 - 原生 Rust ARM64 多核 PoUW 挖矿，内置充电与温控门控
 - 可选下载离线 `Qwen3.5-0.8B` int7 模型，在端侧推理 Prefill 阶段边推理边挖矿

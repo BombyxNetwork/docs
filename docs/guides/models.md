@@ -1,14 +1,46 @@
-# 官方模型
+# 模型目录
 
-公共网络定义三个官方模型。服务商以 int7 权重运行它们，因此每个提示的矩阵乘法同时也是挖矿工作。
+Bombyx 网络上的所有模型均以逐行对称 **int7**（`[-63, 63]`）执行线性层矩阵乘法，因此每一次推理前向计算同时也是有用工作量证明（PoUW）挖矿工作。
 
-| 模型 | 权重 | 定位 | 每 1,000 token 价格（输入 / 输出） |
-|---|---|---|---|
-| `qwen3.5-0.8b` | [Qwen/Qwen3.5-0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B)，修订 `2fc06364` | 手机档：低价特定场景工具（查询、翻译、抽取等） | 0.001 / 0.004 BOMX |
-| `qwen3.5-2b` | [Qwen/Qwen3.5-2B](https://huggingface.co/Qwen/Qwen3.5-2B)，修订 `15852e8c` | 默认档：常规请求 | 0.01 / 0.04 BOMX |
-| `qwen3.5-4b` | [Qwen/Qwen3.5-4B](https://huggingface.co/Qwen/Qwen3.5-4B)，修订 `851bf6e8` | 高配档：更难的问题 | 0.025 / 0.10 BOMX |
+所有官方与多家族校准权重均以标准 BF16 HuggingFace `safetensors` 发布于 [huggingface.co/BombyxNetwork](https://huggingface.co/BombyxNetwork)，SmoothQuant 与 QAT-LoRA 权重已直接合并回标准 `nn.Linear` 与 `RMSNorm` 参数（**零运行时额外开销**，开箱兼容 `bombyx-worker`、`bombyx-cuda`、`bombyx-metal`、`vLLM` 与 `transformers`）。
 
-[网关目录](https://gateway.devnet.bombyx.network/v1/info)列出每个模型的 manifest，含确切修订和价格。
+## 官方网关模型（Devnet 默认上线）
+
+公共开发网网关默认提供三个官方模型，均已完成 SmoothQuant / QAT int7 校准：
+
+| 模型 | 校准权重（HuggingFace） | 上游基座 | 定位 | 每 1,000 token 价格（输入 / 输出） |
+|---|---|---|---|---|
+| `qwen3.5-0.8b` | [BombyxNetwork/Qwen3.5-0.8B-bombyx](https://huggingface.co/BombyxNetwork/Qwen3.5-0.8B-bombyx)（`v2` · `214cd25f`，含手机端 `.bxm`） | `Qwen/Qwen3.5-0.8B` | 手机档：低价特定场景工具（查询、翻译、抽取、端侧离线） | 0.001 / 0.004 BOMX |
+| `qwen3.5-2b` | [BombyxNetwork/Qwen3.5-2B-bombyx](https://huggingface.co/BombyxNetwork/Qwen3.5-2B-bombyx)（`v2` · `7236eaa3`，3M QAT KL `-45.46%`） | `Qwen/Qwen3.5-2B` | 默认档：常规请求 | 0.01 / 0.04 BOMX |
+| `qwen3.5-4b` | [BombyxNetwork/Qwen3.5-4B-bombyx](https://huggingface.co/BombyxNetwork/Qwen3.5-4B-bombyx)（`v2` · `aac4e0c9`，SmoothQuant `+2.44 pp`） | `Qwen/Qwen3.5-4B` | 高配档：更难的问题 | 0.025 / 0.10 BOMX |
+
+[网关目录](https://gateway.devnet.bombyx.network/v1/info)列出每个模型的 manifest，含确切修订、在线供应商数与价格。
+
+## 多家族 Bombyx-int7 校准模型库（社区供应商与 BYO 推理挖矿）
+
+除 Qwen3.5 系列外，Bombyx 已在单卡 A100 80GB 上完成 **Mistral、Llama（DeepSeek-R1）、Qwen2（DeepSeek-R1 14B）与微软 Phi-4** 四大主流开源家族的 SmoothQuant + 3M-token QAT-LoRA（rank 64）校准并公开发布。社区供应商可通过网关自主挂载服务，企业与个人也可通过 `bombyx-worker serve` 私有部署边推理边挖矿：
+
+| 模型（HuggingFace） | 家族 / 协议 | 参数量 / 权重体积 | 可挖线性层 | 推荐显存 | int7 校准成效（对比未校准 int7） |
+|---|---|---:|---:|---:|---|
+| [BombyxNetwork/Mistral-7B-v0.3-bombyx](https://huggingface.co/BombyxNetwork/Mistral-7B-v0.3-bombyx)（`v1` · `ad3024d1`） | Mistral / Apache-2.0 | 7.2B / 13.50 GiB | 224 层（100%） | ≥ 24 GB | KL **`-75.40%`**（`0.1290 → 0.0317`），Top-1 `45.6% → 68.2%` |
+| [BombyxNetwork/DeepSeek-R1-Llama-8B-bombyx](https://huggingface.co/BombyxNetwork/DeepSeek-R1-Llama-8B-bombyx)（`v1` · `d5a6f996`） | Llama 3 / MIT | 8.0B / 14.96 GiB | 224 层（100%） | ≥ 24 GB | KL **`-58.86%`**（`0.1705 → 0.0701`），Top-1 `67.2% → 78.4%` |
+| [BombyxNetwork/DeepSeek-R1-Qwen-14B-bombyx](https://huggingface.co/BombyxNetwork/DeepSeek-R1-Qwen-14B-bombyx)（`v1` · `fa787343`） | Qwen2 / MIT | 14.8B / 27.51 GiB | 336 层（100%） | 48–80 GB | SmoothQuant KL **`-62.61%`**（`0.0792 → 0.0296`，Top-1 `71.2%`）+ 3M QAT 合并 |
+| [BombyxNetwork/Phi-4-14B-bombyx](https://huggingface.co/BombyxNetwork/Phi-4-14B-bombyx)（`v1` · `0f6a5179`） | Phi-4 / MIT | 14.7B / 27.31 GiB | 160 融合层（100%） | 48–80 GB | KL **`-73.08%`**（`0.0984 → 0.0265`），Top-1 `59.4% → 68.3%` |
+
+每个仓库均附带完整的 `SHA256SUMS.txt`、`smoothquant.scales.safetensors`、`smoothquant_report.json` 与 `qat_report.json`，所有校准结果可独立复现验证。
+
+### 快速加载与接入
+
+- **社区供应商接入公网网关**：下载任意模型目录后按[供应商指南](ai-service-provider.md)启动 `bombyx-gw provider work`，网关开启 `--allow-provider-manifests` 后会自动在 [Console](https://console.devnet.bombyx.network) 与 [AI Chat](https://chat.devnet.bombyx.network) 展示你的模型、实时延迟与隐私能力。
+- **自有业务（BYO）私有 OpenAI 兼容服务边推理边挖矿**：
+
+```bash
+huggingface-cli download BombyxNetwork/Mistral-7B-v0.3-bombyx --local-dir ./models/mistral-7b-v0.3
+bombyx-worker serve --model ./models/mistral-7b-v0.3 \
+  --pool pool.devnet.bombyx.network:18460 \
+  --pool-id dbx1qg9mffcy8fe3m3xena7y74t9d6fsyj2jgkm8646ekr5s82n4h2zfq7atx7d \
+  --key ./miner.key
+```
 
 ## 质量
 
