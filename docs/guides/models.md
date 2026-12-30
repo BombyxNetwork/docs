@@ -6,13 +6,15 @@ Bombyx 网络上的所有模型均以逐行对称 **int7**（`[-63, 63]`）执�
 
 ## 官方网关模型（Devnet 默认上线）
 
-公共开发网网关默认提供三个官方模型，均已完成 SmoothQuant / QAT int7 校准：
+公共开发网网关默认提供五个官方模型（3 档对话模型 + 2 款 100% 编码器可挖检索模型），均已完成 SmoothQuant / QAT int7 校准：
 
 | 模型 | 校准权重（HuggingFace） | 上游基座 | 定位 | 每 1,000 token 价格（输入 / 输出） |
 |---|---|---|---|---|
 | `qwen3.5-0.8b` | [BombyxNetwork/Qwen3.5-0.8B-bombyx](https://huggingface.co/BombyxNetwork/Qwen3.5-0.8B-bombyx)（`v2` · `214cd25f`，含手机端 `.bxm`） | `Qwen/Qwen3.5-0.8B` | 手机档：低价特定场景工具（查询、翻译、抽取、端侧离线） | 0.001 / 0.004 BOMX |
 | `qwen3.5-2b` | [BombyxNetwork/Qwen3.5-2B-bombyx](https://huggingface.co/BombyxNetwork/Qwen3.5-2B-bombyx)（`v2` · `7236eaa3`，3M QAT KL `-45.46%`） | `Qwen/Qwen3.5-2B` | 默认档：常规请求 | 0.01 / 0.04 BOMX |
 | `qwen3.5-4b` | [BombyxNetwork/Qwen3.5-4B-bombyx](https://huggingface.co/BombyxNetwork/Qwen3.5-4B-bombyx)（`v2` · `aac4e0c9`，SmoothQuant `+2.44 pp`） | `Qwen/Qwen3.5-4B` | 高配档：更难的问题 | 0.025 / 0.10 BOMX |
+| `bge-m3` | [BombyxNetwork/BGE-M3-bombyx](https://huggingface.co/BombyxNetwork/BGE-M3-bombyx)（`v1` · `f1e67f32`，Cosine `0.9817`） | `BAAI/bge-m3` | 向量检索（`/v1/embeddings`，1024 维 CLS 归一化，144 层全可挖） | 0.0005 BOMX / — |
+| `bge-reranker-v2-m3` | [BombyxNetwork/BGE-Reranker-v2-M3-bombyx](https://huggingface.co/BombyxNetwork/BGE-Reranker-v2-M3-bombyx)（`v1` · `580a8224`，Pearson `0.9920`） | `BAAI/bge-reranker-v2-m3` | 交叉精排（`/v1/rerank`，Sigmoid 相关性打分，144 层全可挖） | 0.0008 BOMX / — |
 
 [网关目录](https://gateway.devnet.bombyx.network/v1/info)列出每个模型的 manifest，含确切修订、在线供应商数与价格。
 

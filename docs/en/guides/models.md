@@ -6,13 +6,15 @@ All official and multi-family calibrated weights are published as standard BF16 
 
 ## Official gateway models (live on Devnet)
 
-The public Devnet gateway serves three official models, all calibrated for Bombyx int7:
+The public Devnet gateway serves five official models (three chat tiers plus two 100%-minable retrieval models), all calibrated for Bombyx int7:
 
 | Model | Calibrated weights (Hugging Face) | Base model | Role | Price per 1,000 tokens (in / out) |
 |---|---|---|---|---|
 | `qwen3.5-0.8b` | [BombyxNetwork/Qwen3.5-0.8B-bombyx](https://huggingface.co/BombyxNetwork/Qwen3.5-0.8B-bombyx) (`v2` · `214cd25f`, incl. mobile `.bxm`) | `Qwen/Qwen3.5-0.8B` | Phone tier: low-cost scoped tools (lookup, translation, extraction, offline mobile) | 0.001 / 0.004 BOMX |
 | `qwen3.5-2b` | [BombyxNetwork/Qwen3.5-2B-bombyx](https://huggingface.co/BombyxNetwork/Qwen3.5-2B-bombyx) (`v2` · `7236eaa3`, 3M QAT KL `-45.46%`) | `Qwen/Qwen3.5-2B` | Default tier: general requests | 0.01 / 0.04 BOMX |
 | `qwen3.5-4b` | [BombyxNetwork/Qwen3.5-4B-bombyx](https://huggingface.co/BombyxNetwork/Qwen3.5-4B-bombyx) (`v2` · `aac4e0c9`, SmoothQuant `+2.44 pp`) | `Qwen/Qwen3.5-4B` | High-memory tier: harder questions | 0.025 / 0.10 BOMX |
+| `bge-m3` | [BombyxNetwork/BGE-M3-bombyx](https://huggingface.co/BombyxNetwork/BGE-M3-bombyx) (`v1` · `f1e67f32`, Cosine `0.9817`) | `BAAI/bge-m3` | Dense embedding (`/v1/embeddings`, 1024-dim normalized CLS, 144 minable layers) | 0.0005 BOMX / — |
+| `bge-reranker-v2-m3` | [BombyxNetwork/BGE-Reranker-v2-M3-bombyx](https://huggingface.co/BombyxNetwork/BGE-Reranker-v2-M3-bombyx) (`v1` · `580a8224`, Pearson `0.9920`) | `BAAI/bge-reranker-v2-m3` | Cross-encoder reranking (`/v1/rerank`, sigmoid scores, 144 minable layers) | 0.0008 BOMX / — |
 
 The [gateway catalog](https://gateway.devnet.bombyx.network/v1/info) lists each model's manifest with the exact revision, online providers, and prices.
 
