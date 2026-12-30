@@ -29,6 +29,17 @@ Beyond Qwen3.5, Bombyx publishes SmoothQuant + 3M-token QAT-LoRA (rank 64) calib
 
 Every repository includes `SHA256SUMS.txt`, `smoothquant.scales.safetensors`, `smoothquant_report.json`, and `qat_report.json` for independent verification.
 
+## Retrieval & reranking models (Embedding & Rerank — 144 PoUW-minable layers)
+
+Embedding and reranking workloads run naturally in large prefill / batch shapes (`m ≥ 74`), producing valid PoUW shares immediately without waiting for decode batching. Both multilingual XLM-RoBERTa-large models (24 layers; all 144 encoder linear projections satisfy `k ∈ [1024, 65536]`, `k % 64 == 0`, `n ≥ 74`) are calibrated via rank-32 Bombyx int7 QAT-LoRA and merged back into standard BF16 `safetensors`:
+
+| Model (Hugging Face) | Task / License | Params / Size | PoUW-minable layers | Recommended hardware | int7 calibration gain (reloaded held-out eval) |
+|---|---|---:|---:|---:|---|
+| [BombyxNetwork/BGE-M3-bombyx](https://huggingface.co/BombyxNetwork/BGE-M3-bombyx) (`v1` · `f1e67f32`) | Multilingual Embedding / MIT | 568M / 1.07 GiB | 144 (100% encoder) | CPU / any 4 GB+ GPU | Mean Cosine `0.9577 →` **`0.9817`**, MSE **`-56.8%`**, Top-1 retrieval match `85.4% → 91.7%` |
+| [BombyxNetwork/BGE-Reranker-v2-M3-bombyx](https://huggingface.co/BombyxNetwork/BGE-Reranker-v2-M3-bombyx) (`v1` · `580a8224`) | Multilingual Reranker / MIT | 568M / 1.07 GiB | 144 (100% encoder) | CPU / any 4 GB+ GPU | Logit MAE `0.6712 →` **`0.4180`** (**`-37.7%`**), Pearson **`0.9920`**, Spearman **`0.9700`** |
+
+Both repositories ship with `qat_report.json` and `SHA256SUMS.txt` (`BGE-M3-bombyx` also preserves upstream `colbert_linear.pt` and `sparse_linear.pt`) and work out-of-the-box with `bombyx-worker`, `vLLM`, `FlagEmbedding`, and `transformers`.
+
 ### Serving & BYO quickstart
 
 - **Serve on the public gateway**: download any calibrated model directory and start `bombyx-gw provider work` as described in the [provider guide](ai-service-provider.md). Because the Devnet gateway runs with `--allow-provider-manifests`, community models automatically appear in the [Console](https://console.devnet.bombyx.network) and [AI Chat](https://chat.devnet.bombyx.network) with live latency and privacy badges.

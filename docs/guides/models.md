@@ -29,6 +29,17 @@ Bombyx 网络上的所有模型均以逐行对称 **int7**（`[-63, 63]`）执�
 
 每个仓库均附带完整的 `SHA256SUMS.txt`、`smoothquant.scales.safetensors`、`smoothquant_report.json` 与 `qat_report.json`，所有校准结果可独立复现验证。
 
+## 检索与重排模型（Embedding & Rerank — 全 144 层 PoUW 可挖）
+
+Embedding 与 Rerank 请求天然处于大批量 / 长上下文（`m ≥ 74`）状态，无需等待 Decode 合批即可直接触发 PoUW 算力证明。以下两款基于 XLM-RoBERTa-large（24 层、144 个编码器线性层全部满足 `k ∈ [1024, 65536]`、`k % 64 == 0`、`n ≥ 74`）的多语言检索模型已完成 Bombyx int7 QAT-LoRA（rank 32）校准并合入标准 BF16 `safetensors`：
+
+| 模型（HuggingFace） | 任务 / 协议 | 参数量 / 权重体积 | 可挖线性层 | 推荐硬件 | int7 校准成效（独立留出集回载实测） |
+|---|---|---:|---:|---:|---|
+| [BombyxNetwork/BGE-M3-bombyx](https://huggingface.co/BombyxNetwork/BGE-M3-bombyx)（`v1` · `f1e67f32`） | 多语言向量 / MIT | 568M / 1.07 GiB | 144 层（100% 编码器） | CPU / 任意 4 GB+ GPU | Mean Cosine `0.9577 →` **`0.9817`**，MSE **`-56.8%`**，Top-1 检索一致率 `85.4% → 91.7%` |
+| [BombyxNetwork/BGE-Reranker-v2-M3-bombyx](https://huggingface.co/BombyxNetwork/BGE-Reranker-v2-M3-bombyx)（`v1` · `580a8224`） | 多语言精排 / MIT | 568M / 1.07 GiB | 144 层（100% 编码器） | CPU / 任意 4 GB+ GPU | Logit MAE `0.6712 →` **`0.4180`**（**`-37.7%`**），Pearson **`0.9920`**，Spearman **`0.9700`** |
+
+两款模型均附带 `qat_report.json` 与 `SHA256SUMS.txt`（`BGE-M3-bombyx` 同时保留上游 `colbert_linear.pt` 与 `sparse_linear.pt`），可直接配合 `bombyx-worker`、`vLLM`、`FlagEmbedding` 与 `transformers` 部署。
+
 ### 快速加载与接入
 
 - **社区供应商接入公网网关**：下载任意模型目录后按[供应商指南](ai-service-provider.md)启动 `bombyx-gw provider work`，网关开启 `--allow-provider-manifests` 后会自动在 [Console](https://console.devnet.bombyx.network) 与 [AI Chat](https://chat.devnet.bombyx.network) 展示你的模型、实时延迟与隐私能力。
