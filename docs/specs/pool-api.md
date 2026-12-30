@@ -203,7 +203,7 @@ request_digest = H(GATEWAY_REQUEST, chain_id ‖ 矿池地址 ‖ u32 长度 ‖
 3. 公共数据过 `check_profile`；`H(POUW_STATEMENT, 0x0005 ‖ 公共数据)` 必须等于头里的 `statement_commitment`，否则拒绝。所以矿工也要先算出公共数据并填进头。去重键（第 10 步）与 ZK 份额相同，同一见证无论以哪种形式提交都只记一次。
 4. 中奖值按份额目标判定（证书难度界与工作量计算，同节点），不满足 → `share: work does not meet target`；再按区块目标判定是否为区块。
 
-**达到区块目标**：先记份额，再由矿池用同一见证生成 ZK 证书（约 6 s、峰值约 3.7 GB；证明器内部串行），核对证明器给出的公共数据与第 2 步逐字节相同，然后 `submitwork`。代证失败 → `block_rejected`（`reason` 以 `pool prover:` 开头），份额仍记。
+**达到区块目标**：先记份额并占位 `(height, parent)`，随后在后台专用线程用同一见证生成 ZK 证书（证明器内部串行；配置 `--hold-lock` 时持有共享锁通知本机自挖进程让步）、核对公共数据与第 2 步逐字节一致并 `submitwork` 记块。HTTP 立即返回 `{"result": "share", "seq": …, "proving_block": true, "block_id": "…"}`（兼容不支持异步字段的旧客户端，避免 HTTP 代理超时）。
 
 **矿池未启用明文后端**（宿主机哈希占位版 `bombyx-pool`）：400 `plain shares not accepted by this pool`。PoUW 版 `bombyx-pool-pouw` 默认启用。
 
