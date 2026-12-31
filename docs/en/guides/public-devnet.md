@@ -1,6 +1,16 @@
 # Network information
 
-Settings, endpoints and limits of the public devnet. Ask questions and report problems on [Discord](https://discord.gg/DXY59GGCNB).
+Settings, endpoints, limits, and the network launch schedule. Ask questions and report problems on [Discord](https://discord.gg/DXY59GGCNB).
+
+## Network schedule
+
+| Network | Status / Target | Notes |
+|---|---|---|
+| **Devnet** (`bombyx-devnet-pouw`) | **Live now** (since Q4 2026) | Public PoUW mining, AI inference gateway, faucet, explorer, and standard contracts. Subject to scheduled consensus upgrades and genesis resets. |
+| **Testnet** | **Target Q1 2027** | Multi-seed public testnet with frozen consensus parameters, independent providers/miners, and extended load testing. |
+| **Mainnet** | **Target Q2 2027** | Production genesis launch following testnet stability, external pilot verification, and independent security audits. |
+
+> Target windows for Testnet and Mainnet are security- and milestone-gated.
 
 ## Network
 
