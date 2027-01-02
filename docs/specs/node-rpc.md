@@ -80,6 +80,10 @@ HTTP 层：204（整个请求都是通知时，无正文）、400（请求正文
 | `getorder` | `order_id` | `{mining_height, escrow, bond, escrow_spent_in_mempool}`；`escrow`/`bond` 为 `{txid, index, amount, txout_hex}` 或 `null`。锁定内容由 SDK 解码为 JSON |
 | `getordersof` | `address` | `{mining_height, orders:[{order_id, roles, escrow:{txid, index, amount, txout_hex}, escrow_spent_in_mempool}]}`：该地址作为客户、供应商、网关或仲裁方参与的**未了结**订单（托管输出仍在 UTXO 集中），按托管输出点字节序；`roles` ⊆ `["customer","provider","gateway","arbitrator"]`，按此顺序。已了结订单不列出（历史见浏览器索引） |
 | `getaccount` | `id` | `{id, owner, balance, executable, data_hex}` 或 `null` |
+| `getmultipleaccounts` | `ids` | 单次 MVCC 快照批量读取 1–100 个 64 位十六进制账户 ID，按输入顺序返回 `[{id, owner, balance, executable, data_hex} \| null]` |
+| `getprogramaccounts` | `program`, `prefix_hex`?, `data_size`?, `after`?, `limit`=50 | `{accounts:[{id, owner, balance, executable, data_hex}], next, truncated}`：查询归属于 `program` 的账户，可选按 `prefix_hex`（≤ 64 字节）和精确 `data_size` 过滤；`limit` ∈ [1, 100]，单次最多扫描 20,000 条。禁止放入批量请求 |
+| `getlogs` | `program`, `from_height`?, `to_height`?, `topic`?, `limit`=100 | `{from_height, to_height, logs:[{height, block, tx, txid, program, data_hex}], truncated}`：按区块范围查询 `program` 发出的合约日志（默认最近 64 块，最多 256 块），可选按 1–8 字节 ASCII 事件 `topic` 过滤；`limit` ∈ [1, 200]。禁止放入批量请求 |
+| `getrecentpriorityfees` | `accounts`? | `{window_blocks, mempool_txs, mempool_bytes, byte_fee_p50, byte_fee_p90, gas_price_p50, gas_price_p90, samples:[…]}`：统计最近最多 20 个最佳链块的字节费率与合约 `gas_price` 分位数，可选传入最多 16 个 `accounts` 过滤热点写账户的近期优先费 |
 | `getreceipts` | `block_id` | 不在最佳链上为 `null`；否则 `[{tx, ok, gas_used, exit_code, error, return_hex, appended:[{index, amount, txout_hex}], logs_hex:[…], log_programs:[…]}]`；`log_programs` 与 `logs_hex` 一一对应，为写出该条日志的程序 ID（CPI 中被调程序写的归被调程序）；`tx` 为块内序号，追加输出 `index` 从该交易声明输出数起算，`error` 成功时为 `null` |
 | `simulatecall` | `program`, `accounts`, `data_hex`, `gas`, `deposit`?, `signers`? | 在最佳链末端状态的只读快照上模拟一次调用（与区块连接同一段执行代码；环境 = 末端高度 + 1、末端时间戳；不看交易池、不验签、不写状态）。`accounts` = `[{id, writable}]`（≤ 31）；`gas` ≤ `max_block_gas`；`deposit` = `{account, amount}`（`account` 为声明账户序号）；`signers` = 视为签名者的地址（≤ 31）；有 `deposit` 时至少须有一个地址，调用失败时由第一个地址接收退款。结果 `{tip, height, ok, gas_used, exit_code, error, return_hex, logs_hex:[…], log_programs:[…], appended:[{amount, txout_hex}], changed_accounts:[{id, account}]}`；`account` 同 `getaccount` 去掉 `id`，被删除为 `null`；失败时 `changed_accounts` 为空。请求不合法（无状态检查失败、超限）为 -32602；同时只跑一次，忙时 -32006 |
 | `gettemplate` | `payee` | `{id, height, header_hex, reward, anchor, vote_key}`（`id` = challenge）；节点未加载投票密钥时报错 |
@@ -89,7 +93,7 @@ HTTP 层：204（整个请求都是通知时，无正文）、400（请求正文
 | `unban` | `ip` | 是否原先被封 |
 | `listbanned` | – | `[{ip, until}]`，`until` 为 Unix 秒，按 IP 排序 |
 | `stop` | – | `"stopping"`；约 200 ms 后删除 cookie 并退出（进程内矿工在当前一块结束后停止） |
-| `subscribe` | `topic` | 订阅 ID（字符串，连接内递增的十进制数，不跨连接）。仅 WS。`topic` = `"newtip"` \| `"newtx"` \| `"addr:<地址>"`（地址格式同 §3，不合法报 `-32602`） |
+| `subscribe` | `topic` | 订阅 ID（字符串，连接内递增的十进制数，不跨连接）。仅 WS。`topic` = `"newtip"` \| `"newtx"` \| `"addr:<地址>"` \| `"logs:<program_id>"` \| `"account:<account_id>"`（地址格式同 §3，不合法报 `-32602`） |
 | `unsubscribe` | `subscription` | 是否存在 |
 
 ### 5.1 手续费估算
